@@ -38,6 +38,12 @@ do_state_taxes = function(tax_units, credit_tables = NULL, law_mfs = NULL) {
 
   tax_units %<>% ensure_st_params()
 
+  # Measure capital gains as on the federal Schedule D, net of prior-year loss
+  # carryovers, since state rules start from the federal return
+  tax_units %<>%
+    mutate(kg_st = kg_st - kg_st_carryover,
+           kg_lt = kg_lt - kg_lt_carryover)
+
   joint = st_pipeline(tax_units, credit_tables)
 
   # Married-separate election, opt-in per state and computed only where any

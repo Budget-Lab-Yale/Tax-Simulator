@@ -5346,7 +5346,7 @@ st_test_unit = function(overrides = list()) {
     agi = 0, txbl_inc = 0, itemizing = 0,
     exempt_int = 0, state_ref = 0, gross_ss = 0, txbl_ss = 0,
     txbl_int = 0, div_ord = 0, div_pref = 0, kg_lt = 0, kg_st = 0,
-    txbl_kg = 0, kg_pref = 0, wages1 = 0, wages2 = 0, sole_prop = 0, part_active = 0,
+    kg_lt_carryover = 0, kg_st_carryover = 0, txbl_kg = 0, kg_pref = 0, wages1 = 0, wages2 = 0, sole_prop = 0, part_active = 0,
     part_passive = 0, scorp = 0, farm = 0, rent = 0, other_gains = 0,
     alimony = 0, other_inc = 0,
     sch_e = 0, part_scorp = 0, net_rent = 0, net_estate = 0,

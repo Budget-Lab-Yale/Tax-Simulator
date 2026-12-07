@@ -1,11 +1,20 @@
 #---------------------------------------------------------------
-# Unit test: Schedule D netting with capital loss carryovers
+# Unit tests: Schedule D netting with capital loss carryovers
 #
-# Verifies that calc_kg() subtracts each prior-year loss carryover
-# from this year's net gain of the same term before netting the
-# two terms, and that read_microdata() sets carryovers to zero for
-# files without them. main.R sources this file with the rest of
-# src/, which runs the tests.
+# Verifies that calc_kg() and the state calculator subtract each
+# prior-year loss carryover from this year's net gain of the same
+# term, and that read_microdata() sets carryovers to zero for
+# files without them.
+#
+# Defines functions only. Run manually:
+#   module load R/4.4.2-gfbf-2024a
+#   Rscript -e "
+#     suppressPackageStartupMessages(invisible(capture.output(
+#       lapply(readLines('./requirements.txt'), library, character.only = T))));
+#     return_vars = list();
+#     list.files('./src', recursive = T, pattern = '\\.[Rr]$') %>%
+#       walk(~ if (. != 'main.R' && !startsWith(., 'slurm/') && !startsWith(., 'behavior/')) source(file.path('./src/', .)));
+#     test_kg()"
 #---------------------------------------------------------------
 
 
@@ -110,8 +119,100 @@ test_missing_carryover_columns = function() {
 }
 
 
-# Run tests
-test_carryover_netting()
-test_long_term_carryover()
-test_missing_carryover_columns()
-cat("All capital gains tests passed.\n")
+test_state_schedule_d = function() {
+
+  #----------------------------------------------------------------------------
+  # Checks that state taxes see capital gains as on the federal Schedule D: a
+  # return with this year's gains and a carryover pays the same state tax as
+  # one whose gains already have the carryover subtracted. Covers the states
+  # with their own capital gains rules, in a year before and after the rules
+  # added from 2022 (WA excise, MD surtax, MT preferred rate, MN investment
+  # income tax).
+  #
+  # Returns: TRUE invisibly if all tests pass (throws otherwise).
+  #----------------------------------------------------------------------------
+
+  states = c('WA', 'MD', 'MT', 'MN', 'ND', 'SC', 'VT', 'WI', 'MI', 'GA', 'MA',
+             'PA', 'NJ', 'AL', 'AR', 'MS', 'NM', 'MO', 'DE', 'NY')
+  years  = c(2019, 2025)
+  law = build_state_tax_law(
+    states  = states,
+    years   = years,
+    indexes = expand_grid(series = c('cpi', 'chained_cpi'), year = 1980:2036) %>%
+              mutate(growth = 0.025)
+  )
+  credit_tables = attr(law, 'credit_tables')
+
+  # Two married couples aged 70: one with a large long-term gain, one whose
+  # short-term carryover turns a small gain into a net loss
+  base = bind_rows(
+    st_test_unit(list(filing_status = 2, age2 = 70, wages1 = 150000,
+                      wages2 = 50000, ei1 = 150000, ei2 = 50000,
+                      agi = 1500000, txbl_inc = 1450000)),
+    st_test_unit(list(filing_status = 2, age2 = 70, wages1 = 60000,
+                      wages2 = 20000, ei1 = 60000, ei2 = 20000,
+                      agi = 77000, txbl_inc = 50000))
+  ) %>%
+    mutate(age1 = 70, blind2 = 0, txbl_int = 5000)
+
+  with_carryover = base %>%
+    mutate(kg_st = c(20000, 1000), kg_lt = c(1500000, 2000),
+           kg_st_carryover = c(30000, 10000), kg_lt_carryover = c(200000, 0))
+  netted = with_carryover %>%
+    mutate(kg_st = kg_st - kg_st_carryover, kg_lt = kg_lt - kg_lt_carryover,
+           kg_st_carryover = 0, kg_lt_carryover = 0)
+  ignored = with_carryover %>%
+    mutate(kg_st_carryover = 0, kg_lt_carryover = 0)
+
+  run = function(units, st, yr) {
+    law_st = law %>% filter(state == st, year == yr) %>% select(-state, -year)
+    units %>%
+      left_join(law_st, by = 'filing_status') %>%
+      do_state_taxes(
+        credit_tables = state_credit_tables_for_year(credit_tables, st, yr),
+        law_mfs       = law_st %>%
+                          filter(filing_status == 3) %>%
+                          select(-filing_status)
+      )
+  }
+
+  cat("Test: state taxes see capital gains net of carryovers\n")
+  n_differ = 0
+  for (st in states) {
+    for (yr in years) {
+      a = run(with_carryover, st, yr)
+      b = run(netted, st, yr)
+      z = run(ignored, st, yr)
+      for (v in names(a)) {
+        if (is.numeric(a[[v]]) && any(abs(a[[v]] - b[[v]]) > 1e-9)) {
+          stop(sprintf('%s %d: %s differs with and without the carryover netted',
+                       st, yr, v))
+        }
+      }
+      n_differ = n_differ + (abs(sum(a$liab_st_individual_net) -
+                                 sum(z$liab_st_individual_net)) > 1e-9)
+    }
+  }
+  cat(sprintf("  %d state-years where the carryover changes state tax\n", n_differ))
+  stopifnot("Carryovers should change some state's tax" = n_differ > 0)
+
+  cat("  PASSED\n\n")
+  invisible(TRUE)
+}
+
+
+test_kg = function() {
+
+  #----------------------------------------------------------------------------
+  # Runs all capital gains carryover tests.
+  #
+  # Returns: TRUE invisibly if all tests pass (throws otherwise).
+  #----------------------------------------------------------------------------
+
+  test_carryover_netting()
+  test_long_term_carryover()
+  test_missing_carryover_columns()
+  test_state_schedule_d()
+  cat("All capital gains tests passed.\n")
+  invisible(TRUE)
+}
