@@ -117,8 +117,8 @@ taxsim_crosswalk = function(tax_units, state = 'No state',
       
       # Capital income
       dividends = div_pref,
-      stcg      = kg_st, 
-      ltcg      = kg_lt,
+      stcg      = kg_st - kg_st_carryover,   # Schedule D line 7, net of the prior-year loss carryover
+      ltcg      = kg_lt - kg_lt_carryover,   # Schedule D line 15, net of the prior-year loss carryover
       
       # OASDI (TAXSIM-35 name is gssi; other spellings are silently dropped)
       gssi = gross_ss,

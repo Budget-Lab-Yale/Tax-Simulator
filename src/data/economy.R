@@ -412,10 +412,20 @@ read_microdata = function(root, year) {
   # Returns: tibble of tax microdata (df).
   #----------------------------------------------------------------------------
   
-  root %>% 
+  tax_units = root %>% 
     file.path(paste0('tax_units_', year, '.csv')) %>% 
     fread() %>%
-    tibble() %>% 
-    return()
+    tibble()
+  
+  # Set capital loss carryovers to zero for files without them. Production 
+  # Tax-Data's kg_st and kg_lt are this year's amounts and it has no carryover 
+  # concept, so its carryovers are zero
+  for (var in c('kg_st_carryover', 'kg_lt_carryover')) {
+    if (!(var %in% colnames(tax_units))) {
+      tax_units[[var]] = 0
+    }
+  }
+  
+  return(tax_units)
 }
 

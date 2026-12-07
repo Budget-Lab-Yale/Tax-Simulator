@@ -195,7 +195,8 @@ do_taxes = function(tax_units, baseline_pr_er, vars_1040, vars_payroll,
       
       # Whether taxpayer is a "simple filer" -- one in which the IRS could 
       # plausibly pre-file a return on behalf of the tax unit. Criteria is:
-      # non-itemizers whose income is derived solely from wages or OASDI
+      # non-itemizers whose income is derived solely from wages or OASDI. A
+      # capital loss carryover alone requires a Schedule D
       simple_filer = as.integer(
         filer &
         !itemizing &
@@ -207,6 +208,8 @@ do_taxes = function(tax_units, baseline_pr_er, vars_1040, vars_payroll,
         gross_pens_dist == 0 &
         kg_st           == 0 &
         kg_lt           == 0 &
+        kg_st_carryover == 0 &
+        kg_lt_carryover == 0 &
         other_gains     == 0 &
         alimony         == 0 &
         sole_prop       == 0 &
@@ -850,9 +853,13 @@ do_salt_workaround_baseline = function(tax_units) {
               part_passive_loss - part_179,
       scorp = scorp_active + scorp_passive - scorp_active_loss - 
               scorp_passive_loss - scorp_179,
+      
+      # Measure capital gains as on Schedule D, net of prior-year loss 
+      # carryovers
       inc = wages + trad_contr_er1 + trad_contr_er2 + txbl_int + exempt_int + 
             div_ord + div_pref + state_ref + txbl_ira_dist + gross_pens_dist + 
-            kg_st + kg_lt + other_gains + alimony + sole_prop + part + scorp + 
+            (kg_st - kg_st_carryover) + (kg_lt - kg_lt_carryover) + 
+            other_gains + alimony + sole_prop + part + scorp + 
             farm + gross_ss + ui + other_inc,
       
       part_share  = if_else(inc > 0, pmin(1, pmax(0, part / inc)),  0),
