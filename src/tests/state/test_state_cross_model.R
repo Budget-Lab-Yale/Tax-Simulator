@@ -339,7 +339,9 @@ cross_model_pe_leg = function(sampled, states, year, venv_python, cache_dir) {
         tax_exempt_interest = exempt_int,
         qualified_dividends = div_pref,
         ordinary_dividends  = div_ord,
-        stcg = kg_st, ltcg = kg_lt,
+        # Schedule D nets, after prior-year loss carryovers, as in the TAXSIM
+        # crosswalk
+        stcg = kg_st - kg_st_carryover, ltcg = kg_lt - kg_lt_carryover,
         pension_income  = txbl_pens_dist + txbl_ira_dist,
         social_security = gross_ss,
         unemployment    = ui,
