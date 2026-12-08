@@ -29,6 +29,7 @@ calc_eitc = function(tax_unit, fill_missings = F) {
     'n_dep_eitc',    # (int)  number of EITC-qualifying children
     'age1',          # (int)  age of primary filer
     'age2',          # (int)  age of secondary filer
+    'mfs_apart',     # (int)  whether a married filing separately filer lives apart from the spouse (IRC 32(d)(2)(B)(ii))
     'ei1',           # (dbl)  earned income of primary filer
     'ei2',           # (dbl)  earned income of secondary filer
     'txbl_int',      # (dbl) taxable interest income 
@@ -61,6 +62,7 @@ calc_eitc = function(tax_unit, fill_missings = F) {
     'eitc.max_age',       # (int) maximum age for credit eligibility for filers with 0 children
     'eitc.ei_prior_yr',   # (int) whether prior year earned income can be elected
     'eitc.mfs_eligible',  # (int) whether credit is available for married filing separately returns
+    'eitc.mfs_apart_eligible', # (int) whether credit is available for married filing separately returns of filers living apart from the spouse with a qualifying child
     'eitc.parent_precert', # (int) whether parents are required to pre-certify their eligibility
     'r.eitc_precert', # (dbl) random number for the pre-certification check
     'ei_prior_yr'          # (dbl) prior year earned income (aggregate)
@@ -84,8 +86,14 @@ calc_eitc = function(tax_unit, fill_missings = F) {
       ),
       ei = (ei1 + if_else(filing_status == 2, ei2, 0)) * (qual1 | (filing_status == 2 & qual2)),
 
-      # Potentially deny eligibility based on dependent and filing status
-      ei = ei * (!dep_status & (eitc.mfs_eligible == 1 | filing_status != 3)),
+      # Potentially deny eligibility based on dependent and filing status. A
+      # married filing separately return qualifies if the law admits all such
+      # returns, or admits those of a filer who lives apart from the spouse
+      # with a qualifying child and this is one (IRC 32(d)(2)(B))
+      mfs_ok = (filing_status != 3) |
+               (eitc.mfs_eligible == 1) |
+               (eitc.mfs_apart_eligible == 1 & mfs_apart == 1 & n_dep_eitc > 0),
+      ei = ei * (!dep_status & mfs_ok),
       
       # Potentially deny eligibility based on investment income. Net rental,
       # royalty, estate and trust income count; partnership and S corporation
@@ -100,7 +108,7 @@ calc_eitc = function(tax_unit, fill_missings = F) {
       
       # Record eligibility apart from earned income, for the prior-year election
       eligible = (qual1 | (filing_status == 2 & qual2)) &
-                 !dep_status & (eitc.mfs_eligible == 1 | filing_status != 3) &
+                 !dep_status & mfs_ok &
                  (inv_inc <= eitc.inv_inc_limit),
             
       # Assign credit parameters based on number of children

@@ -187,6 +187,15 @@ ei_prior_yr:
 mfs_eligible:
   value: 0
 
+# Whether credit is available for a married filing separately return of a
+# filer who lives apart from the spouse and has a qualifying child (IRC
+# 32(d)(2)(B), ARPA sec. 9623: tax years from 2021). Read with the tax unit's
+# mfs_apart flag
+mfs_apart_eligible:
+  value:
+    '2014': 0
+    '2021': 1
+
 # Whether parents are required to pre-certify their eligibility
 parent_precert:
   value: 0

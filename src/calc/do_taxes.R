@@ -41,6 +41,13 @@ do_taxes = function(tax_units, baseline_pr_er, vars_1040, vars_payroll,
   tax_units %<>% 
     derive_vars()
   
+  # Set the flag for a married filing separately filer living apart from the
+  # spouse (the EITC's separated-spouse rule) to 0 if the input data does not
+  # carry it
+  if (!('mfs_apart' %in% colnames(tax_units))) {
+    tax_units$mfs_apart = 0
+  }
+  
   
   #---------------
   # Payroll taxes

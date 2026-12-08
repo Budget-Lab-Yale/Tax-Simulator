@@ -27,6 +27,7 @@ test_tax_law = function() {
   test_unrounded_mapper()
   test_eitc_childless_threshold_indexed()
   test_ui_exclusion_2020()
+  test_eitc_mfs_apart()
   message('test_tax_law: ALL TESTS PASSED')
   invisible(TRUE)
 }
@@ -206,3 +207,64 @@ test_ui_exclusion_2020 = function() {
   invisible(TRUE)
 }
 
+
+
+test_eitc_mfs_apart = function() {
+
+  #----------------------------------------------------------------------------
+  # From 2021 a married person filing separately is treated as unmarried for
+  # the EITC if they live with a qualifying child for more than half the year
+  # and live apart from the spouse (ARPA section 9623, IRC 32(d)(2)(B)). The
+  # tax unit's mfs_apart flag carries the living-apart test. Checks that such
+  # a return gets the credit of an unmarried return from 2021 and none before,
+  # that a separate return without the flag or without a child gets none in
+  # any year, and that a missing flag is read as 0 where inputs are filled.
+  #
+  # Returns: TRUE invisibly if test passes (throws otherwise).
+  #----------------------------------------------------------------------------
+
+  test_indexes = expand_grid(series = c('cpi', 'chained_cpi', 'awi'),
+                             year   = 1970:2040) %>%
+    mutate(growth = 0.02)
+
+  tax_law = build_tax_law_from_id('default', years = c(2020, 2021, 2023),
+                                  indexes = test_indexes) %>%
+    select(year, filing_status, starts_with('eitc.'))
+
+  cases = tribble(
+    ~case,                                   ~year, ~filing_status, ~mfs_apart, ~n_dep_eitc, ~expect_credit,
+    '2023, separate, apart, one child',       2023,  3,              1,          1,           T,
+    '2021, separate, apart, one child',       2021,  3,              1,          1,           T,
+    '2020, separate, apart, one child',       2020,  3,              1,          1,           F,
+    '2023, separate, not apart, one child',   2023,  3,              0,          1,           F,
+    '2023, separate, apart, no child',        2023,  3,              1,          0,           F,
+    '2023, head of household, one child',     2023,  4,              0,          1,           T
+  ) %>%
+    mutate(dep_status = F, age1 = 30, age2 = NA_integer_, ei1 = 15000, ei2 = 0,
+           agi = 15000, r.eitc_precert = 1, ei_prior_yr = 0) %>%
+    left_join(tax_law, by = c('year', 'filing_status'))
+
+  eitc = calc_eitc(cases, fill_missings = T)$eitc
+  wrong = cases$case[(eitc > 0) != cases$expect_credit]
+  if (length(wrong) > 0) {
+    stop('EITC of a separate return: wrong eligibility for ', paste(wrong, collapse = '; '))
+  }
+
+  # The separated filer's credit is the unmarried one. Head of household
+  # shares the unmarried phase-out threshold, so the two 2023 credits match
+  apart = eitc[cases$case == '2023, separate, apart, one child']
+  hoh   = eitc[cases$case == '2023, head of household, one child']
+  if (abs(apart - hoh) > 1e-6) {
+    stop('EITC of a separate return living apart (', apart,
+         ') is not the unmarried credit (', hoh, ')')
+  }
+
+  # No flag supplied: read as not living apart
+  no_flag = calc_eitc(cases %>% select(-mfs_apart), fill_missings = T)$eitc
+  if (any(no_flag[cases$filing_status == 3] != 0)) {
+    stop('EITC of a separate return: a credit was given with no mfs_apart flag')
+  }
+
+  message('test_eitc_mfs_apart: PASSED')
+  invisible(TRUE)
+}
