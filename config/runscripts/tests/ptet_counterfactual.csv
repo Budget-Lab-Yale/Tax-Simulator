@@ -1,0 +1,4 @@
+ID,tax_law,behavior,years,dist_years,mtr_vars,mtr_types,states,state_detail,dep.Tax-Data.vintage,dep.Tax-Data.ID,dep.State-Weights.vintage,dep.State-Weights.ID
+baseline,tests/ptet/reported,,2023:2024,,part_active,nextdollar,NY CT WI PA TX CA,2,2026102315_rebuild,baseline,2026102315_rebuild,baseline
+same,tests/ptet/reported_same,,2023:2024,,part_active,nextdollar,NY CT WI PA TX CA,2,2026102315_rebuild,baseline,2026102315_rebuild,baseline
+no_salt_cap,tests/ptet/no_salt_cap,,2023:2024,,part_active,nextdollar,NY CT WI PA TX CA,2,2026102315_rebuild,baseline,2026102315_rebuild,baseline

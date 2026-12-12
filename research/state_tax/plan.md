@@ -3,7 +3,7 @@ title: "State Individual Income Tax Module — Plan"
 role: plan
 workstream: state_tax
 status: current
-updated: 2026-11-11
+updated: 2026-11-12
 sot: self
 supersedes: [research/archive/state_tax_plan_2026-10-22_pre-rewrite.md]
 superseded_by: null
@@ -165,8 +165,9 @@ the law table `research/state_tax/ptet/ptet_state_law.csv` with notes in
 list of law items still on secondary sources in
 `research/state_tax/ptet/params_draft/README.md`; the note to John Ricco on what
 this needs from Tax-Data, `research/state_tax/ptet/ptet_tax_data_note.md`. Steps
-1 to 4 below are built behind a switch that defaults to the old method, so no
-result has changed (2026-11-11). The
+1 to 4 below, and the state-mode counterfactual half of step 5, are built behind
+a switch that defaults to the old method, so no result has changed (2026-11-12).
+The
 section as it stood before decision S48 is in
 `research/archive/state_tax_plan_2026-11-10_pre-reported-income.md`.
 
@@ -258,7 +259,7 @@ pass-through income and SALT from Tax-Data
 | 2 (built) | `st_ptet.*` schema; `{st}/ptet.yaml` for 42 jurisdictions, moved from the drafts | Quick state tests pass; state totals identical | No |
 | 3 (built) | `calc_ptet()` (`src/calc/ptet.R`) turns `do_salt_workaround_baseline()` off behind the switch `ptet.mode` (0 legacy, the default; 1 new). Elections and the PTET per record, state and entity type are attributed in the state calculator (step 4), from the one federal calculation | Legacy mode bit-identical to step 1; new mode's federal output bit-identical to a run with `item.salt_workaround_allowed_*` set to 0 | Yes, when the default flips, which waits for step 5 (checkpoint 1): up by today's workaround cost, $3.2B in 2017 and $11-16B a year after |
 | 4 (built) | State election, add-back, credit and exclusion (`src/calc/state/st_ptet.R`) | Worksheet cases: NY credit, CT 87.5%, WI exclusion, PA none, and one record that elects in NY and not in TX | No (state totals move) |
-| 5 | Counterfactual elections, and the same machinery over time in the baseline's projection years: the reform's (or the year's) gain, the change in reported income and SALT for records whose election changes, the state-group federal pass for those records only, collapse back to one row per record. Measure runtime and memory for one year at K = 12 and at K = every distinct rate before fixing the default | A reform identical to the baseline changes no election and is bit-identical; row weights sum to the record weight | No |
+| 5 (state-mode counterfactuals built; projection years and federal-only runs not) | Counterfactual elections, and the same machinery over time in the baseline's projection years: the reform's (or the year's) gain, the change in reported income and SALT for records whose election changes, the state-group federal pass for those records only, collapse back to one row per record. Measure runtime and memory for one year at K = 12 and at K = every distinct rate before fixing the default | A reform identical to the baseline changes no election and is bit-identical; row weights sum to the record weight | No |
 | 6 | Calibrate to the TY2024 targets; build the national series; validate the federal cost (a no-PTET counterfactual against $18.1B), its top-1% share, and published NY, CA, CT, NYC and MA credit totals and the agency ratios | Targets met; NY, CA and CT ratios fall toward about 1.1 | No |
 | 7 | Retire scenario parameters nothing reads; map `item.salt_workaround_allowed_*` to take-up caps | Scenarios parse | No |
 
@@ -275,7 +276,13 @@ pass-through income and SALT from Tax-Data
    collapsed detail files are acceptable for distribution tables.
 3. Before step 6: whether the 85% partnership share applies only in the $33.1B
    target (the per-record base is already the owner's own share), and whether
-   the election gain nets the QBI deduction and below-100% state credits.
+   the election gain nets the QBI deduction and below-100% state credits. On
+   the last, a test reform with no SALT cap (2026-11-12) shows Connecticut
+   owners still electing, because the rule ignores the 12.5% of the PTET that
+   the 87.5% credit leaves them paying; recommended: net the state cost out.
+   Also whether to keep the assumption that a standard-deduction filer keeps
+   the standard deduction, which leaves about $1.1B of New York's PTET in
+   place when the cap is removed.
 4. Deferred unless raised: the MN and OR sunsets after 2027, the resident credit
    for another state's PTET, and the law items still on secondary sources.
 

@@ -197,6 +197,150 @@ test_calc_ptet = function() {
 
 
 
+test_ptet_changes = function() {
+
+  #----------------------------------------------------------------------------
+  # The counterfactual election machinery in src/calc/ptet.R, on hand-built
+  # elections: ptet_election_changes() (what moves on the return when an
+  # election changes), ptet_stack() (one federal row per record and group of
+  # states, weights and weighted-average changes exact) and ptet_collapse().
+  #
+  # Reported S-corporation income of 891,000 at a 10.9% PTET rate is
+  # 1,000,000 before a PTET of 109,000.
+  #
+  # Returns: TRUE invisibly if test passes (throws otherwise).
+  #----------------------------------------------------------------------------
+
+  pair = function(id, state, scorp, elect, rate, share = 1) {
+    tibble(id = id, state = state, part = 0, scorp = scorp,
+           ptet_elect_part = FALSE, ptet_amount_part = 0, ptet_rate_part = rate,
+           ptet_elect_scorp = elect,
+           ptet_amount_scorp = rate / (1 - rate) * scorp,
+           ptet_rate_scorp = rate, ptet_relief_share = share)
+  }
+  base = bind_rows(
+    pair(1, 'NY', 891000,  TRUE,  0.109),         # stops electing
+    pair(1, 'TX', 891000,  FALSE, 0),             # no PTET either way
+    pair(2, 'NY', 1000000, FALSE, 0.109),         # starts electing
+    pair(3, 'NY', 891000,  TRUE,  0.109),         # elects in both, same law
+    pair(4, 'NY', 891000,  TRUE,  0.109),         # elects in both, rate cut to 5%
+    pair(5, 'CT', 891000,  TRUE,  0.109, 0.875),  # stops; credit of 87.5%
+    pair(6, 'NY', 891000,  TRUE,  0.109),         # stops in two states
+    pair(6, 'CT', 891000,  TRUE,  0.109, 0.875)
+  )
+  reform = base %>%
+    mutate(ptet_elect_scorp = case_when(id %in% c(1, 5, 6) ~ FALSE,
+                                        id == 2            ~ TRUE,
+                                        TRUE               ~ ptet_elect_scorp),
+           ptet_rate_scorp  = if_else(id == 4, 0.05, ptet_rate_scorp))
+
+  changes  = ptet_election_changes(base, reform)
+  expected = tribble(
+    ~id, ~state, ~d_inc_scorp, ~d_salt,
+    1,   'NY',    109000,       109000,
+    2,   'NY',   -109000,      -109000,
+    4,   'NY',     59000,        59000,   # 109,000 - 5% of 1,000,000
+    5,   'CT',    109000,        95375,   # 87.5% of 109,000
+    6,   'NY',    109000,       109000,
+    6,   'CT',    109000,        95375
+  )
+  if (nrow(changes) != nrow(expected) ||
+      !identical(changes$id, expected$id) ||
+      !identical(changes$state, expected$state) ||
+      any(abs(changes$d_inc_scorp - expected$d_inc_scorp) > 0.01) ||
+      any(abs(changes$d_salt - expected$d_salt) > 0.01) ||
+      any(changes$d_inc_part != 0)) {
+    stop('ptet_election_changes() is wrong:\n',
+         paste(capture.output(print(as.data.frame(changes))), collapse = '\n'))
+  }
+
+  # Identical elections change nothing at all
+  if (nrow(ptet_election_changes(base, base)) != 0) {
+    stop('ptet_election_changes() reports a change between identical elections')
+  }
+
+  # Stacking. Each record weighs 100. Record 6 has 20 in NY and 30 in CT
+  tax_units = tibble(id = 1:6, weight = 100, part_active = 0,
+                     part_active_loss = 0, scorp_active = 891000,
+                     scorp_active_loss = 0, salt_inc_sales = 50000,
+                     salt_workaround_part = 0, salt_workaround_scorp = 0,
+                     filing_status = 1)
+  state_weights = tribble(
+    ~id, ~state, ~weight,
+    1, 'NY', 30,   1, 'TX', 70,
+    2, 'NY', 100,
+    3, 'NY', 100,
+    4, 'NY', 40,
+    5, 'CT', 25,
+    6, 'NY', 20,   6, 'CT', 30
+  )
+  for (n_groups in c(1, 12)) {
+    stacked = ptet_stack(tax_units, changes, state_weights, n_groups)
+    rows    = stacked$rows
+
+    # Record 3 has no change and is not stacked; every other record keeps
+    # its weight
+    weights = rows %>% group_by(id_record) %>% summarise(w = sum(weight))
+    if (!identical(weights$id_record, c(1, 2, 4, 5, 6)) ||
+        any(abs(weights$w - 100) > 1e-9) || anyDuplicated(rows$id) > 0 ||
+        any(rows$id %in% tax_units$id)) {
+      stop('ptet_stack() rows or weights are wrong at n_groups = ', n_groups)
+    }
+
+    # Record 2 changes in all of its weight, so it has no unchanged row
+    if (any(rows$id_record == 2 & rows$ptet_group == 0)) {
+      stop('ptet_stack() kept an empty unchanged row')
+    }
+
+    # The weighted change in reported income is exact for any grouping, and
+    # expanded income's add-back offsets it
+    moved = rows %>%
+      group_by(id_record) %>%
+      summarise(d_inc  = sum(weight * (scorp_active - scorp_active_loss - 891000)),
+                d_salt = sum(weight * (salt_inc_sales - 50000)),
+                addback = sum(weight * salt_workaround_scorp))
+    want_inc  = c(30 * 109000, -100 * 109000, 40 * 59000, 25 * 109000,
+                  50 * 109000)
+    # Record 2's state tax cannot fall below zero: 50,000 less 109,000
+    want_salt = c(30 * 109000, -100 * 50000, 40 * 59000, 25 * 95375,
+                  20 * 109000 + 30 * 95375)
+    if (any(abs(moved$d_inc - want_inc) > 0.01) ||
+        any(abs(moved$d_salt - want_salt) > 0.01) ||
+        any(abs(moved$addback + moved$d_inc) > 0.01)) {
+      stop('ptet_stack() changes are wrong at n_groups = ', n_groups, ':\n',
+           paste(capture.output(print(as.data.frame(moved))), collapse = '\n'))
+    }
+
+    # One group pools record 6's two states into one row; twelve keep them apart
+    n_rows_6 = sum(rows$id_record == 6 & rows$ptet_group > 0)
+    if (n_rows_6 != if (n_groups == 1) 1 else 2) {
+      stop('ptet_stack() grouping is wrong at n_groups = ', n_groups)
+    }
+
+    # Every changed pair points at a row of its own record
+    pairs = stacked$pair_rows %>%
+      left_join(rows %>% select(id, row_record = id_record, ptet_group), by = 'id')
+    if (nrow(pairs) != nrow(changes) || any(pairs$row_record != pairs$id_record) ||
+        any(pairs$ptet_group == 0)) {
+      stop('ptet_stack() pair_rows is wrong at n_groups = ', n_groups)
+    }
+
+    # Collapsing returns one row per record with weighted means
+    collapsed = rows %>% mutate(liab = scorp_active * 0.3) %>% ptet_collapse()
+    if (!identical(collapsed$id, c(1, 2, 4, 5, 6)) ||
+        any(collapsed$weight != 100) ||
+        abs(collapsed$liab[1] - 0.3 * (0.7 * 891000 + 0.3 * 1000000)) > 0.01 ||
+        any(c('id_record', 'ptet_group', 'weight_record') %in% names(collapsed))) {
+      stop('ptet_collapse() is wrong at n_groups = ', n_groups)
+    }
+  }
+
+  message('test_ptet_changes: PASSED')
+  invisible(TRUE)
+}
+
+
+
 salt_workaround_year_totals = function(year, scenario_info, tax_law, indexes,
                                        vat_price_offset, excess_growth_offset) {
 

@@ -3,7 +3,7 @@ title: "PTET state law parameters: encoding record for ptet.yaml per jurisdictio
 role: notes
 workstream: state_tax
 status: open
-updated: 2026-11-11
+updated: 2026-11-12
 sot: research/state_tax/ptet/ptet_proposal.md
 supersedes: []
 superseded_by: null

@@ -3,7 +3,7 @@ title: "State-tax encoding workstream"
 role: index
 workstream: state_tax
 status: current
-updated: 2026-11-11
+updated: 2026-11-12
 sot: research/state_tax/plan.md
 supersedes: []
 superseded_by: null

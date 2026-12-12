@@ -1,0 +1,5 @@
+---
+# Test law: the new PTET treatment (ptet.mode 1; microdata are reported
+# amounts, decision S48). Used by config/runscripts/tests/ptet_counterfactual.csv
+mode:
+  value: 1

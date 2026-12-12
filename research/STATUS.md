@@ -3,7 +3,7 @@ title: "State income tax workstream — status"
 role: status
 workstream: cross-cutting
 status: current
-updated: 2026-11-11
+updated: 2026-11-12
 sot: self
 supersedes: [research/archive/STATUS_2026-10-25_pre-rewrite.md]
 superseded_by: null
@@ -93,7 +93,9 @@ In order; details and checkpoints are in `research/state_tax/plan.md` section 3.
    `research/state_tax/ptet/ptet_tax_data_note.md`. Built (2026-11-11), behind
    the switch `ptet.mode`, which defaults to the old method: a test pinning the
    current function, the state PTET parameters, and the state election,
-   add-back, credit and exclusion. No result has changed.
+   add-back, credit and exclusion; and (2026-11-12) election changes in a
+   state-mode counterfactual. Not built: projection years, federal-only
+   counterfactuals, calibration. No result has changed.
 3. **TY2026 state law** — seven states have known unencoded provisions (SC, ND,
    DC, RI, NM, MT, CT), and most states the tracker calls `carry-forward` hold
    2025 dollar amounts fixed in 2026 rather than indexing them.

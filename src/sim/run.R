@@ -460,10 +460,17 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
 
   # --- STATIC PASS ---
   # Use %>% (not %<>%) so original tax_units stays unmodified for conventional pass
-  tax_units_static = tax_units %>%
-    do_taxes(baseline_pr_er = baseline_pr_er,
-             vars_1040      = vars_1040,
-             vars_payroll   = return_vars$calc_pr)
+  # PTET elections that change under a counterfactual are recalculated on
+  # stacked rows (do_taxes_ptet()); with no changed election, in a baseline
+  # run and under ptet.mode 0 this is exactly do_taxes()
+  ptet_ctx = ptet_counterfactual_context(tax_units, year, scenario_info,
+                                         indexes, state_tax_law, state_weights)
+  static_calc = tax_units %>%
+    do_taxes_ptet(baseline_pr_er = baseline_pr_er,
+                  vars_1040      = vars_1040,
+                  vars_payroll   = return_vars$calc_pr,
+                  ptet_ctx       = ptet_ctx)
+  tax_units_static = static_calc$tax_units
   static_state_contexts = build_state_reference_contexts(
     tax_units_calc       = tax_units_static,
     normal_tax_law       = tax_law,
@@ -498,6 +505,17 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
                 by = 'id')
   }
 
+  # Totals read the calculated rows, which are one per record unless PTET
+  # elections changed; everything else reads one row per record
+  tax_units_static_rows = tax_units_static
+  tax_units_static      = ptet_collapse(tax_units_static_rows)
+  if (!is.null(static_mtrs_year) && 'id_record' %in% names(tax_units_static_rows)) {
+    static_mtrs_year = tax_units_static %>%
+      select(id, all_of(setdiff(names(static_mtrs_year), c('id', 'year')))) %>%
+      mutate(year = year) %>%
+      relocate(id, year)
+  }
+
   # Write static detail
   tax_units_static %>%
     select(all_of(globals$detail_vars), starts_with('mtr_')) %>%
@@ -521,17 +539,18 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
                                              'components',
                                              paste0(year, '.csv.gz'))
   }
-  static_totals = list(pr            = get_pr_totals(tax_units_static, year),
-                        `1040`        = get_1040_totals(tax_units_static, year),
-                        `1040_by_agi` = get_1040_totals(tax_units_static, year, T),
-                        state         = get_state_totals(tax_units_static,
+  static_totals = list(pr            = get_pr_totals(tax_units_static_rows, year),
+                        `1040`        = get_1040_totals(tax_units_static_rows, year),
+                        `1040_by_agi` = get_1040_totals(tax_units_static_rows, year, T),
+                        state         = get_state_totals(tax_units_static_rows,
                                                          state_tax_law,
                                                          state_weights, year,
                                                          static_state_detail_path,
                                                          static_state_contexts,
                                                          state_conformity_groups,
                                                          supplemental = supplemental,
-                                                         components_path = static_state_components_path),
+                                                         components_path = static_state_components_path,
+                                                         ptet = static_calc$ptet),
                         supplemental_coverage = if (is.null(supplemental)) NULL else
                                                 supplemental$coverage)
 
@@ -543,15 +562,17 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
   if (has_behavior) {
 
     # Behavioral feedback on original (unmodified) tax_units
-    tax_units_conv = tax_units %>%
+    conv_calc = tax_units %>%
       do_behavioral_feedback(behavior_modules = scenario_info$behavior_modules,
                              baseline_mtrs    = baseline_mtrs,
                              static_mtrs      = static_mtrs_year,
                              scenario_info    = scenario_info,
                              indexes          = indexes) %>%
-      do_taxes(baseline_pr_er = baseline_pr_er,
-               vars_1040      = vars_1040,
-               vars_payroll   = return_vars$calc_pr)
+      do_taxes_ptet(baseline_pr_er = baseline_pr_er,
+                    vars_1040      = vars_1040,
+                    vars_payroll   = return_vars$calc_pr,
+                    ptet_ctx       = ptet_ctx)
+    tax_units_conv = conv_calc$tax_units
     conv_state_contexts = build_state_reference_contexts(
       tax_units_calc       = tax_units_conv,
       normal_tax_law       = tax_law,
@@ -584,6 +605,9 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
                   by = 'id')
     }
 
+    tax_units_conv_rows = tax_units_conv
+    tax_units_conv      = ptet_collapse(tax_units_conv_rows)
+
     # Write conventional detail
     tax_units_conv %>%
       select(all_of(globals$detail_vars), starts_with('mtr_')) %>%
@@ -604,17 +628,18 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
                                              'components',
                                              paste0(year, '.csv.gz'))
     }
-    conventional_totals = list(pr            = get_pr_totals(tax_units_conv, year),
-                                `1040`        = get_1040_totals(tax_units_conv, year),
-                                `1040_by_agi` = get_1040_totals(tax_units_conv, year, T),
-                                state         = get_state_totals(tax_units_conv,
+    conventional_totals = list(pr            = get_pr_totals(tax_units_conv_rows, year),
+                                `1040`        = get_1040_totals(tax_units_conv_rows, year),
+                                `1040_by_agi` = get_1040_totals(tax_units_conv_rows, year, T),
+                                state         = get_state_totals(tax_units_conv_rows,
                                                                  state_tax_law,
                                                                  state_weights, year,
                                                                  conv_state_detail_path,
                                                                  conv_state_contexts,
                                                                  state_conformity_groups,
                                                                  supplemental = supplemental,
-                                                                 components_path = conv_state_components_path))
+                                                                 components_path = conv_state_components_path,
+                                                                 ptet = conv_calc$ptet))
 
   } else if (scenario_info$ID != 'baseline') {
 

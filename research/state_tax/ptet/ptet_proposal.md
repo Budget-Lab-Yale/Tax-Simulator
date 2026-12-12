@@ -3,7 +3,7 @@ title: "Pass-through entity taxes (PTET): a proposed update to the federal and s
 role: notes
 workstream: state_tax
 status: open
-updated: 2026-11-11
+updated: 2026-11-12
 sot: research/state_tax/plan.md
 supersedes: []
 superseded_by: null
@@ -11,9 +11,11 @@ superseded_by: null
 
 # Pass-through entity taxes (PTET): a proposed update to the federal and state models
 
-**For:** John Ricco. **From:** John Iselin. **Status:** draft for discussion; nothing here is implemented.
+**For:** John Ricco. **From:** John Iselin. **Status:** the evidence in sections 1 to 3 stands; the design in section 4 is superseded (see the amendment below). As of 2026-11-12 the new design is partly built behind a switch that defaults to today's method, so no result has changed; what is built is in `research/state_tax/plan.md` section 3.2.
 
 > **Amended 2026-11-11 (decision S48).** Sections 4.2, 4.4 and 4.5 assume the microdata carry pass-through income before the PTET, so the model subtracts a PTET federally and adds it back on the state side. The design of record now treats the microdata as reported income, net of the PTET, and holds it fixed across a record's states: the federal baseline takes no PTET adjustment, and income before the PTET is inferred state by state. See `research/state_tax/ptet/ptet_methodology.md` section 2. The evidence in sections 1 to 3 is unchanged.
+>
+> **The summary below predates this too.** Two of its points no longer hold as written. There is not one PTET amount read by both calculators: the federal baseline is the file as reported, and the PTET is attributed in the state calculation. And the baseline does not itself respond to the 2025 cap changes: that response is a change in who elects, applied in counterfactuals and in projection years. What I need from you is in `research/state_tax/ptet/ptet_tax_data_note.md`.
 
 ## Summary
 
@@ -232,11 +234,13 @@ Tax-Data needs no change for the base version. The S-corp and partnership income
 
 ## 7. Decisions for you
 
-1. **Federal baseline change.** *Decided 2026-10-28 (JI): calibrate to JCT, replacing the TPC-based calibration, for consistency.* The new mechanism moves federal baseline revenue: lower 2017–2020, higher partnership amounts from 2021.
+*Status of each item as of 2026-11-12. Only item 1 still needs your answer, and it is restated in `research/state_tax/ptet/ptet_tax_data_note.md`.*
+
+1. **Federal baseline change.** *Decided 2026-10-28 (JI): calibrate to JCT, replacing the TPC-based calibration, for consistency.* The new mechanism moves federal baseline revenue: lower 2017–2020, higher partnership amounts from 2021. **Changed by S48, and open for you:** the federal adjustment is removed, so baseline revenue rises in every year by its cost, $3.2B in 2017 and $11–16B a year after.
 2. **Who benefits from partnership PTET.** *Decided 2026-10-28 (JI): follow JCT's 85% individual share and calibrate to its central figure.* The assumption is ad hoc, and its range ($13.1–19.7B of federal cost) is the main source of uncertainty.
-3. **Base for the amount.** Use rate × pass-through income (proposed) or keep the itemized-SALT base. The proposal drops the itemized-SALT base.
-4. **How the federal pass handles state.** Use the expected value from State-Weights when available and the national series otherwise (proposed), or the national series always, for reproducibility across runs with and without state weights.
-5. **Unconfirmed law items.** These sit in `ptet_state_law.md`: whether NY and NYC cut their credits in 2026, the MS rate, whether NM gives a credit or an exclusion, and about 14 states' year-by-year rates (to follow our own state rate parameters).
+3. **Base for the amount.** Use rate × pass-through income (proposed) or keep the itemized-SALT base. The proposal drops the itemized-SALT base. **Decided 2026-11-11 (JI):** pass-through income, measured before the PTET.
+4. **How the federal pass handles state.** Use the expected value from State-Weights when available and the national series otherwise (proposed), or the national series always, for reproducibility across runs with and without state weights. **Superseded by S48:** the baseline federal calculation does not depend on state; state matters federally only for records whose election changes in a counterfactual.
+5. **Unconfirmed law items.** These sit in `ptet_state_law.md`: whether NY and NYC cut their credits in 2026, the MS rate, whether NM gives a credit or an exclusion, and about 14 states' year-by-year rates (to follow our own state rate parameters). **Mostly resolved 2026-10-28:** see `research/state_tax/ptet/params_draft/README.md`, which lists what is settled and what still rests on secondary sources.
 
 ## Sources
 

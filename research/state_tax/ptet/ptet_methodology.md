@@ -3,7 +3,7 @@ title: "Pass-through entity taxes: proposed methodology"
 role: method
 workstream: state_tax
 status: open
-updated: 2026-11-11
+updated: 2026-11-12
 sot: research/state_tax/plan.md
 supersedes: [research/archive/ptet_methodology_2026-11-11_pre-reported-income.md]
 superseded_by: null
@@ -309,19 +309,34 @@ Open:
   whose base is already the owner's own share.
 - Whether the gain in section 4 should net the qualified business income
   deduction (the PTET also lowers it, so taxable income falls by about 0.8 of
-  the PTET) and the state cost where the credit is below 100%.
+  the PTET) and the state cost where the credit is below 100%. The second now
+  has evidence: in a test reform with no SALT cap (2026-11-12, 10% sample),
+  Connecticut owners keep electing, because the rule counts the federal saving
+  and not the 12.5% of the PTET the 87.5% credit leaves them paying.
+  Recommended: net the state cost out of the gain.
+- The election rule assumes a standard-deduction filer keeps taking the
+  standard deduction. In the same test, about $1.1 billion of New York's PTET
+  survives the removal of the cap for that reason, when many of those owners
+  would itemize. An exact answer needs a second federal calculation for those
+  records; left as an approximation unless decided otherwise.
 - The timing of the generative Tax-Data baseline, which this design depends on.
 
-Built so far (2026-11-11), behind a switch, `ptet.mode`, that defaults to the
-old method, so no result has changed: a test pinning the current function and
-its 2017 and 2024 totals; the state PTET parameters; `calc_ptet()`, which under
-the new mode makes no federal adjustment; and the state election, add-back,
-credit and exclusion of sections 3 to 5, with worksheet cases. Not built:
-counterfactual and projection-year election changes (section 6), the state-group
-federal pass and the national series (section 7), calibration (section 8).
+Built so far, behind a switch, `ptet.mode`, that defaults to the old method,
+so no result has changed: a test pinning the current function and its 2017 and
+2024 totals; the state PTET parameters; `calc_ptet()`, which under the new mode
+makes no federal adjustment; the state election, add-back, credit and exclusion
+of sections 3 to 5, with worksheet cases (pushed 2026-11-11); and (built
+2026-11-12, pushed 2026-12-11) election changes in a state-mode counterfactual with
+the state-group federal calculation of sections 6 and 7, checked end to end by
+`research/state_tax/ptet/02_check_counterfactual.R`. Not built: projection-year
+election changes (section 6), federal-only counterfactuals and the national
+series (section 7), calibration (section 8).
 
 ## Revision history
 
+- **2026-11-12** — Two findings from the first counterfactual test added to the
+  open items (the state cost of a partial credit; standard-deduction filers);
+  updated what is built.
 - **2026-11-11** — Added the projection-year rule (section 6), that removing
   the federal adjustment does not depend on the generative file, and that the
   switch waits for counterfactual elections (section 9); updated what is built.

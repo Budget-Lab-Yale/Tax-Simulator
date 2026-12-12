@@ -30,3 +30,10 @@ takeup_scorp:
 # Mode 1. Share of partnership owners with a gain who elect. UNCALIBRATED
 takeup_part:
   value: 1
+
+# Mode 1, counterfactuals in state mode. Maximum number of groups of states
+# for which federal tax is recomputed for a record whose election changes;
+# at or above the number of states with a change, nothing is approximated.
+# PROVISIONAL until run time and memory are measured (plan section 3.2 step 5)
+n_rate_groups:
+  value: 12

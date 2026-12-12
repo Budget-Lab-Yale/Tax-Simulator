@@ -7,7 +7,7 @@ suppressPackageStartupMessages(invisible(capture.output(
 return_vars = list()
 list.files('./src', recursive = T, pattern = '\\.[Rr]$') %>%
   walk(~ if (. != 'main.R' && !startsWith(., 'slurm/')) source(file.path('./src/', .)))
-suites = c('test_tax_law', 'test_salt_workaround', 'test_calc_ptet')
+suites = c('test_tax_law', 'test_salt_workaround', 'test_calc_ptet', 'test_ptet_changes')
 if ('full' %in% commandArgs(trailingOnly = TRUE)) {
   globals = parse_globals(
     runscript_name   = SALT_WORKAROUND_PINNED_RUNSCRIPT,

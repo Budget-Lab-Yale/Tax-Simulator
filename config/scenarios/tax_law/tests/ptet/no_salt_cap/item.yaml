@@ -1,0 +1,12 @@
+---
+# Test law: no cap on the SALT deduction in any year, so no owner gains from
+# a PTET election in a state whose credit is the full PTET
+
+salt_limit_married:
+  value: Inf
+
+salt_floor:
+  value: 0
+
+salt_floor_thresh:
+  value: Inf

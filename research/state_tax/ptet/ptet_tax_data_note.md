@@ -3,7 +3,7 @@ title: "Pass-through entity taxes: note to John Ricco on the Tax-Data side"
 role: notes
 workstream: state_tax
 status: open
-updated: 2026-11-11
+updated: 2026-11-12
 sot: research/state_tax/plan.md
 supersedes: []
 superseded_by: null

@@ -3,7 +3,7 @@ title: "Research corpus index"
 role: index
 workstream: cross-cutting
 status: current
-updated: 2026-11-11
+updated: 2026-11-12
 sot: self
 supersedes: []
 superseded_by: null
