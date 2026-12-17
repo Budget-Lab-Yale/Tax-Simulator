@@ -3,7 +3,7 @@ title: "State Individual Income Tax Module — Plan"
 role: plan
 workstream: state_tax
 status: current
-updated: 2026-11-12
+updated: 2026-12-12
 sot: self
 supersedes: [research/archive/state_tax_plan_2026-10-22_pre-rewrite.md]
 superseded_by: null
@@ -231,10 +231,12 @@ only for records whose election changes, after behavioral feedback.
 **What depends on the generative Tax-Data baseline, and what does not.**
 Removing the federal adjustment does not: the file pinned today (vintage
 `2026102315_rebuild`) is the aged 2017 file, whose pass-through income grows on
-reported amounts and so is already net of the PTET in aggregate, and today's
+SOI reported income for 2018-2019 and CBO's pass-through series from 2020, and
+so is net of the PTET in aggregate to the extent CBO's series follows reported
+income (not yet checked; corrected 2026-12-12), and today's
 function subtracts it a second time on either file. What depends on the
-generative file is where the netting sits. The aged file spreads it evenly, 4-5%
-of pass-through income from 2021, over owners who did and did not elect
+generative file is where the netting sits. The aged file spreads it evenly
+over owners who did and did not elect
 (methodology section 2), so an elector's income before the PTET is overstated
 (by about 7% of the PTET for a New York owner) and non-electors' income is
 understated. The design runs on the aged file, and step 6's validation shows

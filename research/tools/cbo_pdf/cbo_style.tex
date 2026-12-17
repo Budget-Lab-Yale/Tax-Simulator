@@ -1,0 +1,87 @@
+% Report layout in the manner of a CBO report, for research/tools/render_cbo_pdf.sh
+% (pandoc + xelatex). Serif body set ragged right, sans headings in one blue,
+% ruled tables, a running footer.
+
+\usepackage{fontspec}
+\setmainfont{Palatino Linotype}
+\setsansfont{Arial}
+\setmonofont[Scale=0.86]{Consolas}
+
+\usepackage[letterpaper, top=1.1in, bottom=1.1in, left=1.2in, right=1.2in]{geometry}
+\usepackage{xcolor}
+\definecolor{cboblue}{HTML}{0B3C5D}
+\definecolor{cborule}{HTML}{8FA6B5}
+\definecolor{cbotint}{HTML}{EEF2F5}
+
+% Body: ragged right with hyphenation, space between paragraphs
+\usepackage{ragged2e}
+\RaggedRight
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt plus 1pt minus 1pt}
+\linespread{1.08}
+\emergencystretch=2em
+
+% Headings
+\usepackage{titlesec}
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{cboblue}}{}{0pt}{}[{\color{cborule}\titlerule[0.6pt]}]
+\titlespacing*{\section}{0pt}{22pt}{8pt}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{cboblue}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{16pt}{3pt}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize\color{black}}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{12pt}{2pt}
+
+% Tables: smaller sans, looser rows, blue rules
+\usepackage{etoolbox}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\AtBeginEnvironment{longtable}{\sffamily\footnotesize\RaggedRight}
+\renewcommand{\arraystretch}{1.3}
+\arrayrulecolor{cboblue}
+\setlength{\heavyrulewidth}{1pt}
+\setlength{\lightrulewidth}{0.5pt}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{10pt}
+
+% Formula blocks on a tint
+\usepackage{fvextra}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable}
+\let\oldverbatim\verbatim
+\let\endoldverbatim\endverbatim
+\renewenvironment{verbatim}{\VerbatimEnvironment
+  \begin{tcolorbox}[colback=cbotint, colframe=cbotint, boxrule=0pt, arc=0pt,
+    left=6pt, right=6pt, top=2pt, bottom=2pt, breakable]
+  \begin{Verbatim}[fontsize=\small, breaklines]}{\end{Verbatim}\end{tcolorbox}}
+
+% File paths and code in running text may break at any character
+\usepackage{xurl}
+\urlstyle{tt}
+
+% Lists
+\usepackage{enumitem}
+\setlist{itemsep=3pt, topsep=2pt, parsep=0pt, leftmargin=1.4em}
+
+% Running footer
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyfoot[L]{\sffamily\footnotesize\color{cboblue}\reporttag}
+\fancyfoot[R]{\sffamily\footnotesize\color{cboblue}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\footrulewidth}{0.4pt}%
+  \fancyfoot[L]{\sffamily\footnotesize\color{cboblue}\reporttag}%
+  \fancyfoot[R]{\sffamily\footnotesize\color{cboblue}\thepage}}
+
+% Title block (\reporttitle, \reportsubtitle, \reportdate, \reporttag come
+% from the render script)
+\newcommand{\reportcover}{%
+  \thispagestyle{plain}%
+  {\color{cboblue}\rule{\textwidth}{3pt}}\par\vspace{6pt}
+  {\sffamily\footnotesize\bfseries\color{cboblue}THE BUDGET LAB AT YALE \hfill \MakeUppercase{\reportdate}}\par
+  \vspace{20pt}
+  {\sffamily\bfseries\fontsize{24}{29}\selectfont\color{cboblue}\reporttitle\par}
+  \vspace{8pt}
+  {\sffamily\Large\color{black}\reportsubtitle\par}
+  \vspace{12pt}
+  {\color{cborule}\rule{\textwidth}{0.6pt}}\par\vspace{4pt}}

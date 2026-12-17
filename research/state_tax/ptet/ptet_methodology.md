@@ -3,7 +3,7 @@ title: "Pass-through entity taxes: proposed methodology"
 role: method
 workstream: state_tax
 status: open
-updated: 2026-11-12
+updated: 2026-12-12
 sot: research/state_tax/plan.md
 supersedes: [research/archive/ptet_methodology_2026-11-11_pre-reported-income.md]
 superseded_by: null
@@ -93,10 +93,16 @@ evenly by Tax-Data's aging, and subtracts a state-specific PTET from it. That is
 the right reading of one particular kind of file, and it is the kind production
 Tax-Data builds today: on `main`, records are 2017 PUF returns, from before any
 state had a PTET, and every later year multiplies each record's pass-through
-income by one national factor, the growth in average reported income per return
-in SOI Table 1.4 (`src/project_puf.R`). That factor is net of the PTET from
-2021, so every record's income is pulled down by the same share, about 4 to 5
-percent, whether the owner elected or not and whatever the state. Undoing that
+income by national factors (`src/project_puf.R`): the growth in average
+reported income in SOI for 2018 and 2019, CBO's projection of pass-through
+income on individual returns (`resources/cbo_1040.csv`) from 2020, and
+macroeconomic series after that. To the extent CBO's series follows reported
+income, the factors are net of the PTET from 2021, so every record's income is
+pulled down by the same share, whether the owner elected or not and whatever
+the state. CBO's series has not been checked against reported amounts, and the
+size of that share has not been computed (corrected 2026-12-12; this passage
+earlier described the growth as SOI Table 1.4 throughout and put the share at
+4 to 5 percent, with no calculation on file). Undoing that
 even shading with one national gross-up, then subtracting each record's own
 PTET, puts the netting back on the electing owners in PTET states.
 
@@ -120,8 +126,8 @@ Two consequences follow, and both make the build simpler:
 **When to revisit.** If production Tax-Data stays on the aged 2017 file, the
 reasoning above reverses for that file, and the archived version of this note
 describes the matching design. Under this design an aged file keeps its even
-shading on owners who did not elect, about 4 to 5 percent of pass-through income
-from 2021; the validation in section 8 would show it as federal revenue too low
+shading on owners who did not elect (its size not yet computed); the
+validation in section 8 would show it as federal revenue too low
 from non-electors and state liability too low in states without a PTET.
 
 ## 3. The PTET amount for each record and state
@@ -334,6 +340,12 @@ series (section 7), calibration (section 8).
 
 ## Revision history
 
+- **2026-12-12** — Corrected the description of how production Tax-Data ages
+  pass-through income in section 2 (SOI for 2018 and 2019, then CBO's series),
+  and removed the 4 to 5 percent figure, which has no calculation on file.
+  Found in the review of `research/state_tax/ptet/ptet_cross_model_proposal.md`
+  (`research/state_tax/ptet/PTET_PROPOSAL_REVIEW_2026-12-12.md`), which also
+  records that the rebuild fits only the capped SALT deduction.
 - **2026-11-12** — Two findings from the first counterfactual test added to the
   open items (the state cost of a partial credit; standard-deduction filers);
   updated what is built.
