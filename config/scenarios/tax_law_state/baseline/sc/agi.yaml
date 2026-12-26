@@ -12,15 +12,20 @@ filing_status_mapper:
 # annual IRC conformity (12-6-40): each year adopts the IRC amended through
 # Dec 31 of the prior year.
 #
-# NOTE: TY2026 (H.4216/Act 110) is a STRUCTURAL reform -- starting point becomes
-# federal AGI plus a new SC Income Adjusted Deduction, with a 1.99%/5.21% two-
-# bracket schedule and a $200 EITC cap. Forms are not yet published; this file
-# encodes 2017-2025 only. Do NOT rely on projected 2026 values.
+# TY2026 (H.4216 / Act 110) is a STRUCTURAL reform: the starting point becomes
+# federal AGI, the South Carolina Income Adjusted Deduction replaces the federal
+# standard or itemized deduction (ded.yaml), the schedule becomes 1.99% / 5.21%
+# (ord.yaml), and the EITC is capped at $200 (credits.yaml). Every other SC
+# deduction, exemption and credit is retained. Encoded 2026-12-26 from the act
+# and SCDOR guidance; the 2026 SC1040 is not published until January 2027.
 
-# Starting point: 2 = federal taxable income (SC1040 line 1), TY2017-2025
+# Starting point: 2 = federal taxable income (SC1040 line 1), TY2017-2025;
+# 1 = federal AGI from TY2026
 start_point:
-  value: 2
-  reference: 'SC1040 line 1 federal taxable income (TY2017-2025); S.C. Code 12-6-560'
+  value:
+    '2017': 2
+    '2026': 1
+  reference: 'SC1040 line 1 federal taxable income (TY2017-2025); S.C. Code 12-6-560. TY2026: 2026 Act 110 (H.4216), https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm section 2 (12-6-50(21) does not adopt the IRC 63 standard and itemized deductions); SCDOR Information Letter 26-20, https://dor.sc.gov/sites/dor/files/policies/IL26-20.pdf: the calculation "will begin with federal AGI instead of federal taxable income for tax years beginning after 2025"'
 
 # IRC conformity: fixed-date, updated annually (amended-through Dec 31 prior).
 # Mapped to reference-law group 3 (fixed_date_annual, ready=false) so federal-
@@ -39,6 +44,7 @@ documented_not_modeled:
       '2023': 2022
       '2024': 2023
       '2025': 2024
+      '2026': 2024
     reference: 'S.C. Code 12-6-40(A)(1)(a); annual conformity Acts (2017 Act 4 ... 2025 Act 63). TY2018 = IRC amended through Feb 9, 2018'
 conformity_group:
   value: 3
@@ -56,42 +62,53 @@ conformity_group:
 # tips/overtime/vehicle-loan use the Tax-Data tips1/2, ot1/2 and auto_int_exp
 # imputations through the federal calculator (JI approved first state use
 # 2026-10-21). Not modeled: the itemizer SALT-cap increase to $40,000.
-# Carried to TY2026+ by S45 pending SC's next conformity act.
+# TY2025 only: the TY2026 federal-AGI start makes these add-backs unnecessary.
+# South Carolina still conforms to the IRC as of December 31, 2024 in TY2026
+# (H.3368, which would have advanced the date, failed 3/31/2026), so OBBBA
+# changes to federal AGI itself -- the higher dependent care exclusion, employer
+# student-loan payments, moving expenses -- are departures we do not model.
 add_overtime_ded:
   value:
     '2017': 0
     '2025': 1
-  reference: '2025 SC1040 instructions p.2 ("South Carolina conforms to the Internal Revenue Code as amended through December 31, 2024") and line e ("Add back any federal deductions resulting from IRC sections that South Carolina does not adopt"); IRS Schedule 1-A line 21; https://dor.sc.gov/sites/dor/files/forms/SC1040Instr_2025.pdf'
+    '2026': 0
+  reference: '2025 SC1040 instructions p.2 ("South Carolina conforms to the Internal Revenue Code as amended through December 31, 2024") and line e ("Add back any federal deductions resulting from IRC sections that South Carolina does not adopt"); IRS Schedule 1-A line 21; https://dor.sc.gov/sites/dor/files/forms/SC1040Instr_2025.pdf. TY2026: no add-back, because an AGI start never allows the deduction (SCDOR 2026 State Tax Guide to OBBBA: "taxpayers do not need to add these deductions back")'
 add_fed_tip_ded:
   value:
     '2017': 0
     '2025': 1
-  reference: '2025 SC1040 instructions line e (IRC sections not adopted); IRS Schedule 1-A line 13'
+    '2026': 0
+  reference: '2025 SC1040 instructions line e (IRC sections not adopted); IRS Schedule 1-A line 13. TY2026: no add-back, because an AGI start never allows the deduction (SCDOR 2026 State Tax Guide to OBBBA: "taxpayers do not need to add these deductions back")'
 add_fed_senior_ded:
   value:
     '2017': 0
     '2025': 1
-  reference: '2025 SC1040 instructions line e (IRC sections not adopted); IRS Schedule 1-A line 37'
+    '2026': 0
+  reference: '2025 SC1040 instructions line e (IRC sections not adopted); IRS Schedule 1-A line 37. TY2026: no add-back, because an AGI start never allows the deduction (SCDOR 2026 State Tax Guide to OBBBA: "taxpayers do not need to add these deductions back")'
 add_fed_auto_int_ded:
   value:
     '2017': 0
     '2025': 1
-  reference: '2025 SC1040 instructions line e (IRC sections not adopted); IRS Schedule 1-A line 30'
+    '2026': 0
+  reference: '2025 SC1040 instructions line e (IRC sections not adopted); IRS Schedule 1-A line 30. TY2026: no add-back, because an AGI start never allows the deduction (SCDOR 2026 State Tax Guide to OBBBA: "taxpayers do not need to add these deductions back")'
 std_pre_obbba_single:
   value:
     '2017': .inf
     '2025': 15000
-  reference: 'Rev. Proc. 2024-40 (TY2025 inflation adjustments): TY2025 standard deduction before P.L. 119-21, single and married filing separately $15,000; the OBBBA increase above it is added back on SC1040 line e'
+    '2026': .inf
+  reference: 'Rev. Proc. 2024-40 (TY2025 inflation adjustments): TY2025 standard deduction before P.L. 119-21, single and married filing separately $15,000; the OBBBA increase above it is added back on SC1040 line e. TY2026: no add-back, because an AGI start never allows the deduction (SCDOR 2026 State Tax Guide to OBBBA: "taxpayers do not need to add these deductions back")'
 std_pre_obbba_joint:
   value:
     '2017': .inf
     '2025': 30000
-  reference: 'Rev. Proc. 2024-40 (TY2025 inflation adjustments): married filing jointly $30,000'
+    '2026': .inf
+  reference: 'Rev. Proc. 2024-40 (TY2025 inflation adjustments): married filing jointly $30,000. TY2026: no add-back, because an AGI start never allows the deduction (SCDOR 2026 State Tax Guide to OBBBA: "taxpayers do not need to add these deductions back")'
 std_pre_obbba_head:
   value:
     '2017': .inf
     '2025': 22500
-  reference: 'Rev. Proc. 2024-40 (TY2025 inflation adjustments): head of household $22,500'
+    '2026': .inf
+  reference: 'Rev. Proc. 2024-40 (TY2025 inflation adjustments): head of household $22,500. TY2026: no add-back, because an AGI start never allows the deduction (SCDOR 2026 State Tax Guide to OBBBA: "taxpayers do not need to add these deductions back")'
 
 # Out-of-state municipal bond interest added back (SC1040 line d); SC own-state
 # obligations stay exempt

@@ -1,5 +1,5 @@
 ---
-# North Dakota: tax rate schedule (Form ND-1; N.D.C.C. 57-38-30.1). Rates apply
+# North Dakota: tax rate schedule (Form ND-1; N.D.C.C. 57-38-30.3(1)). Rates apply
 # to ND taxable income (line 18 = federal taxable income + additions
 # - subtractions). Brackets are inflation-indexed annually (57-38-30.3 indexing)
 # and are transcribed per year from the ND-1 rate schedules/tax tables.
@@ -22,7 +22,7 @@ rates:
   value:
     '2017': [0.011, 0.0204, 0.0227, 0.0264, 0.029, 0.029, 0.029, 0.029, 0.029, 0.029]
     '2023': [0.0, 0.0195, 0.025, 0.025, 0.025, 0.025, 0.025, 0.025, 0.025, 0.025]
-  reference: 'ND-1 rate schedules/tax tables 2017-2025 (tax.nd.gov); HB1158 (2023) three-tier 0/1.95/2.50% from TY2023; N.D.C.C. 57-38-30.1'
+  reference: 'ND-1 rate schedules/tax tables 2017-2025 (tax.nd.gov); HB1158 (2023) three-tier 0/1.95/2.50% from TY2023, unchanged in the 2026 Form ND-1ES; N.D.C.C. 57-38-30.3(1)'
 
 # Single filers
 brackets_single:
@@ -36,7 +36,8 @@ brackets_single:
     '2023': [0, 44725, 225975, 225975, 225975, 225975, 225975, 225975, 225975, 225975]
     '2024': [0, 47150, 238200, 238200, 238200, 238200, 238200, 238200, 238200, 238200]
     '2025': [0, 48475, 244825, 244825, 244825, 244825, 244825, 244825, 244825, 244825]
-  reference: 'ND-1 rate schedules 2017-2025, single column; HB1158 3-tier from 2023'
+    '2026': [0, 49575, 250400, 250400, 250400, 250400, 250400, 250400, 250400, 250400]
+  reference: 'ND-1 rate schedules 2017-2025, single column; HB1158 3-tier from 2023. PRELIMINARY TY2026: 2026 Form ND-1ES (SFN 28709) p.2, "2026 Forms ND-1 and ND-EZ Tax Rate Schedules", https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2025-iit/28709-form-nd-1es-2026.pdf'
 
 # Married filing jointly / qualifying surviving spouse
 brackets_married:
@@ -50,7 +51,8 @@ brackets_married:
     '2023': [0, 74750, 275100, 275100, 275100, 275100, 275100, 275100, 275100, 275100]
     '2024': [0, 78775, 289975, 289975, 289975, 289975, 289975, 289975, 289975, 289975]
     '2025': [0, 80975, 298075, 298075, 298075, 298075, 298075, 298075, 298075, 298075]
-  reference: 'ND-1 rate schedules 2017-2025, MFJ/QSS column; HB1158 3-tier from 2023'
+    '2026': [0, 82800, 304850, 304850, 304850, 304850, 304850, 304850, 304850, 304850]
+  reference: 'ND-1 rate schedules 2017-2025, MFJ/QSS column; HB1158 3-tier from 2023. PRELIMINARY TY2026: 2026 Form ND-1ES (SFN 28709) p.2, "2026 Forms ND-1 and ND-EZ Tax Rate Schedules", https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2025-iit/28709-form-nd-1es-2026.pdf'
 
 # Married filing separately (own schedule, not single/2)
 brackets_mfs:
@@ -64,7 +66,8 @@ brackets_mfs:
     '2023': [0, 37375, 137550, 137550, 137550, 137550, 137550, 137550, 137550, 137550]
     '2024': [0, 39375, 144975, 144975, 144975, 144975, 144975, 144975, 144975, 144975]
     '2025': [0, 40475, 149025, 149025, 149025, 149025, 149025, 149025, 149025, 149025]
-  reference: 'ND-1 rate schedules 2017-2025, MFS column; HB1158 3-tier from 2023'
+    '2026': [0, 41400, 152425, 152425, 152425, 152425, 152425, 152425, 152425, 152425]
+  reference: 'ND-1 rate schedules 2017-2025, MFS column; HB1158 3-tier from 2023. PRELIMINARY TY2026: 2026 Form ND-1ES (SFN 28709) p.2, "2026 Forms ND-1 and ND-EZ Tax Rate Schedules", https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2025-iit/28709-form-nd-1es-2026.pdf'
 
 # Head of household
 brackets_head:
@@ -78,7 +81,8 @@ brackets_head:
     '2023': [0, 59950, 250550, 250550, 250550, 250550, 250550, 250550, 250550, 250550]
     '2024': [0, 63175, 264100, 264100, 264100, 264100, 264100, 264100, 264100, 264100]
     '2025': [0, 64950, 271450, 271450, 271450, 271450, 271450, 271450, 271450, 271450]
-  reference: 'ND-1 rate schedules 2017-2025, HoH column; HB1158 3-tier from 2023'
+    '2026': [0, 66400, 277600, 277600, 277600, 277600, 277600, 277600, 277600, 277600]
+  reference: 'ND-1 rate schedules 2017-2025, HoH column; HB1158 3-tier from 2023. PRELIMINARY TY2026: 2026 Form ND-1ES (SFN 28709) p.2, "2026 Forms ND-1 and ND-EZ Tax Rate Schedules", https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2025-iit/28709-form-nd-1es-2026.pdf'
 
 # No tax-benefit recapture in ND: recapture_agi_start / recapture_width are
 # omitted here and default to Inf / 50000 via ensure_st_params (recapture off).

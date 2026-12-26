@@ -302,6 +302,14 @@ care_exp_uncapped:
   shadow: forbid
   units: dollars
   description: child and dependent care expenses before the federal $3,000/$6,000 cap on care_exp
+child_care_homes_owned:
+  key: unit
+  type: int
+  default: 0
+  split: whole
+  shadow: forbid
+  units: count
+  description: licensed family child care homes owned by the taxpayer (CT credit, TY2026+)
 care_provider_approved:
   key: unit
   type: lgl

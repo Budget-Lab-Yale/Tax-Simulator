@@ -2,14 +2,14 @@
 
 State: `RI`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-22`
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-08-22`
 
 > **Status note (as of 2026-08-12), kept from the packet's former Status line:**
 > baseline encoded; worksheet tests RI-1..RI-5 pass
 
 ## Scope
 
-- Tax years 2017-2025. Every indexed value is transcribed from the published
+- Tax years 2017-2027. Every indexed value is transcribed from the published
   RI-1040 "Tax Rate Schedule and Worksheets" page for that year -- no
   interpolation, no uprating.
 - Resident individual income tax only.
@@ -126,8 +126,7 @@ additionally books two items we deliberately exclude (see Known differences).
   federal side applies the exclusion at all before treating this as live.
 - Filing-requirement secondary test (income above std + exemptions) not
   encoded -- zero-liability non-filer counts only.
-- TY2026+ not encoded; the RI child credit and millionaire surtax begin
-  TY2027.
+- TY2026 and TY2027 are encoded; see the last section.
 
 ## Uncertainties
 
@@ -213,3 +212,29 @@ misses that would clear on n_clean = 468. Not chased.
   by PE in TY2021 -- both deliberate exclusions, not our-side bugs.
 - Aggregate: blocked on weights; benchmark against the RI Division of
   Taxation annual statistical report.
+
+## TY2026 and TY2027 law, 2026-12-26
+
+| Item | TY2026 | TY2027 |
+|---|---|---|
+| Brackets | $82,050 / $186,450 | $84,700 / $192,550 |
+| Standard deduction, single / joint / separate / head | $11,200 / $22,400 / $11,200 / $16,800 | $11,550 / $23,150 / $11,575 / $17,350 |
+| Exemption | $5,250 | $5,400 |
+| Phase-out threshold / step | $261,000 / $7,450 | $269,550 / $7,700 |
+| Social Security and pension income limit, single / joint | $110,500 / $138,100 | not published; TY2026 carried |
+| Child tax credit | none | $330 per child 18 or under, refundable |
+| High-income surtax over $1,000,000 | none | 1% (2% in TY2028, 3% from TY2029) |
+
+Sources: ADV 2025-22 and ADV 2026-24 (Division of Taxation inflation notices); 2026 H 7127
+Substitute A, Article 6; the Division's 2026 Summary of Legislative Changes. URLs are in
+the YAML references.
+
+- **The child credit and the surtax start in TY2027, not TY2026.**
+- **The credit falls by 20 percentage points per started step** of Rhode Island AGI:
+  $2,875 over $88,500, or $3,590 over $110,640 for joint filers. The statute does not say
+  the credit is refundable; the Division's summary does.
+- **Full retirement age reaches 67 in TY2026.** From TY2027 the Social Security age test is
+  repealed and only the income limit remains. The pension test stays.
+- **Carried forward, though indexed by law:** the credit amounts and the surtax threshold
+  from TY2028.
+- Worksheet cases RI-6 to RI-9b.

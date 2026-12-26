@@ -85,7 +85,8 @@ mc_min_joint_txbl:
     '2023': 74862
     '2024': 78836
     '2025': 81036
-  reference: 'Marriage Penalty Credit Worksheet line 2 ("Is the amount on line 1 more than $X?"), Form ND-1 instructions, per year'
+    '2026': 82861
+  reference: 'Marriage Penalty Credit Worksheet line 2 ("Is the amount on line 1 more than $X?"), Form ND-1 instructions, per year. PRELIMINARY TY2026, derived, because the 2026 worksheet is not published: the $82,800 joint zero bracket plus $61, the gap in the 2024 and 2025 worksheets'
 
 mc_min_lesser_income:
   value:
@@ -98,7 +99,8 @@ mc_min_lesser_income:
     '2023': 43980
     '2024': 46275
     '2025': 47550
-  reference: 'Marriage Penalty Credit Worksheet line 5 ("Is the amount on line 4 more than $X?"), Form ND-1 instructions, per year'
+    '2026': 49375
+  reference: 'Marriage Penalty Credit Worksheet line 5 ("Is the amount on line 4 more than $X?"), Form ND-1 instructions, per year. PRELIMINARY TY2026, derived, because the 2026 worksheet is not published: the joint zero bracket less the single one ($33,225) plus the $16,100 single standard deduction plus $50'
 
 mc_share_offset:
   value:
@@ -111,7 +113,8 @@ mc_share_offset:
     '2023': 13850
     '2024': 14600
     '2025': 15750
-  reference: 'Marriage Penalty Credit Worksheet line 5 printed constant, Form ND-1 instructions, per year. It is the SINGLE filer''s zero-tax allowance: the federal single standard deduction from 2018 onward, and in 2017 that deduction PLUS the personal exemption (6,350 + 4,050 = 10,400)'
+    '2026': 16100
+  reference: 'Marriage Penalty Credit Worksheet line 5 printed constant, Form ND-1 instructions, per year. It is the SINGLE filer''s zero-tax allowance: the federal single standard deduction from 2018 onward, and in 2017 that deduction PLUS the personal exemption (6,350 + 4,050 = 10,400). PRELIMINARY TY2026, derived, because the 2026 worksheet is not published: the federal single standard deduction (Rev. Proc. 2025-32)'
 
 mc_max:
   value:
@@ -124,7 +127,8 @@ mc_max:
     '2023': 287
     '2024': 303
     '2025': 312
-  reference: 'Marriage Penalty Credit Worksheet line 13 ("Maximum credit"), Form ND-1 instructions, per year. The 208 -> 287 jump at TY2023 is the HB 1158 three-tier rate restructure. All four values in the TAXSIM validation window (188/192/195/198) were independently confirmed against TAXSIM-35, which implements this worksheet'
+    '2026': 319
+  reference: 'Marriage Penalty Credit Worksheet line 13 ("Maximum credit"), Form ND-1 instructions, per year. The 208 -> 287 jump at TY2023 is the HB 1158 three-tier rate restructure. All four values in the TAXSIM validation window (188/192/195/198) were independently confirmed against TAXSIM-35, which implements this worksheet. PRELIMINARY TY2026, derived, because the 2026 worksheet is not published: 1.95% x (2 x $49,575 - $82,800) = $318.83; the same formula gives the printed 287, 303 and 312 for 2023-2025'
 
 mc_retirement_split_share:
   value: 0.5
@@ -144,4 +148,5 @@ mc_single_brackets:
     '2023': [0, 44725, 225975, 225975, 225975]
     '2024': [0, 47150, 238200, 238200, 238200]
     '2025': [0, 48475, 244825, 244825, 244825]
-  reference: 'Single rate-schedule brackets (ord.yaml, filing status 1), used for the worksheet lines 7 and 9 single-schedule tax on each spouse''s imputed share. From TY2023 the HB 1158 schedule has three tiers, carried in the five-slot array by repeating the top bound'
+    '2026': [0, 49575, 250400, 250400, 250400]
+  reference: 'Single rate-schedule brackets (ord.yaml, filing status 1), used for the worksheet lines 7 and 9 single-schedule tax on each spouse''s imputed share. From TY2023 the HB 1158 schedule has three tiers, carried in the five-slot array by repeating the top bound. PRELIMINARY TY2026: 2026 Form ND-1ES (SFN 28709) p.2, "2026 Forms ND-1 and ND-EZ Tax Rate Schedules", https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2025-iit/28709-form-nd-1es-2026.pdf'

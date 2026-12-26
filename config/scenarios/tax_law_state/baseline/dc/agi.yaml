@@ -47,10 +47,36 @@ sub_ui_share:
     '2021': 1
   reference: 'D-40 booklet 2021 "What''s New": "For taxable years beginning January 1, 2021, unemployment insurance benefits provided by the federal government, District of Columbia, and any other state, are excluded in the computation of District gross income"; D-40 Schedule I subtraction 2021-2025. Booklets 2017-2020 print all unemployment compensation as taxable'
 
+# Federal Schedule 1-A deductions. The District denied all four for TY2025 and
+# allows them from TY2026. 47-1803.04(e) lists them with the classroom teacher
+# expense deduction, as deductions from gross income for "any individual", so
+# they are subtracted for itemizers and non-itemizers alike. The placement on
+# the 2026 D-40 is not yet published.
+sub_fed_tip_ded:
+  value:
+    '2017': 0
+    '2026': 1
+  reference: 'D.C. Code 47-1803.04(e)(3), as amended by D.C. Law 26-189 (FY2027 Budget Support Act of 2026), https://code.dccouncil.gov/us/dc/council/laws/26-189: qualified tips (IRC 224), for taxable years beginning after December 31, 2025; denied for TY2025 by 47-1803.04(d)'
+sub_fed_ot_ded:
+  value:
+    '2017': 0
+    '2026': 1
+  reference: 'D.C. Code 47-1803.04(e)(4), as amended by D.C. Law 26-189 (FY2027 Budget Support Act of 2026), https://code.dccouncil.gov/us/dc/council/laws/26-189: qualified overtime compensation (IRC 225), for taxable years beginning after December 31, 2025; denied for TY2025 by 47-1803.04(d)'
+sub_fed_auto_int_ded:
+  value:
+    '2017': 0
+    '2026': 1
+  reference: 'D.C. Code 47-1803.04(e)(5), as amended by D.C. Law 26-189 (FY2027 Budget Support Act of 2026), https://code.dccouncil.gov/us/dc/council/laws/26-189: personal car loan interest (IRC 163(h)(4)), for taxable years beginning after December 31, 2025; denied for TY2025 by 47-1803.04(d)'
+sub_fed_senior_ded:
+  value:
+    '2017': 0
+    '2026': 1
+  reference: 'D.C. Code 47-1803.04(e)(6), as amended by D.C. Law 26-189 (FY2027 Budget Support Act of 2026), https://code.dccouncil.gov/us/dc/council/laws/26-189: the enhanced senior deduction (IRC 151(d)(5)(C)), for taxable years beginning after December 31, 2025; denied for TY2025 by 47-1803.04(d)'
+
 documented_not_modeled:
   unincorporated_business_carveout_d30:
     value: 12000
-    reference: 'D.C. Code 47-1808.01 et seq.: a DC resident with more than $12,000 of DC gross income from an unincorporated business -- INCLUDING rents and royalties -- files Form D-30 and EXCLUDES that income from the D-40. We tax sole proprietorship, partnership and rental income on the individual schedule instead. THE LARGEST SINGLE ITEM in this state, and the direction is AMBIGUOUS: D-30 is a flat 8.25% with a $5,000 salary allowance and a 30% exemption, against individual rates of 4-10.75%, so it overstates for high-bracket owners and understates for low-bracket ones. Affects a large share of DC Schedule C/E filers. Paired with the omitted greater-than-$12,000 pass-through-loss addback, which PolicyEngine does model'
+    reference: 'D.C. Code 47-1808.01 et seq.: a DC resident with more than $12,000 of DC gross income from an unincorporated business -- INCLUDING rents and royalties -- files Form D-30 and EXCLUDES that income from the D-40. We tax sole proprietorship, partnership and rental income on the individual schedule instead. THE LARGEST SINGLE ITEM in this state, and the direction is AMBIGUOUS: D-30 is a flat 8.25% with a $5,000 salary allowance and a 30% exemption, against individual rates of 4-10.75%, so it overstates for high-bracket owners and understates for low-bracket ones. Affects a large share of DC Schedule C/E filers. Paired with the omitted greater-than-$12,000 pass-through-loss addback, which PolicyEngine does model. From TY2026 D.C. Law 26-189 ends the exclusion and gives the owner a nonrefundable credit for the franchise tax paid, so the business income is in the D-40 base as we model it, and what remains unmodeled is that credit [overstates]'
   government_annuitant_survivor_benefits:
     reference: 'Schedule I, Calculation B: survivor benefits of government annuitants aged 62 or over are subtracted. Annuitant status is not observable [overstates DC AGI for a population materially over-represented in the District]'
   qhtc_capital_gains_rate:

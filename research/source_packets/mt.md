@@ -2,11 +2,11 @@
 
 State: `MT`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-10-07` (State EITC cross-check); previous: `2026-08-19`
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-10-07`
 
 ## Scope
 
-- Tax years covered: 2017-2025, with enacted rates noted through TY2027
+- Tax years covered: 2017-2027 (TY2026-2027 from HB 337; see the last section)
 - Baseline only
 - Major structural features: two regimes either side of SB 399 (2021),
   effective TY2024; a seven-bracket ladder with STATUS-INVARIANT bounds
@@ -36,8 +36,7 @@ Last updated: `2026-10-07` (State EITC cross-check); previous: `2026-08-19`
   repeated across all four statuses (which is the encoding of the fact, not
   an oversight), the TY2024+ two-bracket schedule by status, and the
   preferential long-term capital gains rates and thresholds
-- Known approximations: TY2026 and TY2027 rates deliberately excluded
-  pending published tables; the TY2017-only Pease limitation
+- Known approximations: the TY2017-only Pease limitation
 
 ### `agi.yaml`
 
@@ -230,3 +229,26 @@ P5): TAXSIM 2017-20 0.970 / 0.966 / 0.966 / 0.986; PolicyEngine 2022-25 0.975 / 
 - HT2 targets once weights land; the Montana DOR publishes an annual
   Biennial Report with individual income tax statistics for a revenue-agency
   benchmark.
+
+## TY2026 and TY2027 law, 2026-12-26
+
+| Item | TY2026 | TY2027 | Source |
+|---|---|---|---|
+| Rates | 4.7% / 5.65% | 4.7% / 5.4% | HB 337 (Ch. 227, L. 2025) sections 1 and 2 |
+| Bracket, single and separate / head / joint | $47,500 / $71,250 / $95,000 | $65,000 / $97,500 / $130,000 | same |
+| Long-term gain rates | 3.0% / 4.1% | 3.0% / 4.1% | same; the thresholds move with the bracket |
+| EITC match | 20% | 20% | HB 337 section 3 (already encoded) |
+| Age-65 subtraction | $5,810 | $6,020 | **PRELIMINARY**, computed from MCA 15-30-2120(7) |
+
+Sources: https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf and
+https://revenue.mt.gov/news/recent-news/HB-337.
+
+- **Indexing is suspended for both years** and resumes in TY2028 on CPI-U with June
+  2026 as the base. The TY2027 bracket is carried forward from there.
+- **Conflict: the age-65 subtraction.** The statute's formula gives $5,810, and the same
+  formula reproduces the published $5,660 for TY2025. The 2026 and 2027 estimated-tax
+  booklets (Publication 1) still print $5,660, which looks like carried-over text. Confirm
+  against the 2026 Form 2.
+- **Not modeled:** the new $3,000 subtraction for volunteer firefighters and emergency
+  care providers (HB 129).
+- Worksheet cases MT-15a to MT-15d.

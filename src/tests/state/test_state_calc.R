@@ -1427,6 +1427,20 @@ test_state_calc = function() {
            expect = list(st_marriage_credit = 0),
            label = 'ND-9e 2019 single filer ineligible')
 
+  # ND-10 (2026-12-26): TY2026 schedules (Form ND-1ES). Single, taxable
+  # 100,000: 1.95% x 50,425 = 983.29
+  run_case('ND', 2026, list(agi = 116100, txbl_inc = 100000),
+           expect = list(liab_st_iit = 983.29),
+           label = 'ND-10a TY2026 single schedule')
+  # Marriage credit, two 90,000 earners, joint taxable 180,000: joint tax
+  # 1.95% x 97,200 = 1,895.40; single tax on 73,900 and 106,100 = 1,576.58;
+  # credit 318.83, under the derived 319 maximum
+  run_case('ND', 2026,
+           list(filing_status = 2, agi = 212200, txbl_inc = 180000,
+                ei1 = 90000, ei2 = 90000),
+           expect = list(st_marriage_credit = 318.83, liab_st_iit = 1576.58),
+           label = 'ND-10b TY2026 marriage penalty credit')
+
   #--------------------------------------------------------------------------
   # South Carolina (SC1040) -- federal-taxable-income start, one schedule for
   # all filing statuses
@@ -1560,6 +1574,34 @@ test_state_calc = function() {
                 care_exp = 2000),
            expect = list(st_care_credit = 0),
            label = 'SC-14c no care credit for separate filers')
+  # SC-15 (2026-12-26): TY2026 Act 110. Federal-AGI start, Income Adjusted
+  # Deduction, 1.99% / 5.21%. Single, AGI 60,000: 15,000 - 3/11 x 20,000 =
+  # 9,545.45; taxable 50,454.55 -> 597 + 5.21% x 20,454.55 = 1,662.68. (The
+  # statute rounds the reduction to 5,450, giving 1,662.45.) The federal
+  # deductions no longer matter, so nothing is added back
+  run_case('SC', 2026,
+           list(agi = 60000, txbl_inc = 38900, std_ded = 16100, tip_ded = 5000),
+           expect = list(st_additions = 0, st_std_ded = 9545.45,
+                         st_txbl_inc = 50454.55, liab_st_iit = 1662.68),
+           label = 'SC-15 TY2026 federal-AGI start and income adjusted deduction')
+  # SC-15b: the deduction phases out on FEDERAL AGI, Social Security included.
+  # Joint, AGI 90,000 with 10,000 of taxable benefits, one child aged 3:
+  # deduction 30,000 - 3/11 x 10,000 = 27,272.73; exemptions 2 x 5,040;
+  # taxable 80,000 - 27,272.73 - 10,080 = 42,647.27 -> 1,255.92
+  run_case('SC', 2026,
+           list(filing_status = 2, age2 = 40, agi = 90000, txbl_ss = 10000,
+                gross_ss = 12000, n_dep = 1, dep_age1 = 3),
+           expect = list(st_agi = 80000, st_std_ded = 27272.73,
+                         st_exempt = 10080, liab_st_iit = 1255.92),
+           label = 'SC-15b TY2026 deduction reads federal AGI')
+  # SC-16: TY2026 EITC cap. Head of household, AGI 45,000, one child aged 8,
+  # federal credit 1,000: taxable 45,000 - 22,500 - 5,040 = 17,460 -> 347.45
+  # of tax, less min(1,250, 200)
+  run_case('SC', 2026,
+           list(filing_status = 4, agi = 45000, wages1 = 45000, ei1 = 45000,
+                n_dep = 1, dep_age1 = 8, eitc = 1000),
+           expect = list(st_eitc = 200, liab_st_iit = 147.45),
+           label = 'SC-16 TY2026 $200 EITC cap')
 
   #--------------------------------------------------------------------------
   # Connecticut (CT-1040) -- federal-AGI start, graduated rates with stepped
@@ -1640,6 +1682,23 @@ test_state_calc = function() {
                 eitc = 3000),
            expect = list(st_eitc = 1450, liab_st_iit = -1410),
            label = 'CT-7 2025 EITC child bonus')
+  # CT-7b (2026-12-26): the TY2026 $500 child care home credit is refundable and
+  # reads optional data, so it is zero without it. Same return as CT-7
+  run_case('CT', 2026,
+           list(agi = 20000, n_dep = 1, n_dep_eitc = 1, dep_age1 = 5,
+                eitc = 3000, child_care_homes_owned = 1),
+           expect = list(st_care_home_credit = 500, liab_st_iit = -1910),
+           label = 'CT-7b 2026 family child care home credit')
+  run_case('CT', 2026,
+           list(agi = 20000, n_dep = 1, n_dep_eitc = 1, dep_age1 = 5,
+                eitc = 3000),
+           expect = list(st_care_home_credit = 0, liab_st_iit = -1410),
+           label = 'CT-7c 2026 no credit without the optional input')
+  # CT-7d: the IRA subtraction reaches 100% in TY2026. Single, 66, AGI 60,000
+  # with 20,000 of IRA distributions -> CT AGI 40,000
+  run_case('CT', 2026, list(agi = 60000, age1 = 66, txbl_ira_dist = 20000),
+           expect = list(st_agi = 40000),
+           label = 'CT-7d 2026 IRA subtraction at 100%')
 
   # CT-8: fractional CT AGI rounds to whole dollars before the Table E
   # lookup (the booklet's own instruction; adopted with the dense-table
@@ -3135,6 +3194,63 @@ test_state_calc = function() {
                          liab_st_iit = 39050 * 0.0375 - 300),
            label = 'RI-5 2024 25% nonrefundable care credit')
 
+  # RI-6 (2026-12-26): TY2026 indexed values. Joint, 2 dependents, AGI
+  # 265,000: 4,000 over 261,000 is one started 7,450 step -> 80%. Std 17,920,
+  # exemptions 16,800, taxable 230,280 -> 3.75% x 82,050 + 4.75% x 104,400 +
+  # 5.99% x 43,830 = 10,661.29
+  run_case('RI', 2026,
+           list(filing_status = 2, age2 = 40, agi = 265000, n_dep = 2,
+                dep_age1 = 8, dep_age2 = 12, wages1 = 265000, ei1 = 265000),
+           expect = list(st_std_ded = 17920, st_exempt = 16800, st_ctc = 0,
+                         st_txbl_inc = 230280, liab_st_iit = 10661.29),
+           label = 'RI-6 TY2026 schedule and stepped phase-out')
+  # RI-7: the Social Security age test. Age 66 is below full retirement age in
+  # TY2026 (born 1960), and the test is repealed from TY2027
+  run_case('RI', 2026,
+           list(agi = 60000, age1 = 66, txbl_ss = 12000, gross_ss = 14000,
+                wages1 = 48000, ei1 = 48000),
+           expect = list(st_agi = 60000),
+           label = 'RI-7a TY2026 Social Security modification denied at 66')
+  run_case('RI', 2027,
+           list(agi = 60000, age1 = 63, txbl_ss = 12000, gross_ss = 14000,
+                wages1 = 48000, ei1 = 48000),
+           expect = list(st_agi = 48000),
+           label = 'RI-7b TY2027 Social Security modification at any age')
+  run_case('RI', 2026,
+           list(agi = 110000, age1 = 67, txbl_pens_dist = 60000,
+                wages1 = 50000, ei1 = 50000),
+           expect = list(st_agi = 60000),
+           label = 'RI-7c TY2026 pension modification under the 110,500 limit')
+  # RI-8: TY2027 child credit. Head, AGI 92,000, children 2, 10 and 18: 3,500
+  # over 88,500 is two started 2,875 steps -> 60% x 330 x 3 = 594. Taxable
+  # 92,000 - 17,350 - 4 x 5,400 = 53,050 -> 1,989.38 - 594
+  run_case('RI', 2027,
+           list(filing_status = 4, agi = 92000, wages1 = 92000, ei1 = 92000,
+                n_dep = 3, dep_age1 = 2, dep_age2 = 10, dep_age3 = 18),
+           expect = list(st_ctc = 594, liab_st_iit = 1395.38),
+           label = 'RI-8a TY2027 child credit, two phase-out steps')
+  # Joint uses 110,640 and 3,590: AGI 125,000 is exactly four steps -> 20%
+  run_case('RI', 2027,
+           list(filing_status = 2, age2 = 40, agi = 125000, wages1 = 125000,
+                ei1 = 125000, n_dep = 1, dep_age1 = 5),
+           expect = list(st_ctc = 66, liab_st_iit = 3155.38),
+           label = 'RI-8b TY2027 child credit, joint threshold and step')
+  # Refundable: no tax, full credit
+  run_case('RI', 2027,
+           list(filing_status = 4, agi = 15000, wages1 = 15000, ei1 = 15000,
+                n_dep = 1, dep_age1 = 5),
+           expect = list(st_ctc = 330, liab_st_iit = -330),
+           label = 'RI-8c TY2027 child credit is refundable')
+  # RI-9: high-income surtax, 1% in TY2027 and 3% from TY2029, on taxable
+  # income over 1,000,000. Ordinary tax on 1,500,000 is 86,615.38
+  run_case('RI', 2027, list(agi = 1500000, wages1 = 1500000, ei1 = 1500000),
+           expect = list(st_taxable_income_surtax = 5000,
+                         liab_st_iit = 91615.38),
+           label = 'RI-9a TY2027 surtax at 1%')
+  run_case('RI', 2029, list(agi = 1500000, wages1 = 1500000, ei1 = 1500000),
+           expect = list(st_taxable_income_surtax = 15000),
+           label = 'RI-9b TY2029 surtax at 3%')
+
   #--------------------------------------------------------------------------
   # West Virginia (IT-140) -- NO standard deduction and NO itemized deduction,
   # flat $2,000 exemptions, five brackets with an exact half-bracket MFS
@@ -3529,6 +3645,17 @@ test_state_calc = function() {
            expect = list(st_agi = 147500),
            law_overrides = list(st_ded.std_amount = 15000),
            label = 'NM-4b 2025 flat $2,500 capital gains floor replaces the share')
+  # NM-10 (2026-12-26): TY2026 indexed amounts, derived from the statutory
+  # formula. Head, AGI 20,000, one child: first band 656
+  run_case('NM', 2026,
+           list(filing_status = 4, agi = 20000, wages1 = 20000, ei1 = 20000,
+                n_dep = 1, dep_age1 = 8, std_ded = 24150),
+           expect = list(st_ctc = 656),
+           label = 'NM-10a TY2026 child credit')
+  # Rebate, one exemption, first band: 195 x 324.800 / 274.310 = 230.9 -> 230
+  run_case('NM', 2026, list(agi = 500, wages1 = 500, ei1 = 500),
+           expect = list(st_lictr = 230),
+           label = 'NM-10b TY2026 low-income rebate')
 
   # NM-5 TY2022 single aged 68, FAGI 24,000 with 6,000 of taxable SS. Both
   # senior provisions bite at once: the SS cliff exempts all 6,000, and the
@@ -4156,6 +4283,34 @@ test_state_calc = function() {
            expect = list(st_agi = 60000, st_txbl_inc = 47800,
                          liab_st_iit = 2707.00),
            label = 'DC-10 2019 state income tax refund subtracted')
+
+  # DC-11 (2026-12-26): the match for filers with children is 85% in
+  # TY2026-2028 and 100% again from TY2029. Head, wages 40,000, federal credit
+  # 2,000: taxable 17,500 -> 400 + 6% x 7,500 = 850, less 1,700. No D.C. child
+  # credit is in force for TY2026
+  run_case('DC', 2026,
+           list(filing_status = 4, agi = 40000, wages1 = 40000, ei1 = 40000,
+                n_dep = 1, n_dep_eitc = 1, dep_age1 = 8, eitc = 2000),
+           expect = list(st_eitc = 1700, st_ctc = 0, liab_st_iit = -850),
+           label = 'DC-11a TY2026 EITC match at 85%')
+  run_case('DC', 2029,
+           list(filing_status = 4, agi = 40000, wages1 = 40000, ei1 = 40000,
+                n_dep = 1, n_dep_eitc = 1, dep_age1 = 8, eitc = 2000),
+           expect = list(st_eitc = 2000),
+           label = 'DC-11b TY2029 EITC match back to 100%')
+  # DC-12: the federal Schedule 1-A deductions, denied in TY2025 and allowed
+  # from TY2026. Single, 67, AGI 50,000 with 4,000 of tips and the 6,000
+  # senior deduction: DC AGI 40,000; std 15,000 + 2,050
+  run_case('DC', 2026,
+           list(age1 = 67, agi = 50000, wages1 = 50000, ei1 = 50000,
+                tip_ded = 4000, senior_ded = 6000),
+           expect = list(st_agi = 40000, st_std_ded = 17050),
+           label = 'DC-12a TY2026 Schedule 1-A deductions allowed')
+  run_case('DC', 2025,
+           list(age1 = 67, agi = 50000, wages1 = 50000, ei1 = 50000,
+                tip_ded = 4000, senior_ded = 6000),
+           expect = list(st_agi = 50000),
+           label = 'DC-12b TY2025 Schedule 1-A deductions denied')
 
   #--------------------------------------------------------------------------
   # NEBRASKA (Form 1040N, Schedules I/II, Form 2441N)
@@ -5054,6 +5209,30 @@ run_case('AR', 2024,
                 salt_inc_sales = 10000),
            expect = list(st_item_ded = 29200),
            label = 'MT-14c Worksheet line 8 reads the pre-election standard deduction')
+
+  # MT-15 (2026-12-26): HB 337. Single, AGI 100,000, federal standard deduction
+  # 16,100, taxable 83,900. TY2026: 4.7% x 47,500 + 5.65% x 36,400 = 4,289.10.
+  # TY2027: 4.7% x 65,000 + 5.4% x 18,900 = 4,075.60
+  run_case('MT', 2026,
+           list(agi = 100000, wages1 = 100000, ei1 = 100000, std_ded = 16100),
+           expect = list(st_txbl_inc = 83900, liab_st_iit = 4289.10),
+           label = 'MT-15a TY2026 rates and bracket')
+  run_case('MT', 2027,
+           list(agi = 100000, wages1 = 100000, ei1 = 100000, std_ded = 16100),
+           expect = list(liab_st_iit = 4075.60),
+           label = 'MT-15b TY2027 rates and bracket')
+  # The gain threshold moves with the bracket: taxable 53,900, all long-term
+  # gain -> 3.0% x 47,500 + 4.1% x 6,400 = 1,687.40
+  run_case('MT', 2026,
+           list(agi = 70000, wages1 = 10000, ei1 = 10000, kg_lt = 60000,
+                std_ded = 16100),
+           expect = list(liab_st_iit = 1687.40),
+           label = 'MT-15c TY2026 capital gains threshold')
+  run_case('MT', 2026,
+           list(age1 = 67, agi = 50000, wages1 = 50000, ei1 = 50000,
+                std_ded = 18150),
+           expect = list(st_exempt = 5810),
+           label = 'MT-15d TY2026 age-65 subtraction by the statutory formula')
 
   #--------------------------------------------------------------------------
   # Louisiana (IT-540)

@@ -51,7 +51,8 @@ std_single:
     '2023': 13850
     '2024': 14600
     '2025': 15000
-  reference: 'D.C. Code 47-1801.04(44). TY2017 is the District''s own amount (D-40 booklet); TY2018-2024 conform to the federal standard deduction; TY2025 the District decouples and sets its own $15,000, refusing the OBBBA increase (2025 D-40 booklet, "The District has established its own basic standard deduction amounts"). The TY2023 figure is corroborated by the TY2024 booklet''s "increasing from $13,850 to $14,600" line'
+    '2026': 15000
+  reference: 'D.C. Code 47-1801.04(44). TY2017 is the District''s own amount (D-40 booklet); TY2018-2024 conform to the federal standard deduction; TY2025 the District decouples and sets its own $15,000, refusing the OBBBA increase (2025 D-40 booklet, "The District has established its own basic standard deduction amounts"). The TY2023 figure is corroborated by the TY2024 booklet''s "increasing from $13,850 to $14,600" line. TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, not encoded). The 2026 D-40ES prints the higher federal amounts because it predates the act'
 std_joint:
   value:
     '2017': 10275
@@ -63,7 +64,8 @@ std_joint:
     '2023': 27700
     '2024': 29200
     '2025': 30000
-  reference: 'Same source; married filing jointly and qualifying widow(er). TY2023 corroborated by the TY2024 booklet''s "increasing from $27,700 to $29,200"'
+    '2026': 30000
+  reference: 'Same source; married filing jointly and qualifying widow(er). TY2023 corroborated by the TY2024 booklet''s "increasing from $27,700 to $29,200". TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, not encoded). The 2026 D-40ES prints the higher federal amounts because it predates the act'
 std_head:
   value:
     '2017': 7800
@@ -75,7 +77,8 @@ std_head:
     '2023': 20800
     '2024': 21900
     '2025': 22500
-  reference: 'Same source; head of household. TY2023 corroborated by the TY2024 booklet''s "increasing from $20,800 to $21,900"'
+    '2026': 22500
+  reference: 'Same source; head of household. TY2023 corroborated by the TY2024 booklet''s "increasing from $20,800 to $21,900". TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, not encoded). The 2026 D-40ES prints the higher federal amounts because it predates the act'
 
 # Additional standard deduction PER BOX (aged 65+ or blind). DC had none at all
 # in 2017; from 2018 it follows the federal per-instance amounts, which are
@@ -89,7 +92,8 @@ std_addl_married:
     '2023': 1500
     '2024': 1550
     '2025': 1600
-  reference: 'D-40 Schedule S Calculation G-1, married/registered domestic partner amounts. TY2024 read directly ("$1,550 ($1,950 if single or head of household)"); TY2025 read directly ("$1,600 ($2000 if single, head of household, or dependent claimed by someone else)")'
+    '2026': 1650
+  reference: 'D-40 Schedule S Calculation G-1, married/registered domestic partner amounts. TY2024 read directly ("$1,550 ($1,950 if single or head of household)"); TY2025 read directly ("$1,600 ($2000 if single, head of household, or dependent claimed by someone else)"). PRELIMINARY TY2026: 2026 D-40ES worksheet line h ("Multiply $1,650 (or $2,050 if the individual is also unmarried and not a surviving spouse)")'
 std_addl_unmarried:
   value:
     '2017': 0
@@ -100,7 +104,8 @@ std_addl_unmarried:
     '2023': 1850
     '2024': 1950
     '2025': 2000
-  reference: 'D-40 Schedule S Calculation G-1, single and head-of-household amounts. Note 2018 is $1,600 and 2019-2020 $1,650 -- the two differ'
+    '2026': 2050
+  reference: 'D-40 Schedule S Calculation G-1, single and head-of-household amounts. Note 2018 is $1,600 and 2019-2020 $1,650 -- the two differ. PRELIMINARY TY2026: 2026 D-40ES worksheet line h ("Multiply $1,650 (or $2,050 if the individual is also unmarried and not a surviving spouse)")'
 
 # Dependent filers: the federal min/max worksheet through 2024, then a flat
 # amount in 2025 (see the header note)

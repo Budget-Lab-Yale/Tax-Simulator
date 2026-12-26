@@ -652,6 +652,7 @@ scalars:
   # rather than as an either/or choice (VA, DE)
   st_credits.eitc_alt_excess: 0
   st_credits.eitc_wage_cap: 0   # cap the match at W-2 wages (UT 2023+)
+  st_credits.eitc_cap: {default: .inf, units: per_return}   # dollar cap on the match (SC 2026+: 200)
   st_credits.eitc_liab_cap_thresh: .inf   # OH 2017-18 50%-of-remaining-tax limit
   st_credits.eitc_liab_cap_share: 1
   st_credits.eitc_liab_cap_base: 1   # st_income_base enum
@@ -993,6 +994,11 @@ scalars:
   st_credits.lictr_blind_exemptions: 0
   st_credits.lictr_mfs_share: 1
   st_credits.lictr_refundable: 1
+
+  # Refundable amount per licensed family child care home the taxpayer owns (CT
+  # PA 25-168 sec. 372, TY2026+: $500). Reads the child_care_homes_owned
+  # optional data column (S43)
+  st_credits.child_care_home_credit: {default: 0, units: per_return}
   # Combined child + working-family credit (MN M1CWFC, 2023+): CTC per
   # young child + a small earned-income component + fixed older-child
   # amounts, with ONE joint phase-out on max(earned income, AGI)

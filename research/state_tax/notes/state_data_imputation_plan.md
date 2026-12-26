@@ -3,7 +3,7 @@ title: "State-tax data extensions and imputations — scoped plan"
 role: notes
 workstream: state_tax
 status: open
-updated: 2026-10-13
+updated: 2026-12-26
 sot: research/state_tax/plan.md
 supersedes: []
 superseded_by: null
@@ -276,6 +276,15 @@ State-Weights split, not a record field.
 
 ## Asks of Tax-Data (ordered by materiality in the crosswalk)
 
+**Updated 2026-12-26.** The request to John Ricco, written against the Tax-Data
+branch `rebuild-joint-model`, is
+`research/state_tax/notes/tax_data_missing_inputs_note.md`. It supersedes the
+order below and says, per input, which survey variable holds it and where the
+pipeline drops it. Ask 1 (elective deferrals) and the uncapped care expenses in
+ask 8 are already filled in the rebuild's files, so they wait only on the
+rebuild becoming the production input. The list below describes the production
+vintage.
+
 Each ask names the overlay variable it would land in, so that Tax-Data
 absorbing it is zero-code on the simulator side (the resolver in
 `ensure_st_data()` prefers a native column over the overlay).
@@ -337,6 +346,8 @@ stays documented-permanently unless a state's triage forces it.
 
 ## Revision history
 
+- **2026-12-26** — Asks of Tax-Data: pointer to the new request to John Ricco,
+  and which asks the Tax-Data rebuild already meets.
 - **2026-10-13** — Rollup rebuilt from `tax_data_gaps.csv` at 51 states (was
   30, 2026-08-11); items 12–14 added; "Columns Tax-Data already carries" and
   "Asks of Tax-Data" sections added; sequencing note amended for S43.

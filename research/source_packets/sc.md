@@ -2,15 +2,15 @@
 
 State: `SC`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-11` (age-65 deduction 12-6-1170(B) and the Two Wage
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-08-11`
 Earner Credit encoded — the two largest SC cross-model wedges; 5-case TAXSIM
 probe now agrees within $10 everywhere, incl. retirees at $0)
 
 ## Scope
 
-- Tax years covered: 2017-2025. TY2026 (H.4216/Act 110) is a structural reform
+- Tax years covered: 2017-2026. TY2026 (H.4216/Act 110) is a structural reform
   (federal-AGI start + SC Income Adjusted Deduction, 1.99%/5.21% schedule,
-  $200 EITC cap); forms unpublished; NOT encoded.
+  $200 EITC cap), encoded 2026-12-26 from the act; see the last section.
 - Baseline only.
 - Major structural features: starts from federal TAXABLE income; FIXED-DATE IRC
   conformity (annual); ONE rate schedule for all filing statuses (subtraction
@@ -82,8 +82,6 @@ probe now agrees within $10 everywhere, incl. retirees at $0)
   motor-fuel (2018-2022), excess-premium.
 - **65+ filing threshold** (federal threshold + $15k/$30k) not modeled (federal-
   filer trigger used).
-- **TY2026 H.4216 reform** not encoded (forms unpublished); simulations of 2026
-  will project 2025 law and be structurally wrong for SC.
 - Reform-year 0% ceiling B0 carries $10-50 uncertainty; the exact constant C is
   preserved so tax above B0 is exact.
 
@@ -108,3 +106,37 @@ All nine cells clear: TAXSIM 2017-20 0.993 / 0.967 / 0.967 / 0.968; PolicyEngine
 - **Not modeled.** Tuition credit, military retirement deduction, niche credits (see
   `tax_data_gaps.csv`).
 
+## TY2026 law: Act 110 (H.4216), 2026-12-26
+
+Sources: the act (https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm); SCDOR
+Information Letter 26-20 (https://dor.sc.gov/sites/dor/files/policies/IL26-20.pdf); the
+SCDOR individual income tax page. The 2026 SC1040 is due after January 1, 2027.
+
+| Item | TY2026 |
+|---|---|
+| Starting point | federal AGI; no federal standard, itemized, business income, senior, tips, overtime or car-loan deduction |
+| Rates, every status | 1.99% below $30,000; 5.21% less $966 above |
+| Income Adjusted Deduction, single and separate | $15,000, phased out over federal AGI $40,000-$95,000 |
+| ... head of household | $22,500, over $60,000-$142,500 |
+| ... joint | $30,000, over $80,000-$190,000 |
+| Dependent exemption, and the same again under age 6 | $5,040 |
+| EITC | 125% of the federal credit, at most $200, nonrefundable |
+| Everything else | retained: Social Security, retirement and age-65 deductions, 44% of net capital gain, two-wage-earner and care credits |
+
+- **Do not calibrate to the 2026 SC1040ES or WH-1603F.** Both predate the act and use the
+  old 0/3/6% schedule.
+- **The phase-out runs on federal AGI**, so taxable Social Security counts even though the
+  state exempts it (case SC-15b).
+- **Rounding.** The statute rounds the reduction down to $10; the model does not. The
+  difference in tax is at most $0.52.
+- **Rate cuts to come.** From TY2027 the top rate falls whenever income tax revenue is
+  projected to grow at least 5%. The Revenue and Fiscal Affairs Office projects no cut for
+  TY2027 and a $200 million cut for TY2028. Neither is law, so 5.21% is carried forward.
+- **Conformity stays at December 31, 2024** (H.3368 failed 3/31/2026). The federal-AGI
+  differences this creates, such as the dependent care exclusion, are not modeled.
+- **Filing threshold.** The act sets it at the Income Adjusted Deduction plus the age-65
+  deduction. The model still uses the federal filing requirement.
+- **Aggregate check available:** the fiscal impact statement gives average liability by
+  federal AGI band, 2,757,573 returns, average tax falling from $2,321 to $2,209, and
+  -$308.7 million in total. Not yet compared with a model run.
+- Worksheet cases SC-15, SC-15b and SC-16.

@@ -85,7 +85,8 @@ ctc_tier_amounts:
     '2023': [600, 400, 200, 100, 75, 50, 25]
     '2024': [622, 414, 207, 103, 77, 51, 25]
     '2025': [637, 424, 212, 106, 79, 53, 26]
-  reference: 'NMSA 7-2-18.34(A) statutory amounts (TY2023) and the indexed amounts in the PIT-RC child income tax credit tables for TY2024 and TY2025'
+    '2026': [656, 437, 218, 109, 82, 54, 27]
+  reference: 'NMSA 7-2-18.34(A) statutory amounts (TY2023) and the indexed amounts in the PIT-RC child income tax credit tables for TY2024 and TY2025. DERIVED TY2026, not published (no 2026 PIT-RC as of 2026-12-26): 7-2-18.34(D) multiplies the TY2023 amounts by September CPI-U of the prior year over September 2022 (324.800 / 296.808) and rounds down to $1; the same formula reproduces the published TY2024 and TY2025 amounts'
 
 documented_not_modeled:
 
@@ -93,11 +94,15 @@ documented_not_modeled:
 # Low Income Comprehensive Tax Rebate (LICTR; NMSA 7-2-14; PIT-RC Section
 # I and Table 1; PIT-1 line 24 via PIT-RC line 25). Encoded 2026-10-13 from
 # the TY2017-2025 PIT-RC instructions (NBER mirror) and HB 291 / Laws 2021
-# ch. 116. The table (credit_tables.csv, credit_id lictr) has five
+# ch. 116. The table (credit_tables.csv, credit_id lictr) has six
 # vintages -- 2017-2020 (max $450, ceiling $22,000), 2021-2022 (max $730,
 # ceiling $36,000; the 2022 CPI ratio is 1), 2023 ($790), 2024 ($819),
-# 2025 ($839) -- 23 MGI bands x exemption columns 1-6+; later years carry
-# the last vintage forward until the TY2026 PIT-RC is transcribed (S45).
+# 2025 ($839), 2026 ($864) -- 23 MGI bands x exemption columns 1-6+. The 2026
+# rows are DERIVED, not published: 7-2-14(F) multiplies the 2021 table by
+# September CPI-U of the prior year over September 2021 (324.800 / 274.310)
+# and rounds down to $1. That formula reproduces all 138 published cells in
+# 2024 and in 2025. Replace them when the 2026 PIT-RC is posted. Later years
+# carry the last vintage forward (S45).
 # Modified gross income (7-2-2(L)): the observable part is federal AGI +
 # nontaxable Social Security + exempt interest + the positive part of each
 # loss ("undiminished by losses"); public assistance, child support, gifts,

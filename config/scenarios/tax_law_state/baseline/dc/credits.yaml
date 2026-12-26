@@ -10,15 +10,18 @@
 # credit's vectors carry the DC formula in slot 1 only. Encoding the match as a
 # scalar eitc_match would double-count every childless recipient.
 
-# Match for filers WITH qualifying children: 40% -> 70% -> 100%. There is no
-# 85% step in this window: 47-1806.04(f)(1)(B-3) is [Repealed], the FY2025 BSA
-# having collapsed the original 85%/100% steps into a single 100% step.
+# Match for filers WITH qualifying children: 40% -> 70% -> 100% (TY2025 only)
+# -> 85% (TY2026-2028) -> 100% (TY2029+). The FY2025 budget act had collapsed
+# the original 85%/100% steps into one 100% step; D.C. Law 26-189 restored 85%
+# for three years.
 eitc_match_by_kids:
   value:
     '2017': [0.0, 0.40, 0.40, 0.40]
     '2022': [0.0, 0.70, 0.70, 0.70]
     '2025': [0.0, 1.00, 1.00, 1.00]
-  reference: 'D.C. Code 47-1806.04(f)(1)(B)/(B-1)/(B-2), with (B-3) [Repealed]; D-40 booklets. TY2024 prints ".70" and the TY2025 booklet states "The District EITC is now 100% of the federal EITC" and "Multiply the calculated federal EIC amount x 1.00". Slots are 0/1/2/3+ federal qualifying children, and slot 1 is ZERO because childless filers take the independent credit below instead'
+    '2026': [0.0, 0.85, 0.85, 0.85]
+    '2029': [0.0, 1.00, 1.00, 1.00]
+  reference: 'D.C. Code 47-1806.04(f)(1)(B)/(B-1)/(B-2), D-40 booklets. TY2024 prints ".70" and the TY2025 booklet states "The District EITC is now 100% of the federal EITC" and "Multiply the calculated federal EIC amount x 1.00". Slots are 0/1/2/3+ federal qualifying children, and slot 1 is ZERO because childless filers take the independent credit below instead. TY2026-2028 at 85%: 47-1806.04(f)(1)(B-2)(ii) as amended by D.C. Law 26-189 (FY2027 Budget Support Act of 2026), https://code.dccouncil.gov/us/dc/council/laws/26-189; OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes. TY2029+ at 100%: (B-3)'
 eitc_refundable:
   value: 1
   reference: 'D.C. Code 47-1806.04(f)(2): the credit is refundable'
@@ -58,7 +61,8 @@ earned_credit_max:
     '2023': [600, 0, 0, 0]
     '2024': [632, 0, 0, 0]
     '2025': [649, 0, 0, 0]
-  reference: 'D-40 childless-EITC worksheets 2017-2025. The TY2025 booklet states "the maximum credit amount has increased from $632 to $649" and its worksheet prints "Otherwise enter $649"; TY2023 ($600) came from the font-decoded booklet and is corroborated by the TY2024 "increasing from" line'
+    '2026': [664, 0, 0, 0]
+  reference: 'D-40 childless-EITC worksheets 2017-2025. The TY2025 booklet states "the maximum credit amount has increased from $632 to $649" and its worksheet prints "Otherwise enter $649"; TY2023 ($600) came from the font-decoded booklet and is corroborated by the TY2024 "increasing from" line. PRELIMINARY TY2026: 7.65% x the $8,680 federal childless earned income amount (Rev. Proc. 2025-32) = $664; the D-40 worksheet is not yet published'
 earned_credit_phaseout_start:
   value:
     '2017': [18622, 0, 0, 0]
@@ -70,7 +74,7 @@ earned_credit_phaseout_start:
     '2023': [21888, 0, 0, 0]
     '2024': [22566, 0, 0, 0]
     '2025': [23288, 0, 0, 0]
-  reference: 'D-40 childless-EITC worksheets 2017-2025; indexed annually. The TY2025 worksheet reads "If Line 4 is less than $23,288 ... If Line 4 is between $23,288 and $30,941", which pins both this and the zero-out'
+  reference: 'D-40 childless-EITC worksheets 2017-2025; indexed annually. The TY2025 worksheet reads "If Line 4 is less than $23,288 ... If Line 4 is between $23,288 and $30,941", which pins both this and the zero-out. The TY2026 amount is not published; $23,288 is carried forward'
 earned_credit_age_min:
   value:
     '2017': 25
@@ -84,8 +88,10 @@ earned_credit_age_max:
 # Child and dependent care credit: 32% of the federal section 21 credit,
 # nonrefundable.
 cdctc_match:
-  value: 0.32
-  reference: 'D.C. Code 47-1806.04(c); D-40 line 21 prints "X .32" in every year through TY2025. NOTE 47-1806.04(c)(1)(A) covers years "before January 1, 2025" and (c)(1)(B) years "after December 31, 2025", leaving TY2025 covered by NEITHER -- the TY2025 D-40 line 21 resolves the gap at .32, and PolicyEngine agrees'
+  value:
+    '2017': 0.32
+    '2026': 0.32
+  reference: 'D.C. Code 47-1806.04(c); D-40 line 21 prints "X .32" in every year through TY2025. NOTE 47-1806.04(c)(1)(A) covers years "before January 1, 2025" and (c)(1)(B) years "after December 31, 2025", leaving TY2025 covered by NEITHER -- the TY2025 D-40 line 21 resolves the gap at .32, and PolicyEngine agrees. TY2026: 47-1806.04(c)(1)(B), 32% of the federal credit, with no scheduled change'
 cdctc_refundable:
   value: 0
   reference: 'D.C. Code 47-1806.04(c): nonrefundable'
@@ -105,4 +111,4 @@ documented_not_modeled:
   itin_and_non_custodial_parent_eitc:
     reference: '47-1806.04(f)(1)(D) extends the DC EITC to ITIN filers from TY2023, but our federal eitc is zero for those units so nothing flows through [understates DC refunds for ITIN filers]. The non-custodial parent EITC (Schedule N, 47-1806.04(g)), the credit for tax paid to another state, and the Schedule U credit menu are likewise not modeled'
   ty2026_child_tax_credit:
-    reference: 'D.C. Code 47-1806.17 creates a $1,000-per-child credit for children under 18 beginning TY2026, and the CDCC drops to 24.25% in the same year. Both are outside the encoded window; the TY2025 booklet confirms the child credit is "repealed for 2025"'
+    reference: 'NOT MODELED FOR TY2026: our reading is that no child tax credit is in force. D.C. Law 26-55 repealed the original 47-1806.17 credit ($420 per child under 6). The temporary D.C. Law 26-89 (effective Feb 12, 2026; https://code.dccouncil.gov/us/dc/council/laws/26-89) created a $1,000 refundable credit per child under 18, reduced $50 per $1,000 of AGI over $55,000 ($70,000 joint), but expired after 225 days, on Sept 25, 2026. The permanent D.C. Law 26-189 contains no child credit and the OTR notice of TY2026 changes lists none. CONFLICT: the online code still displays the original section. Confirm against the 2026 D-40; the updated fiscal impact statement puts the $1,000 credit at about $55 million a year'

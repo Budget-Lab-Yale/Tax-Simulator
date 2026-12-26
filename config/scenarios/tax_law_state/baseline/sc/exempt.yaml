@@ -25,7 +25,8 @@ dep_amount:
     '2023': 4610
     '2024': 4790
     '2025': 4930
-  reference: 'S.C. Code 12-6-1140; SC1040 line w SC dependent exemption (chained-CPI indexed, $10 rounding). No line w in 2017 (federal personal exemptions still in the base)'
+    '2026': 5040
+  reference: 'S.C. Code 12-6-1140; SC1040 line w SC dependent exemption (chained-CPI indexed, $10 rounding). No line w in 2017 (federal personal exemptions still in the base). TY2026: SCDOR individual income tax page, https://dor.sc.gov/iit: "The South Carolina dependent exemption amount for 2026 is $5,040"; 12-6-1140(13) and 12-6-1160 are retained by Act 110'
 dep_child_addl:
   value:
     '2017': 4050
@@ -37,7 +38,8 @@ dep_child_addl:
     '2023': 4610
     '2024': 4790
     '2025': 4930
-  reference: 'S.C. Code 12-6-1160; SC1040 line t "Dependents under the age of 6 years on December 31 of the tax year" (2017, 2022, 2024 forms). TY2018+: equal to the line w dependent exemption; TY2017: the federal personal exemption amount ($4,050) under 12-6-1160 as then in force'
+    '2026': 5040
+  reference: 'S.C. Code 12-6-1160; SC1040 line t "Dependents under the age of 6 years on December 31 of the tax year" (2017, 2022, 2024 forms). TY2018+: equal to the line w dependent exemption; TY2017: the federal personal exemption amount ($4,050) under 12-6-1160 as then in force. TY2026: SCDOR individual income tax page, https://dor.sc.gov/iit: "The South Carolina dependent exemption amount for 2026 is $5,040"; 12-6-1140(13) and 12-6-1160 are retained by Act 110'
 dep_child_max_age:
   value: 5
   reference: 'SC1040 line t: under the age of 6 years on December 31 (year-end age 5 or less)'

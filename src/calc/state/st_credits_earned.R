@@ -18,6 +18,7 @@ st_credits_earned_req_vars = c(
   'st_credits.eitc_alt_excess',
   'st_credits.eitc_less_household_credit',
   'st_credits.eitc_wage_cap',
+  'st_credits.eitc_cap',
   'st_credits.eitc_child_bonus',
   'st_credits.cli_amount',
   'st_credits.cli_poverty_addl',
@@ -338,6 +339,8 @@ st_credits_earned = function(tax_unit, st_hh_credit, credit_tables = NULL,
     pmin(st_eitc_main, pmax(0, tax_unit$wages1 + tax_unit$wages2)),
     st_eitc_main
   )
+  # and at a flat dollar amount per return (SC 12-6-3632 from TY2026)
+  st_eitc_main = pmin(st_eitc_main, tax_unit$st_credits.eitc_cap)
 
   # Alternative state EITC option (VA: taxpayer claims the greater of a
   # nonrefundable match or, 2022+, a lower refundable match). Realized

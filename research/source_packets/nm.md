@@ -2,7 +2,7 @@
 
 State: `NM`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-13`
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-08-13`
 
 > **Status note (as of 2026-08-13), kept from the packet's former Status line:**
 > ENCODED 2026-08-13 (baseline/nm/, tests NM-1..NM-6b); cross-model not yet run
@@ -301,5 +301,27 @@ for 2008-2024 are harmless (same rate both sides).
 - `item_component_style 1` completeness for 2018+ has not been record-tested
   against a filled NM return; spot-check on an itemizing record before the
   harness run.
-- 2026+ unencoded; the child-credit amounts index annually and need each year's
-  PIT-RC Table 4.
+- TY2026 child-credit and rebate amounts are derived, not published; see the
+  last section.
+
+## TY2026 law, 2026-12-26
+
+**No 2026 PIT-1 or PIT-RC is posted.** Two indexed items are derived from the statute and
+marked so in the YAML:
+
+- **Child income tax credit:** $656 / 437 / 218 / 109 / 82 / 54 / 27. 7-2-18.34(D)
+  multiplies the TY2023 amounts by September CPI-U of the prior year over September 2022
+  (324.800 / 296.808) and rounds down to $1.
+- **Low Income Comprehensive Tax Rebate:** all 138 cells, maximum $864. 7-2-14(F) applies
+  the same rule to the 2021 table (324.800 / 274.310).
+
+Check: the formula reproduces the published child credit exactly and all 138 published
+rebate cells in both TY2024 and TY2025. The TY2023 rebate table was rounded to the nearest
+dollar instead, so a published 2026 amount could differ by $1.
+
+Rates, brackets, the dependent deduction and the 25% Working Families Tax Credit are
+unchanged. The income tax credits in 2026 SB 151 start in TY2027.
+
+Sources: Income Tax Act compilation (Taxation and Revenue Department, May 2026); CPI-U
+series CUUR0000SA0. Replace the derived values when the 2026 PIT-RC is posted (the 2025
+packet was dated early January). Worksheet cases NM-10a and NM-10b.

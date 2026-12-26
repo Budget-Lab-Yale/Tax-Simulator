@@ -2,7 +2,7 @@
 
 State: `DC`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-10-08` (child care credit base); previous: `2026-08-15`
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-10-08`
 
 > **Status note (as of 2026-08-15), kept from the packet's former Status line:**
 > ENCODED 2026-08-13 (baseline/dc/, tests DC-1..DC-10); cross-model TRIAGED 2026-08-15
@@ -234,9 +234,9 @@ TAXSIM 2017-2020: 0.963 / 0.950 / 0.954 / 0.956. PolicyEngine 2021-2025:
     tests `st_agi` strictly (filer counts only); DC tax-table rounding
     (+/-$2-3); non-custodial parent EITC (Schedule N); other-state credit;
     Schedule U credits.
-12. **TY2026+ not encoded**: the DC Child Tax Credit ($1,000/child under 18,
-    47-1806.17) and the CDCC drop to 24.25% both begin TY2026. The 2025 booklet
-    confirms the CTC is "repealed for 2025".
+12. TY2026 law is in the last section. This item used to say that a $1,000
+    child tax credit and a cut in the care credit to 24.25% begin in TY2026.
+    Neither is current law.
 
 ## Uncertainties (in priority order)
 
@@ -280,8 +280,9 @@ TAXSIM 2017-2020: 0.963 / 0.950 / 0.954 / 0.956. PolicyEngine 2021-2025:
 4. **The EITC ladder has no 85% step** -- both endpoints are booklet-confirmed
    (TY2024 prints `.70`, TY2025 "100% of federal EIC"), so no year in the
    window uses 85%. But the statute page carries "*includes amendments by
-   temporary legislation that will expire on September 25, 2026*", so the
-   TY2026 treatment is unsettled (outside the window).
+   temporary legislation that will expire on September 25, 2026*".
+   **Settled 2026-12-26:** D.C. Law 26-189 sets 85% for TY2026-2028 and 100%
+   from TY2029.
 5. TY2020/2021/2023 dependent-worksheet floor and increment values are the
    federal amounts DC conforms to by statute; those pages are font-mangled.
    TY2018/2019/2022/2024 were read directly and match federal exactly.
@@ -321,3 +322,34 @@ TAXSIM 2017-2020: 0.963 / 0.950 / 0.954 / 0.956. PolicyEngine 2021-2025:
   business carve-out.
 - Aggregate: blocked on weights. Benchmark against the DC CFO's *Tax Facts*,
   the OTR annual report individual income tax collections, and HT2.
+
+## TY2026 law, 2026-12-26
+
+Sources: D.C. Law 26-189 (FY2027 Budget Support Act of 2026,
+https://code.dccouncil.gov/us/dc/council/laws/26-189) and the Office of Tax and Revenue
+notice of tax changes (https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes).
+
+| Item | TY2026 | Status |
+|---|---|---|
+| EITC match, filers with children | 85% (TY2026-2028), then 100% | enacted |
+| Standard deduction, single / head / joint | $15,000 / $22,500 / $30,000 | enacted; set by the District through TY2029 |
+| Aged and blind add-on, married / unmarried | $1,650 / $2,050 | preliminary, 2026 D-40ES |
+| Childless-worker credit maximum | $664 | derived; phase-out start unpublished, $23,288 carried forward |
+| Care credit match | 32% | unchanged |
+| Tips, overtime, car-loan and senior deductions | allowed (denied in TY2025) | enacted, 47-1803.04(e)(3)-(6) |
+| Child tax credit | **none** | our reading; conflict below |
+
+- **Child tax credit: conflict.** D.C. Law 26-55 repealed the original $420 credit. The
+  temporary D.C. Law 26-89 created a $1,000 credit but expired on September 25, 2026.
+  The permanent act has no child credit and the agency notice lists none. The online code
+  still displays the original section. The 2026 D-40 will settle it; the fiscal impact
+  statement put the $1,000 credit at about $55 million a year.
+- **The four federal deductions are subtracted for every filer**, because the act lists
+  them with the teacher-expense deduction as deductions from gross income. Where the 2026
+  D-40 puts them is not yet known.
+- **The 2026 D-40ES prints the federal standard deduction** ($16,100 / $24,150 / $32,200).
+  It predates the act.
+- **Not modeled:** the credit for an owner's share of the unincorporated business
+  franchise tax, which replaces the income exclusion from TY2026; the return to the
+  federal standard deduction in TY2030.
+- Worksheet cases DC-11a to DC-12b.

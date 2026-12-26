@@ -15,6 +15,7 @@ return_vars$calc_st_credits = c('st_hh_credit', 'st_eitc', 'st_ctc',
                                 'st_care_credit', 'st_lictr',
                                 'st_marriage_credit', 'st_twoearner_credit',
                                 'st_item_credit', 'st_char_credit', 'st_stfc',
+                                'st_care_home_credit',
                                 'st_credits_nonref', 'st_credits_ref')
 
 
@@ -86,6 +87,7 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
   #   - st_twoearner_credit (dbl): married couple credit (WI)
   #   - st_item_credit (dbl)    : itemized-deduction credit (WI)
   #   - st_char_credit (dbl)    : charitable contribution credit (VT)
+  #   - st_care_home_credit (dbl): licensed family child care home credit (CT)
   #   - st_credits_nonref (dbl) : total nonrefundable credits
   #   - st_credits_ref (dbl)    : total refundable credits
   #----------------------------------------------------------------------------
@@ -144,6 +146,7 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'disabled1',         # (lgl)  optional data; schema default FALSE (percap eligibility)
     'disabled2',         # (lgl)  optional data; schema default FALSE
     'hh_resources_inc',  # (dbl)  optional data; schema default 0 (nontaxable household income)
+    'child_care_homes_owned', # (int) optional data; schema default 0 (CT child care home credit)
     'dep_disabled_n',    # (int)  optional data; schema default 0 (disabled dependents, care credit)
     'spouse_agi_mfs',    # (dbl)  optional data; schema default 0 (KY family size, HI N-311, PA SP)
     'has_spouse_agi_mfs',# (lgl)  whether spouse_agi_mfs was published for the record
@@ -211,6 +214,7 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'st_credits.jfc_income_base',
     'st_credits.jfc_magi_limit',
     'st_credits.jfc_magi_limit_base',
+    'st_credits.child_care_home_credit', # (dbl) refundable amount per licensed child care home owned (CT)
     'st_credits.eitc_liab_cap_thresh',
     'st_credits.eitc_liab_cap_share',
     'st_credits.eitc_liab_cap_base',
@@ -539,6 +543,10 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     0
   )
 
+  # Licensed family child care home credit (CT PA 25-168 sec. 372, line 20e)
+  st_care_home_credit = tax_unit$st_credits.child_care_home_credit *
+                        tax_unit$child_care_homes_owned
+
   tibble(
     st_hh_credit     = hh$st_hh_credit,
     st_eitc          = st_eitc,
@@ -565,6 +573,7 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     st_char_credit    = st_char_credit,
     st_stfc           = hh$st_stfc,
     st_lictr          = hh$st_lictr,
+    st_care_home_credit = st_care_home_credit,
     st_lic            = st_lic,
     st_kg_credit      = st_kg_credit,
     st_step_credit    = st_step_credit,
@@ -614,7 +623,7 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
                         earn$st_earned_credit *
                           tax_unit$st_credits.earned_credit_refundable +
                         earn$st_yctc +
-                        cdctc_ref_part + st_elderly_credit +
+                        cdctc_ref_part + st_elderly_credit + st_care_home_credit +
                         hh$st_percap_credit *
                           tax_unit$st_credits.percap_refundable +
                         hh$st_stfc * tax_unit$st_credits.stfc_refundable +

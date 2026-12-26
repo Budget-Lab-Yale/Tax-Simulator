@@ -82,3 +82,13 @@ ptc_step_other:
 ptc_step_mfs:
   value: 5000
   reference: 'Property Tax Credit Table: $5,000 CT AGI brackets (MFS)'
+
+# Licensed family child care home credit, TY2026+: $500 refundable per home
+# owned by the taxpayer. Reads the optional data column
+# child_care_homes_owned (supplemental_inputs_schema.yaml, S43), which defaults
+# to zero, so nothing is paid until a data source identifies the owners.
+child_care_home_credit:
+  value:
+    '2017': 0
+    '2026': 500
+  reference: 'PA 25-168 section 372: "in the amount of five hundred dollars per family child care home", for the owner of a home licensed under CGS 19a-87b, refundable, taxable years commencing on or after January 1, 2026, https://www.cga.ct.gov/2025/ACT/PA/PDF/2025PA-00168-R00HB-07287-PA.PDF; 2026 CT-1040 line 20e, https://portal.ct.gov/-/media/drs/forms/2026/income/2026-ct-1040-instructions_1226.pdf'

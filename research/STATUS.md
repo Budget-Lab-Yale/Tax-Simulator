@@ -3,7 +3,7 @@ title: "State income tax workstream — status"
 role: status
 workstream: cross-cutting
 status: current
-updated: 2026-11-12
+updated: 2026-12-26
 sot: self
 supersedes: [research/archive/STATUS_2026-10-25_pre-rewrite.md]
 superseded_by: null
@@ -96,9 +96,11 @@ In order; details and checkpoints are in `research/state_tax/plan.md` section 3.
    add-back, credit and exclusion; and (2026-11-12) election changes in a
    state-mode counterfactual. Not built: projection years, federal-only
    counterfactuals, calibration. No result has changed.
-3. **TY2026 state law** — seven states have known unencoded provisions (SC, ND,
-   DC, RI, NM, MT, CT), and most states the tracker calls `carry-forward` hold
-   2025 dollar amounts fixed in 2026 rather than indexing them.
+3. **TY2026 state law** — the seven states with known provisions (SC, ND, DC, RI,
+   NM, MT, CT) were encoded 2026-12-26; some values are preliminary until the 2026
+   forms are published (plan section 3.3). Not done: most states the tracker calls
+   `carry-forward` still hold 2025 dollar amounts fixed in 2026 rather than
+   indexing them.
 
 **Waiting, not scheduled:** the data-gap imputations (rent and property tax, the
 pension source split, household resources); JI's review of the circuit-breaker

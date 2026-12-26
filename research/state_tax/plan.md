@@ -3,7 +3,7 @@ title: "State Individual Income Tax Module — Plan"
 role: plan
 workstream: state_tax
 status: current
-updated: 2026-12-12
+updated: 2026-12-26
 sot: self
 supersedes: [research/archive/state_tax_plan_2026-10-22_pre-rewrite.md]
 superseded_by: null
@@ -295,20 +295,21 @@ an audit of statutorily indexed values in the states the tracker calls
 `carry-forward`. Not a full 51-state re-research. No external model covers 2026,
 so validation is worksheet cases plus the smoke and continuity tests.
 
-| State | Work |
-|---|---|
-| MT | 2026 rate and bracket keys (HB 337 of 2025: 5.65%); confirm the capital-gains rates |
-| ND | 2026 brackets from the estimated-tax form; mark preliminary |
-| NM | 2026 child-credit amounts and low-income rebate table, if published |
-| DC | Child-care credit match of 24.25%; the new $1,000 child credit (D.C. Code 47-1806.17) after researching its phase-out and refundability |
-| RI | Resolve whether the child credit and surtax start in TY2026 or TY2027; encode the published 2026 indexed amounts now |
-| CT | $500 family child care home credit (PA 25-168), against an optional supplemental input because occupation is unobserved |
-| SC | H.4216 / Act 110 restructure: primary research first, then likely new generic parameters. Until encoded, SC 2026 and later must fail loudly or carry an explicit known difference |
+**The seven states are done (2026-12-26).** Each packet's last section has the
+values, sources and open questions; the tracker's `ty2026_law` cell says what is
+preliminary.
 
-Per state, follow `research/state_tax/state_parameter_workflow.md`: packet
-section with the 2026 sources, a `reference:` on every value, "PRELIMINARY" where
-the source is an estimated-tax form, at least one TY2026 worksheet case, and the
-tracker cell updated.
+| State | Encoded | Recheck when the 2026 form is published |
+|---|---|---|
+| SC | Act 110: federal-AGI start, income adjusted deduction, 1.99% / 5.21%, $200 EITC cap | SC1040 lines; whether a TY2027 or TY2028 rate cut is certified |
+| MT | HB 337 rates, brackets and gain thresholds, TY2026 and TY2027 | Age-65 subtraction: $5,810 by formula, $5,660 as printed in the estimated-tax booklet |
+| ND | Preliminary schedules from Form ND-1ES | Marriage penalty credit worksheet constants (derived) |
+| DC | EITC match 85%; District standard deduction; tips, overtime, car-loan and senior deductions allowed | Whether any child tax credit is on the D-40 (we read none); childless credit phase-out start |
+| RI | TY2026 and TY2027 indexed values; child credit and surtax from TY2027 | TY2027 income limits for the Social Security and pension modifications |
+| NM | Child credit and low-income rebate, derived from the statutory CPI formula | Both, against the 2026 PIT-RC |
+| CT | $500 family child care home credit on an optional input; IRA share 100% | Nothing: the 2026 booklet is published |
+
+**Still to do in this section: the indexed-value audit below.**
 
 **Indexed-value audit.** For each carry-forward state, list the parameters
 indexed by statute (brackets, standard deduction, exemptions, credit thresholds)
@@ -422,6 +423,7 @@ real but not on the track in section 3.
 | `research/state_tax/ptet/params_draft/README.md` | **open** | Encoding record for the 42 `ptet.yaml` files now in the state law tree (read only under `ptet.mode` 1); the list of PTET law items still on secondary sources; five disagreements with our own state rate parameters (NE, GA, AR, MT, ME) that belong to 3.3. |
 | `research/state_tax/aggregate/README.md` | current (evidence) | The gap diagnostics: modeled liability against Census collections and agency tables. Rerun after 3.2 step 6. Per-state aggregate validation beyond NY, CA and CT needs more agency tables in the State-Ind repo. |
 | `research/state_tax/notes/state_data_imputation_plan.md` | **open** | The data extensions the state calculators need, tiered by materiality — 14 items since 2026-10-13, rebuilt from the machine-readable crosswalk `research/state_tax/tax_data_gaps.csv` (614 rows, 45 jurisdictions; decision S43). **Tier 1 is the live one**: tenure/rent/property tax (23 states, 12 high-materiality rows, incl. MN's 2024+ renter credit), the pension source split (36 states; the military flag alone unlocks most), and household-resources income (12 states). Item 4 (elective deferrals) is a Tax-Data FILL, not an imputation: `trad_contr_er1/2` exists and is all zero. Since S43 encoding no longer waits on any of this — a data-blocked provision is encoded against an optional variable in `config/interfaces/supplemental_inputs_schema.yaml` and switched on by a producer through the supplemental-inputs interface (`research/state_tax/supplemental_inputs_interface.md`, `role: method`). §6's `salt_inc_sales` risk is the same work seen from the coupled-mode side. |
+| `research/state_tax/notes/tax_data_missing_inputs_note.md` | **open** | Request to John Ricco: the inputs Tax-Data would need to add for the data-blocked state provisions, written against `rebuild-joint-model` at `77251dd`. Pension income by source, then rent and property tax, come first. Closes when he has answered its five questions. |
 | `research/state_tax/notes/ca_misc_amt_plan.md` | **deferred** (was `open`; changed 2026-08-19 to match the note's own §Sequencing) | CA miscellaneous itemized deductions and CA AMT, in that order — implementing misc without AMT overstates deductions for exactly the high-income itemizers most likely to be in AMT. **Trigger: when top-of-distribution CA output matters** (P1 production use, or CA distributional tables). Not needed for the cross-model bar, which CA already clears. |
 | `research/state_tax/notes/or_kicker_design_note.md` | **deferred** (JI, 2026-10-13; S46) | The Oregon kicker (ORS 291.349) and every other provision that reads a PRIOR-YEAR state liability (HI/IA/LA/MT carryforwards; crosswalk item 13, overlay `prior_year_liab`). Not encoded; excluded in the harness where an external model pays it. **Trigger: when Oregon output matters** -- then design the prior-year carry through the sequential year loop (and its SLURM equivalent) before writing the credit. |
 | `research/state_tax/notes/state_interstate_migration_design_note.md` | **deferred** | Interstate migration. No trigger set. |

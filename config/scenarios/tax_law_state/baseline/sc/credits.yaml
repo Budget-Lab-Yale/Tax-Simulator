@@ -22,6 +22,11 @@ eitc_match:
 eitc_refundable:
   value: 0
   reference: 'S.C. Code 12-6-3632 (nonrefundable, full-year residents)'
+eitc_cap:
+  value:
+    '2017': .inf
+    '2026': 200
+  reference: '2026 Act 110 (H.4216), https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm section 7, S.C. Code 12-6-3632: 125% of the federal credit "but not to exceed two hundred dollars"'
 
 # Two Wage Earner Credit (12-6-3330; SC1040 line 17 area): 0.7% of the
 # lesser-earning spouse's earned income, with the qualifying-income cap
