@@ -49,7 +49,7 @@ ST_SPLIT_HALVE = c(
   'alimony', 'other_inc', 'state_ref',
   'trad_contr_ira', 'keogh_contr', 'early_penalty', 'alimony_exp', 'se_health',
   # Above-the-line and below-the-line federal amounts
-  'hsa_contr', 'ot_ded', 'std_ded', 'char_cash', 'char_noncash', 'care_exp',
+  'hsa_contr', 'ot_ded', 'tip_ded', 'senior_ded', 'auto_int_ded', 'std_ded', 'char_cash', 'char_noncash', 'care_exp',
   # Itemized deductions, as claimed and as-if. Halved rather than prorated by
   # income share: Montana's rule is that a deduction "attributable to one
   # spouse must be claimed by that spouse", which is unobservable, so an even
@@ -68,6 +68,9 @@ ST_SPLIT_HALVE = c(
   'cdctc_potential', 'ed_ref',
   'net_ptc'
 )
+
+# Person-indexed wage components: each column holds one spouse's own amount
+ST_SPLIT_PERSON = c('tips', 'tips_lh', 'ot')
 
 # Inputs split WAGE-ANCHORED: own wages plus half of the joint remainder.
 # Federal AGI and federal taxable income already contain each spouse's own
@@ -185,6 +188,11 @@ st_split_spouse_unit = function(tax_unit, spouse, law_mfs) {
   col$ei2    = 0
   col$age2   = NA_real_
   col$blind2 = NA
+  for (base in ST_SPLIT_PERSON) {
+    v1 = paste0(base, 1); v2 = paste0(base, 2)
+    col[[v1]] = if (spouse == 1) tax_unit[[v1]] else tax_unit[[v2]]
+    col[[v2]] = 0
+  }
   for (base in sup_split$person_bases) {
     v1 = paste0(base, 1); v2 = paste0(base, 2)
     if (!all(c(v1, v2) %in% names(col))) next

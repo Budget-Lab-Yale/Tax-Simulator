@@ -284,3 +284,13 @@ input-coverage. PE 2022-2025: 0.974 / 0.981 / 0.973 / 1.000. CLOSED.
 
 - HT2 HI total tax once weights land; DOTAX annual individual income tax
   collections as the revenue-agency benchmark.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+Act 35, SLH 2026 (HB 2329, signed May 26 2026) adopts the **tips** deduction from
+TY2026. Overtime, vehicle loan interest and the senior deduction are not operative in
+Hawaii, and nothing applies to TY2025.
+https://files.hawaii.gov/tax/news/announce/ann26-06.pdf

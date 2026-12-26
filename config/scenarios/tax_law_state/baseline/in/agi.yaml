@@ -10,6 +10,27 @@ filing_status_mapper:
 start_point:
   value: 1
   reference: 'Indiana IT-40 booklet and Schedule 1/2, 2017-2025; https://www.in.gov/dor/tax-forms/individual/current/'
+
+# Federal Schedule 1-A deductions (P.L. 119-21, TY2025-2028)
+sub_fed_tip_ded:
+  value:
+    '2017': 0
+    '2026': 1
+    '2027': 0
+  reference: 'IC 6-3-2-31 to -33, qualified tips (IRC 224); Indiana SEA 243 (2026) and Income Tax Information Bulletin 128 (June 2026): a deduction equal to the federal deduction, for taxable years beginning in 2026 ONLY; nothing for TY2025, TY2027 or TY2028. The senior deduction is not among the three'
+sub_fed_ot_ded:
+  value:
+    '2017': 0
+    '2026': 1
+    '2027': 0
+  reference: 'IC 6-3-2-31 to -33, qualified overtime (IRC 225); Indiana SEA 243 (2026) and Income Tax Information Bulletin 128 (June 2026): a deduction equal to the federal deduction, for taxable years beginning in 2026 ONLY; nothing for TY2025, TY2027 or TY2028. The senior deduction is not among the three'
+sub_fed_auto_int_ded:
+  value:
+    '2017': 0
+    '2026': 1
+    '2027': 0
+  reference: 'IC 6-3-2-31 to -33, qualified vehicle loan interest (IRC 163(h)(4)); Indiana SEA 243 (2026) and Income Tax Information Bulletin 128 (June 2026): a deduction equal to the federal deduction, for taxable years beginning in 2026 ONLY; nothing for TY2025, TY2027 or TY2028. The senior deduction is not among the three'
+
 # Documentation-only (parser skips this block): IRC conformity is treated as
 # rolling; the date is informational and conformity is modeled via
 # conformity_group

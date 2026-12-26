@@ -51,8 +51,9 @@ cap_gains_base_lt_only:
 # income, not AGI) since the 2026-10-22 federal fix (PR #132), so it is
 # subtracted here like the others. Tips and
 # overtime read the Tax-Data tips1/2 and ot1/2 imputations through the federal
-# calculator (JI approved first state use 2026-10-21). Carried to TY2026+ by the S45 convention (PolicyEngine cites
-# HB 4168 (2026) continuing the senior subtraction as 43-1022(35); unverified).
+# calculator (JI approved first state use 2026-10-21). HB 4168 (2026, retroactive to TY2025) put the package in A.R.S.
+# 43-1022(31), (32), (35) and (36): tips, overtime and senior continue while the
+# federal deductions last; vehicle-loan interest is TY2025 only.
 sub_fed_senior_ded:
   value:
     '2017': 0
@@ -72,5 +73,6 @@ sub_fed_auto_int_ded:
   value:
     '2017': 0
     '2025': 1
-  reference: 'ADOR MCTCP Worksheet 2025, line 4 (IRS Schedule 1-A line 30, qualified passenger vehicle loan interest deduction) -> Form 140 page 6 item V; separate federal filers who file jointly in Arizona combine both returns'' amounts'
+    '2026': 0
+  reference: 'ADOR MCTCP Worksheet 2025, line 4 (IRS Schedule 1-A line 30, qualified passenger vehicle loan interest deduction) -> Form 140 page 6 item V; separate federal filers who file jointly in Arizona combine both returns'' amounts. TY2025 only: A.R.S. 43-1022(36), HB 4168 (2026), "from and after December 31, 2024 through December 31, 2025"; the tips, overtime and senior subtractions (items 31, 32, 35) carry no end date'
 

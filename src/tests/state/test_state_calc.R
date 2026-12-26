@@ -425,6 +425,120 @@ test_state_calc = function() {
   run_case('AZ', 2025, list(agi = 60000, auto_int_ded = 2500),
            expect = list(st_subtractions = 2500),
            label = 'AZ-X6d TY2025 federal vehicle-loan interest deduction subtracted')
+  # S1A (2026-12-26): each state's treatment of the four federal Schedule 1-A
+  # deductions -- tips 4,000, overtime 3,000, vehicle-loan interest 1,000,
+  # senior 6,000 -- on either side of every start and end date
+  s1a = list(agi = 60000, tip_ded = 4000, ot_ded = 3000, auto_int_ded = 1000, senior_ded = 6000)
+  run_case('AZ', 2024, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A AZ TY2024 Schedule 1-A deductions allowed')
+  run_case('AZ', 2025, s1a, expect = list(st_subtractions = 14000),
+           label = 'S1A AZ TY2025 Schedule 1-A deductions allowed')
+  run_case('AZ', 2026, s1a, expect = list(st_subtractions = 13000),
+           label = 'S1A AZ TY2026 Schedule 1-A deductions allowed')
+  run_case('DC', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A DC TY2025 Schedule 1-A deductions allowed')
+  run_case('DC', 2026, s1a, expect = list(st_subtractions = 14000),
+           label = 'S1A DC TY2026 Schedule 1-A deductions allowed')
+  run_case('HI', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A HI TY2025 Schedule 1-A deductions allowed')
+  run_case('HI', 2026, s1a, expect = list(st_subtractions = 4000),
+           label = 'S1A HI TY2026 Schedule 1-A deductions allowed')
+  run_case('IN', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A IN TY2025 Schedule 1-A deductions allowed')
+  run_case('IN', 2026, s1a, expect = list(st_subtractions = 8000),
+           label = 'S1A IN TY2026 Schedule 1-A deductions allowed')
+  run_case('IN', 2027, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A IN TY2027 Schedule 1-A deductions allowed')
+  run_case('NY', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A NY TY2025 Schedule 1-A deductions allowed')
+  run_case('NY', 2026, s1a, expect = list(st_subtractions = 4000),
+           label = 'S1A NY TY2026 Schedule 1-A deductions allowed')
+  run_case('MI', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A MI TY2025 Schedule 1-A deductions allowed')
+  run_case('MI', 2026, s1a, expect = list(st_subtractions = 7000),
+           label = 'S1A MI TY2026 Schedule 1-A deductions allowed')
+  run_case('MI', 2028, s1a, expect = list(st_subtractions = 7000),
+           label = 'S1A MI TY2028 Schedule 1-A deductions allowed')
+  run_case('MI', 2029, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A MI TY2029 Schedule 1-A deductions allowed')
+  run_case('MT', 2024, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A MT TY2024 Schedule 1-A deductions allowed')
+  run_case('MT', 2025, s1a, expect = list(st_subtractions = 14000),
+           label = 'S1A MT TY2025 Schedule 1-A deductions allowed')
+  run_case('MT', 2026, s1a, expect = list(st_subtractions = 14000),
+           label = 'S1A MT TY2026 Schedule 1-A deductions allowed')
+  run_case('OR', 2024, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A OR TY2024 Schedule 1-A deductions allowed')
+  run_case('OR', 2025, s1a, expect = list(st_subtractions = 8000),
+           label = 'S1A OR TY2025 Schedule 1-A deductions allowed')
+  run_case('OR', 2026, s1a, expect = list(st_subtractions = 7000),
+           label = 'S1A OR TY2026 Schedule 1-A deductions allowed')
+  run_case('GA', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A GA TY2025 Schedule 1-A deductions allowed')
+  run_case('GA', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A GA TY2026 Schedule 1-A deductions allowed')
+  run_case('AL', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A AL TY2026 Schedule 1-A deductions allowed')
+  run_case('MN', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A MN TY2026 Schedule 1-A deductions allowed')
+  run_case('ME', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A ME TY2026 Schedule 1-A deductions allowed')
+  run_case('WI', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A WI TY2026 Schedule 1-A deductions allowed')
+  run_case('VA', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A VA TY2026 Schedule 1-A deductions allowed')
+  # Georgia, HB 463: per person, 1,750 of tips and 1,750 of overtime premium.
+  # Tips 5,000 and 1,000 -> 1,750 + 1,000; overtime pay 9,000 and 3,000 is a
+  # premium of 3,000 and 1,000 -> 1,750 + 1,000. Total 5,500
+  ga_own = list(filing_status = 2, age1 = 40, age2 = 40, agi = 400000,
+                tips1 = 5000, tips2 = 1000, ot1 = 9000, ot2 = 3000)
+  run_case('GA', 2025, ga_own, expect = list(st_subtractions = 0),
+           label = 'S1A GA TY2025 no own tips or overtime subtraction')
+  run_case('GA', 2026, ga_own, expect = list(st_subtractions = 5500),
+           label = 'S1A GA TY2026 own caps per person, no income phase-out')
+  run_case('GA', 2029, ga_own, expect = list(st_subtractions = 0),
+           label = 'S1A GA TY2029 own subtractions ended')
+  # Alabama: the whole 6,000 of overtime pay exempt in TY2024 and half of it
+  # in TY2025; in TY2026 the premium of 2,000 is capped at 1,000 and comes off
+  # below AGI on top of the 2,500 standard deduction
+  al_own = list(agi = 50000, wages1 = 50000, ei1 = 50000, ot1 = 6000)
+  run_case('AL', 2023, al_own, expect = list(st_agi = 50000),
+           label = 'S1A AL TY2023 overtime taxable')
+  run_case('AL', 2024, al_own, expect = list(st_agi = 44000),
+           label = 'S1A AL TY2024 overtime exempt')
+  run_case('AL', 2025, al_own, expect = list(st_agi = 47000),
+           label = 'S1A AL TY2025 overtime exempt to June 30')
+  run_case('AL', 2026, al_own, expect = list(st_agi = 50000, st_ded = 3500),
+           label = 'S1A AL TY2026 overtime premium deduction with the standard deduction')
+  run_case('AL', 2029, al_own, expect = list(st_agi = 50000, st_ded = 2500),
+           label = 'S1A AL TY2029 overtime premium deduction ended')
+  # Alabama Schedule A line 11: a couple with 8,000 of mortgage interest and
+  # 3,000 of vehicle-loan interest itemizes 11,000, whether it files jointly
+  # or the two columns each claim half
+  al_auto = list(filing_status = 2, age1 = 40, age2 = 40, agi = 90000,
+                 wages1 = 50000, wages2 = 40000, ei1 = 50000, ei2 = 40000,
+                 mort_int_item_ded = 8000, auto_int_ded = 3000)
+  run_case('AL', 2024, al_auto, expect = list(st_item_ded = 8000),
+           label = 'S1A AL TY2024 vehicle-loan interest not itemized')
+  run_case('AL', 2025, al_auto, expect = list(st_item_ded = 11000),
+           label = 'S1A AL TY2025 vehicle-loan interest itemized')
+  # Montana to TY2023: the first spouse's 10,000 of restaurant tips come off,
+  # the second spouse's 2,000 earned elsewhere do not
+  mt_own = list(filing_status = 2, age1 = 40, age2 = 40, agi = 80000,
+                wages1 = 40000, wages2 = 40000, ei1 = 40000, ei2 = 40000,
+                tips1 = 10000, tips_lh1 = 1, tips2 = 2000, tips_lh2 = 0)
+  run_case('MT', 2023, mt_own, expect = list(st_subtractions = 10000),
+           label = 'S1A MT TY2023 hospitality tips exempt')
+  run_case('MT', 2024, mt_own, expect = list(st_subtractions = 0),
+           label = 'S1A MT TY2024 tip exemption repealed')
+  # Oregon SB 1507: earned income credit match 9% to 14%, and 12% to 17% with
+  # a child under 3
+  run_case('OR', 2025, list(agi = 15000, eitc = 1000, n_dep = 1, n_dep_ctc = 1, dep_age1 = 8),
+           expect = list(st_eitc = 90), label = 'S1A OR TY2025 EITC match')
+  run_case('OR', 2026, list(agi = 15000, eitc = 1000, n_dep = 1, n_dep_ctc = 1, dep_age1 = 8),
+           expect = list(st_eitc = 140), label = 'S1A OR TY2026 EITC match')
+  run_case('OR', 2026, list(agi = 15000, eitc = 1000, n_dep = 1, n_dep_ctc = 1, dep_age1 = 1),
+           expect = list(st_eitc = 170), label = 'S1A OR TY2026 EITC match, child under 3')
   # AZ-X7 (2026-10-20): Increased Excise Tax Credit worksheet, TY2023.
   # Joint, three dependents, AGI 20,000: 25 x (2 + 3) = 125, capped at 100.
   # Single at AGI 12,000: 25; at 13,000: over the $12,500 limit, nothing
@@ -7553,6 +7667,7 @@ st_test_unit = function(overrides = list()) {
     alimony_exp = 0, se_health = 0, ei1 = 0, ei2 = 0, n_dep_eitc = 0,
     txbl_pens_dist = 0,
     txbl_ira_dist = 0, ot_ded = 0, tip_ded = 0, senior_ded = 0, auto_int_ded = 0, hsa_contr = 0,
+    tips1 = 0, tips2 = 0, tips_lh1 = 0, tips_lh2 = 0, ot1 = 0, ot2 = 0,
     sl_int_ded = 0, ed_exp = 0,
     char_cash = 0, char_noncash = 0,
     item_ded = 0, item_ded_ex_limits = 0, salt_item_ded = 0,

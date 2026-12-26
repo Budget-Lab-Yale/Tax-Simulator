@@ -142,6 +142,11 @@ scalars:
   st_agi.sub_fed_ot_ded: 0
   st_agi.sub_fed_senior_ded: 0
   st_agi.sub_fed_auto_int_ded: 0
+  # The state's own per-person tips and overtime rules (0 = none)
+  st_agi.own_tip_sub_cap: {default: 0, units: per_person}   # .inf = all tips
+  st_agi.own_tip_sub_lh: 0      # 1 = leisure and hospitality tips only (MT to TY2023)
+  st_agi.own_ot_sub_cap: {default: 0, units: per_person}    # of the overtime premium
+  st_agi.own_ot_excl_share: 0   # share of the year's whole overtime pay (AL TY2024-2025)
   # Federal deductions added back where the state has not adopted them (SC
   # TY2025 OBBBA nonconformity, SC1040 line e); add_std_above: a federal
   # non-itemizer's standard deduction above this amount is added back
@@ -425,6 +430,11 @@ scalars:
   st_ded.retire_exempt_pub_cap: {default: 0, units: per_person}
   st_ded.retire_exempt_pub_limit: {default: .inf, units: per_return}
   st_ded.retire_exempt_pub_less_ss: 0
+  # The state's own overtime-premium deduction below state AGI, itemizing or
+  # not (AL TY2026-2028), and vehicle-loan interest as a state itemized
+  # deduction (AL Schedule A line 11, TY2025-2028)
+  st_ded.own_ot_ded_cap: {default: 0, units: per_person}
+  st_ded.item_include_auto_int: 0
   # Federal income tax deduction (MO/OR/AL). The deductible base is federal
   # tax after nonrefundable credits but before other taxes (1040 line 22 =
   # liab_bc - nonref), so AMT and excess APTC repayment are IN and

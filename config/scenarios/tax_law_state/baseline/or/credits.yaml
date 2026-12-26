@@ -87,12 +87,14 @@ eitc_match:
   value:
     '2017': 0.08
     '2020': 0.09
-  reference: 'OR-17 2017 p.62: "your credit is 8 percent of your federal EITC"; the TY2020 booklet announces the increase as new ("you are now able to claim ... 9 percent of the federal credit amount"), and OR-17 2025 confirms 9 percent. So 8% through TY2019 and 9% from TY2020 -- the step is TY2020, not TY2019'
+    '2026': 0.14
+  reference: 'OR-17 2017 p.62: "your credit is 8 percent of your federal EITC"; the TY2020 booklet announces the increase as new ("you are now able to claim ... 9 percent of the federal credit amount"), and OR-17 2025 confirms 9 percent. So 8% through TY2019 and 9% from TY2020 -- the step is TY2020, not TY2019. TY2026: Or Laws 2026 ch. 142 (SB 1507) section 3 raises the match to 14 percent'
 eitc_match_young:
   value:
     '2017': 0.11
     '2020': 0.12
-  reference: 'OR-17 2017 p.62: "Your Oregon EIC is 11 percent of your federal EITC if you have a qualifying dependent under the age of 3 at the end of the tax year"; 12 percent from TY2020 per that year''s booklet and the TY2025 rate table ("Younger than 3 ... 12 percent (0.12)")'
+    '2026': 0.17
+  reference: 'OR-17 2017 p.62: "Your Oregon EIC is 11 percent of your federal EITC if you have a qualifying dependent under the age of 3 at the end of the tax year"; 12 percent from TY2020 per that year''s booklet and the TY2025 rate table ("Younger than 3 ... 12 percent (0.12)"). TY2026: Or Laws 2026 ch. 142 (SB 1507) section 3 raises the match to 17 percent'
 eitc_match_young_max_age:
   value: 2
   reference: 'The higher rate applies where a qualifying dependent is "younger than 3 years old at the end of the tax year" (TY2025 rate table), i.e. age 2 or under -- the TY2020 booklet says "age two or younger on December 31"'

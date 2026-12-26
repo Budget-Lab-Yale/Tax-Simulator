@@ -99,6 +99,12 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'senior_ded',     # (dbl)  federal enhanced senior deduction (post-federal calc)
     'auto_int_ded',   # (dbl)  federal vehicle-loan interest deduction (Schedule 1-A, below the line)
     'std_ded',        # (dbl)  federal standard deduction (zero for itemizers)
+    'tips1',          # (dbl)  tips included in wages, primary earner
+    'tips2',          # (dbl)  tips included in wages, secondary earner
+    'tips_lh1',       # (int)  whether tips1 is earned in leisure and hospitality
+    'tips_lh2',       # (int)  whether tips2 is earned in leisure and hospitality
+    'ot1',            # (dbl)  FLSA overtime pay (base and premium) included in wages, primary earner
+    'ot2',            # (dbl)  FLSA overtime pay (base and premium) included in wages, secondary earner
     'char_cash',      # (dbl)  cash charitable contributions
     'char_noncash',   # (dbl)  non-cash charitable contributions
     'itemizing',      # (bool) whether unit itemizes on the federal return
@@ -199,6 +205,10 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'st_agi.sub_fed_ot_ded',        # (int) whether the federal OT deduction is subtracted (AZ 2025)
     'st_agi.sub_fed_senior_ded',    # (int) whether the federal senior deduction is subtracted (AZ 2025)
     'st_agi.sub_fed_auto_int_ded',  # (int) whether the federal vehicle-loan interest deduction is subtracted (AZ 2025)
+    'st_agi.own_tip_sub_cap',       # (dbl) state's own tips subtraction, dollars per person (GA $1,750; Inf = uncapped)
+    'st_agi.own_tip_sub_lh',        # (int) own tips subtraction reaches leisure and hospitality tips only (MT to 2023)
+    'st_agi.own_ot_sub_cap',        # (dbl) state's own overtime-premium subtraction, dollars per person (GA $1,750)
+    'st_agi.own_ot_excl_share',     # (dbl) share of the year's whole overtime pay excluded from income (AL 2024-25)
     'st_agi.add_fed_tip_ded',       # (int) federal tips deduction added back (SC 2025 nonconformity)
     'st_agi.add_fed_senior_ded',    # (int) federal senior deduction added back (SC 2025)
     'st_agi.add_fed_auto_int_ded',  # (int) federal vehicle-loan interest deduction added back (SC 2025)
@@ -584,6 +594,21 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
                          st_agi.sub_fed_ot_ded * ot_ded +
                          st_agi.sub_fed_auto_int_ded * auto_int_ded +
                          st_agi.sub_fed_senior_ded * senior_ded,
+
+      # Subtraction: the state's OWN tips and overtime rules, which apply per
+      # person and without the federal caps and income phase-out: a capped
+      # dollar amount (GA 48-7-27(a)(16)-(17)), hospitality tips in full
+      # (MT to TY2023), or a share of all overtime pay, base and premium
+      # (AL Act 2023-421). The premium is the "half" of time and a half
+      own_tips1_v = if_else(st_agi.own_tip_sub_lh == 1, tips1 * tips_lh1, tips1),
+      own_tips2_v = if_else(st_agi.own_tip_sub_lh == 1, tips2 * tips_lh2, tips2),
+      st_sub_own_tip_ot =
+        if_else(st_agi.own_tip_sub_cap > 0,
+                pmin(own_tips1_v, st_agi.own_tip_sub_cap) +
+                  pmin(own_tips2_v, st_agi.own_tip_sub_cap), 0) +
+        pmin(ot1 * OT_PREMIUM_SHARE, st_agi.own_ot_sub_cap) +
+        pmin(ot2 * OT_PREMIUM_SHARE, st_agi.own_ot_sub_cap) +
+        st_agi.own_ot_excl_share * (ot1 + ot2),
 
       # Addition: federally-allowed net capital loss beyond the state's own
       # per-year limit (WI $500 through 2022). The federal $3,000 cap makes
@@ -1033,7 +1058,8 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
                         st_sub_retire_share + st_sub_age + st_sub_ui +
                         st_sub_senior_inv + st_sub_twoearner + st_bid +
                         st_sub_bus_excl + st_sub_pens_tier +
-                        st_sub_senior_int + st_sub_fed_below,
+                        st_sub_senior_int + st_sub_fed_below +
+                        st_sub_own_tip_ot,
 
       # State income base
       st_agi = st_start + st_additions - st_subtractions

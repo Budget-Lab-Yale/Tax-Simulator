@@ -8,6 +8,10 @@
 # semantic instead of re-coding an idiom (the historical off-by-one class).
 #---------------------------------------------------------------------------
 
+# The premium in overtime pay at time and a half: 0.5 of 1.5. Matches the
+# federal "half" rule in calc_below_ded()
+OT_PREMIUM_SHARE = 1/3
+
 
 st_param_schema = local({
 

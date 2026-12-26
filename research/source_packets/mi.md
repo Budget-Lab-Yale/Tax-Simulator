@@ -84,3 +84,13 @@ Attributed to the external models (issues doc T77-T79, P61):
 
 - Cross-model: closed 2026-10-22 (see the close-out section above and the rollout tracker for scores).
 - Aggregate: blocked until weights land; reconcile MI HT2 and Department of Treasury annual income-tax revenue, with retirement/homestead differences called out separately.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+2025 PA 24 (MCL 206.30(1)(ee)) allows the federal **tips and overtime** deductions,
+**TY2026-2028**, at the federal amount. The Treasury notice of January 6 2026 confirms
+neither applies to TY2025. Vehicle loan interest and the senior deduction are not
+allowed. Guidance: Revenue Administrative Bulletin 2026-14.

@@ -252,3 +252,20 @@ https://revenue.mt.gov/news/recent-news/HB-337.
 - **Not modeled:** the new $3,000 subtraction for volunteer firefighters and emergency
   care providers (HB 129).
 - Worksheet cases MT-15a to MT-15d.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+**All four are allowed, TY2025-2028.** Montana starts from federal taxable income by
+statute (MCA 15-30-2101, 15-30-2120), and the 2025 Form 2 instructions (line 2) say the
+four "are included in the calculation of Montana taxable income". Our encoding starts
+from federal AGI and had left them out, overtaxing TY2025 and later. They are now
+subtracted (`sub_fed_*`). TY2026-2028 rest on the statute; no 2026 form was found.
+
+**Montana's own tip exemption, through TY2023**, was also missing: customer tips earned
+in food, beverage or lodging work come off in full (MCA 15-30-2110(2)(f); Form 2
+instructions 2021-2023, Subtractions Schedule line 9), repealed from TY2024. Encoded as
+`own_tip_sub_cap` with `own_tip_sub_lh`. TY2017-2020 rest on the statute. The Tax-Data
+flag covers all leisure and hospitality, slightly wider than the law.

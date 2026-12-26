@@ -127,13 +127,9 @@ Last updated: `2026-08-18`
   whole pool is taxed. Overstates Alabama tax for defined-benefit retirees, which
   in Alabama is most retirees with pension income. Clears with the Tier 1
   pension-source imputation, alongside the Missouri and New York equivalents.
-- **The overtime pay exemption is a genuine hole for TY2024-TY2025.** Alabama
-  exempted certain overtime pay (commonly attributed to Act 2023-421) but it
-  appears NOWHERE in the Form 40 booklets -- zero hits for "overtime" across all
-  nine text extractions -- because it runs through employer withholding and the
-  Schedule W-2 state wage figure. Effective and sunset dates, scope, and any cap
-  are all unverified. Must be resolved from the Schedule W-2 instructions or the
-  act text before Alabama TY2024+ wage results are relied on.
+- **The overtime pay exemption is encoded since 2026-12-26** (last section). The
+  Form 40 booklets never mention it, because it runs through employer withholding and
+  the Schedule W-2 state wage figure; the source is the Department of Revenue's pages.
 - **The age-65 $6,000 retirement exclusion: per person, verified 2026-10-02.**
   The TY2023 Schedule RS instructions (lines 10-11, Parts II and III) give the
   primary taxpayer and the spouse each "an exclusion of retirement income up to
@@ -210,3 +206,30 @@ Last updated: `2026-08-18`
 
 - HT2 targets once weights land; Alabama DOR publishes annual statistical
   abstracts for a revenue-agency benchmark.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+Alabama allows none of the four outright but has three rules of its own.
+
+- **Overtime exemption, January 1 2024 to June 30 2025** (Act 2023-421, amended by
+  Act 2024-437). All pay for hours over 40 a week, base and premium, is left out of
+  Alabama wages. Encoded as `own_ot_excl_share`: 1 for TY2024, 0.5 for TY2025, which
+  assumes overtime is even over the year. Until September 30 2024 only full-time
+  hourly employees qualified; that is unobserved.
+  https://www.revenue.alabama.gov/individual-corporate/overtime-exemption/ and
+  https://www.revenue.alabama.gov/individual-corporate/overtime-pay-exemption-amended/
+- **Overtime premium deduction, TY2026-2028** (Ala. Code 40-18-15(a)(29), Act
+  2026-604, HB 527): the lesser of the premium and $1,000 per taxpayer, itemizing or
+  not. Encoded as `own_ot_ded_cap`, below Alabama AGI because the act amends the
+  deductions section. Confirm the line on the TY2026 Form 40. The act says the amount
+  is "calculated pursuant to" IRC 225; we do not apply the federal income phase-out,
+  which the Department of Revenue page does not mention.
+  https://www.revenue.alabama.gov/individual-corporate/overtime-premium-deduction-act-2026-604/
+- **Vehicle loan interest, TY2025-2028**, itemizers only (Schedule A line 11). Limits
+  match the federal ones, so `item_include_auto_int` uses the federal amount.
+
+This closes the overtime and vehicle loan entries under Known differences. The
+overtime rules read the Tax-Data overtime imputation by person (`ot1`, `ot2`).

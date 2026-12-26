@@ -116,3 +116,14 @@ Attributed to the external models (issues doc T71-T74, P56-P58):
 - Aggregate: after weights land, compare state-only income, liability, EITC,
   and child-credit totals to NY DTF statistics and SOI HT2. Keep local fiscal
   programs outside that comparison.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+L. 2026 ch. 59 Part B (Tax Law 612(c)(48)) lets filers subtract up to $25,000 of
+**tips from TY2026**, to the extent allowed federally (Form IT-225 code S-145). The cap
+equals the federal one, so the federal amount is used. Overtime, vehicle loan interest
+and the senior deduction are not allowed. New York City's tax uses the same base.
+https://www.tax.ny.gov/guidance/new/2026/income.htm

@@ -35,6 +35,26 @@ sub_state_ref:
   value: 1
   reference: 'OR-17 2025 "Oregon income tax refund" subtraction (p.79). Oregon''s own itemized deduction removes state and local income tax (see ded.yaml salt_addback), so a refund of it was never deducted for Oregon purposes and is subtracted back out'
 
+# Federal Schedule 1-A deductions (P.L. 119-21, TY2025-2028)
+# The senior deduction is never allowed: ORS 316.680(2)(e) adds back amounts
+# deducted under IRC 151
+sub_fed_tip_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'ORS 316.048 (Oregon taxable income is federal taxable income with modifications); Publication OR-17 2025, subtraction code 390, qualified tips; still allowed from TY2026, since Or Laws 2026 ch. 142 (SB 1507) disconnects only from vehicle loan interest, small business stock gain and bonus depreciation'
+sub_fed_ot_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'ORS 316.048 (Oregon taxable income is federal taxable income with modifications); Publication OR-17 2025, subtraction code 391, qualified overtime; still allowed from TY2026, since Or Laws 2026 ch. 142 (SB 1507) disconnects only from vehicle loan interest, small business stock gain and bonus depreciation'
+sub_fed_auto_int_ded:
+  value:
+    '2017': 0
+    '2025': 1
+    '2026': 0
+  reference: 'ORS 316.048 (Oregon taxable income is federal taxable income with modifications); Publication OR-17 2025, subtraction code 392, vehicle loan interest, TY2025 only: Or Laws 2026 ch. 142 (SB 1507) section 2 adds it back for tax years beginning on or after January 1 2026'
+
 documented_not_modeled:
   federal_pension_pre_1991_service:
     reference: 'OR-17 "Federal pension income" subtraction: the share of a federal pension attributable to service before October 1 1991 is subtractable, computed as months of service before that date over total months of service. Neither the service history nor the federal-vs-private character of a pension is in the PUF [overstates Oregon tax for long-serving federal retirees]'

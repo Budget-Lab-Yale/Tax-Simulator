@@ -309,6 +309,33 @@ preliminary.
 | NM | Child credit and low-income rebate, derived from the statutory CPI formula | Both, against the 2026 PIT-RC |
 | CT | $500 family child care home credit on an optional input; IRA share 100% | Nothing: the 2026 booklet is published |
 
+**Federal tips, overtime, vehicle loan and senior deductions, all states
+(2026-12-26).** `research/state_tax/schedule_1a_conformity.csv` has one row per state
+and deduction with the source. Allowed in some form: AL, AZ, CO, DC, GA, HI, IA, ID,
+IN, MI, MT, ND, NY, OR. Recheck each spring: states change these yearly, IL, MS, and
+the 2026-2028 rows for AR, CA, DE and PA rest on secondary or incomplete sources, and
+IN is one year only.
+
+Change in modeled state income tax, $ millions, from a before-and-after run on a 25%
+sample (Tax-Data and State-Weights `2026102315_rebuild`, TY2023-2026, static); all
+other states and years are unchanged:
+
+| State | TY2023 | TY2024 | TY2025 | TY2026 |
+|---|---|---|---|---|
+| AL | 0 | -197 | -127 | -34 |
+| AZ | 0 | 0 | 0 | +20 |
+| GA | 0 | 0 | 0 | -47 |
+| HI | 0 | 0 | 0 | -11 |
+| IN | 0 | 0 | 0 | -112 |
+| MI | 0 | 0 | 0 | -167 |
+| MT | -6 | 0 | -66 | -60 |
+| NY | 0 | 0 | 0 | -145 |
+| OR | 0 | 0 | -192 | -184 |
+
+Outside check: the Oregon Legislative Revenue Office puts tips, overtime and vehicle
+loans at $370m for the 2025-27 biennium, about $185m a year. Oregon's TY2026 figure
+also includes about $28m of higher earned income credit.
+
 **Still to do in this section: the indexed-value audit below.**
 
 **Indexed-value audit.** For each carry-forward state, list the parameters

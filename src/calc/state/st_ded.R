@@ -107,6 +107,9 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'dep_age2',           # (int)  age of second-youngest dependent (NA if none)
     'dep_age3',           # (int)  age of oldest dependent (NA if none)
     'care_exp',           # (dbl)  eligible dependent care expenses
+    'auto_int_ded',       # (dbl)  federal vehicle-loan interest deduction (Schedule 1-A)
+    'ot1',                # (dbl)  FLSA overtime pay (base and premium), primary earner
+    'ot2',                # (dbl)  FLSA overtime pay (base and premium), secondary earner
 
     # State tax law
     'st_ded.std_equals_federal', # (int) adopt the federal standard deduction outright (MO)
@@ -196,6 +199,8 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'st_ded.item_payroll_add_med',   # (int) ... including the Additional Medicare Tax (AL: withheld as Medicare tax)
     'st_ded.item_payroll_seca_er',   # (int) ... including the deductible half of SE tax (AL 1; MO 0: Sch. 2 line 4 less Sch. 1 deductible half)
     'st_ded.payroll_ded_cap',        # (dbl) per-person deduction of payroll/retirement contributions (MA $2,000)
+    'st_ded.own_ot_ded_cap',         # (dbl) overtime-premium deduction below state AGI, dollars per person, itemizing or not (AL $1,000)
+    'st_ded.item_include_auto_int',  # (int) vehicle-loan interest is a state itemized deduction (AL Schedule A line 11)
     'st_ded.char_fed_ded',           # (int) federal charitable deduction allowed against the ordinary class, itemizing or not (MA 2023+)
     'st_ded.prop_tax_ded_cap',       # (dbl) capped property tax deduction (NJ $10,000 then $15,000)
     'st_ded.retire_exempt_ss',       # (int) taxable Social Security exempt as a DEDUCTION (MO)
@@ -475,6 +480,7 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
         st_ded.item_include_casualty * casualty_item_ded_potential +
         st_ded.item_include_misc * misc_item_ded_potential +
         st_ded.item_include_other * other_item_ded_potential +
+        st_ded.item_include_auto_int * auto_int_ded +
         st_ded.item_include_pers_tax * salt_pers +
         st_ded.item_include_income_sales_tax * salt_inc_sales,
       st_item_base = if_else(
@@ -752,6 +758,11 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # 18% of rent as property taxes, which is rent-blocked and documented
       st_prop_tax_ded = pmin(st_ded.prop_tax_ded_cap, pmax(0, salt_prop)),
 
+      # The state's own overtime-premium deduction, taken below state AGI by
+      # itemizers and non-itemizers alike (Ala. Code 40-18-15(a)(29))
+      st_own_ot_ded = pmin(ot1 * OT_PREMIUM_SHARE, st_ded.own_ot_ded_cap) +
+                      pmin(ot2 * OT_PREMIUM_SHARE, st_ded.own_ot_ded_cap),
+
       # Charitable deduction equal to the federal one, whether or not the
       # filer itemizes federally (MA Schedule Y line 9c from TY2023: "the
       # amount entered on U.S. Form 1040, Schedule A, line 14", or what would
@@ -771,7 +782,7 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # from the additive term so it is not counted twice
       st_ded = if_else(st_itemizing, st_item_ded, st_std_ded) +
                st_care_exp_ded + st_retire_exempt +
-               st_payroll_ded + st_prop_tax_ded + st_char_fed_ded +
+               st_payroll_ded + st_prop_tax_ded + st_char_fed_ded + st_own_ot_ded +
                if_else(st_ded.fed_tax_ded_in_itemized == 1, 0, st_fed_tax_ded),
 
       #--------------------------------------------------------

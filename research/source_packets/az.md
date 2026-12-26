@@ -57,3 +57,13 @@ Last updated: `2026-10-20`
 
 - Cross-model: see `results/reports/az.md`. Closed 2026-10-20: TAXSIM 2017-20 0.999/0.994/0.988/0.984; PolicyEngine 2021-25 0.999-1.000 (from 0.946-0.953). External rows: T59, T61 (TAXSIM omits the LT gain subtraction), P45 (PolicyEngine `az_additions` has no formula), the PolicyEngine Form 140PTC exclusion; the TAXSIM 2018-20 residual is the crosswalk itemized class (annotated).
 - Aggregate: blocked until state weights land; inspect Arizona HT2 return counts, AGI, and liability distribution, then compare to ADOR annual statistics.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+HB 4168 (signed June 2026, retroactive to TY2025) put the TY2025 worksheet
+subtractions in statute: A.R.S. 43-1022(31) tips, (32) overtime, (35) senior, none
+with an end date, and (36) vehicle loan interest for **TY2025 only**. Vehicle loan
+interest is now switched off from TY2026. https://www.azleg.gov/ars/43/01022.htm

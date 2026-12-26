@@ -98,6 +98,42 @@ sub_state_ref:
   value: 1
   reference: 'Schedule I Part I line 10, "state income tax refunds on federal Schedule 1 line 1", and its pre-2024 equivalent'
 
+# Montana's own tip exemption, through TY2023
+own_tip_sub_cap:
+  value:
+    '2017': .inf
+    '2024': 0
+  reference: 'MCA 15-30-2110(2)(f), "all tips or gratuities that are covered by section 3402(k)", repealed from TY2024 with the rest of that section (SB 399, 2021). Form 2 instructions 2021-2023, Montana Subtractions Schedule line 9: "any tips and gratuities that you have received from customers while you worked in the food, beverage, or lodging industry". No dollar limit. TY2017-2020 rest on the statute'
+own_tip_sub_lh:
+  value:
+    '2017': 1
+    '2024': 0
+  reference: 'Same instruction: "All other tips and gratuities" outside food, beverage and lodging do not qualify; the model flags leisure and hospitality employment, which also covers arts and recreation'
+
+# Federal Schedule 1-A deductions, TY2025-2028. Montana starts from federal
+# TAXABLE income by statute; this encoding starts from federal AGI and takes
+# the standard or itemized deduction in ded.yaml, so these are subtracted here
+sub_fed_tip_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'Qualified tips: 2025 Form 2 instructions line 2 (Form 1040 lines 12e and 13b): the four Schedule 1-A deductions "are included in the calculation of Montana taxable income"; MCA 15-30-2101 and 15-30-2120 start from federal taxable income with no add-back, so TY2026-2028 follow (no TY2026 form published yet)'
+sub_fed_ot_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'Qualified overtime: 2025 Form 2 instructions line 2 (Form 1040 lines 12e and 13b): the four Schedule 1-A deductions "are included in the calculation of Montana taxable income"; MCA 15-30-2101 and 15-30-2120 start from federal taxable income with no add-back, so TY2026-2028 follow (no TY2026 form published yet)'
+sub_fed_auto_int_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'Vehicle loan interest: 2025 Form 2 instructions line 2 (Form 1040 lines 12e and 13b): the four Schedule 1-A deductions "are included in the calculation of Montana taxable income"; MCA 15-30-2101 and 15-30-2120 start from federal taxable income with no add-back, so TY2026-2028 follow (no TY2026 form published yet)'
+sub_fed_senior_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'Enhanced senior deduction: 2025 Form 2 instructions line 2 (Form 1040 lines 12e and 13b): the four Schedule 1-A deductions "are included in the calculation of Montana taxable income"; MCA 15-30-2101 and 15-30-2120 start from federal taxable income with no add-back, so TY2026-2028 follow (no TY2026 form published yet)'
+
 documented_not_modeled:
   montana_own_social_security_schedule:
     reference: 'Through TY2023 Montana ran its OWN IRC 86-style computation (Taxable Social Security Benefits Schedule, Form 2 p.6) on a MONTANA modified-income base built from Montana additions and subtractions -- so the partial pension exemption fed back into it -- and set the married-filing-separately base amount at $16,000 and second tier at $6,000 in BOTH columns, where the federal rule zeroes the base for separate spouses who lived together. Single and head of household got $25,000/$9,000 and joint $32,000/$12,000. The model carries the federal taxable amount instead [direction of bias varies: understates Montana tax for units whose pension exemption lowers the Montana base below the federal one, overstates it for separate filers who lived together]'

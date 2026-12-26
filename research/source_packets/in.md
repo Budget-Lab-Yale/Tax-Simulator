@@ -80,3 +80,13 @@ fixes were Indiana law we had not encoded; both external models apply them.
   joint return with both 65 or older, $100 / $50 / $40 with one. New generic
   table-driven `elderly_credit_*`; test IN-6. Amounts read from the 2024
   booklet; 2017-2020 assumed identical [UNVERIFIED].
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+SEA 243 (2026) allows deductions equal to the federal ones for **tips, overtime and
+vehicle loan interest, TY2026 only** (IC 6-3-2-31 to -33; Income Tax Information
+Bulletin 128, June 2026). Nothing for TY2025, TY2027 or TY2028, and no senior
+deduction (inferred: it is absent from the act and the bulletin).

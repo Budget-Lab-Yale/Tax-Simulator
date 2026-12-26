@@ -219,11 +219,25 @@ fed_tax_ded_less_ctc_ref:
 fed_tax_ded_less_ed_ref:
   value: 1
   reference: 'Worksheet line 4c, refundable American Opportunity credit (1040 line 29)'
+
+# Overtime premium and vehicle loan interest
+own_ot_ded_cap:
+  value:
+    '2017': 0
+    '2026': 1000
+    '2029': 0
+  reference: 'Ala. Code 40-18-15(a)(29), Act 2026-604 (HB 527); ADOR, https://www.revenue.alabama.gov/individual-corporate/overtime-premium-deduction-act-2026-604/: "the lesser of the actual overtime premium or a maximum annual amount of $1,000 per taxpayer", TY2026-2028, "regardless of whether they itemize". The act amends the deductions section, not the definition of adjusted gross income, so it is taken below Alabama AGI and leaves the sliding standard deduction unchanged [no TY2026 Form 40 published yet to confirm the line]'
+item_include_auto_int:
+  value:
+    '2017': 0
+    '2025': 1
+    '2029': 0
+  reference: '2025 Form 40 booklet, Schedule A line 11: "Effective for 2025 through 2028, individuals may deduct interest paid on a loan used to purchase a qualified vehicle", itemizers only; the $10,000 limit and the phase-out above $100,000 ($200,000 joint) match the federal ones, so the federal deduction amount is used [the phase-out reads federal rather than Alabama AGI]'
+
 # fed_tax_ded_less_ptc is deliberately NOT set: the net premium tax credit
 # (Schedule 3 line 9) appears nowhere on Alabama's worksheet, unlike
 # Missouri's. Nor do the recovery rebate credit or the refundable sick and
 # family leave credits.
-
 documented_not_modeled:
   medical_floor:
     reference: 'Alabama''s medical deduction floor is 4% of Alabama AGI, against the federal 7.5% of federal AGI. The model carries only the federal post-floor amount, so the extra 3.5 points of expenses Alabama would allow cannot be recovered, and the floor is applied to the wrong income base [understates Alabama itemized deductions, so overstates tax, for filers with medical expenses]'
@@ -237,5 +251,3 @@ documented_not_modeled:
     reference: 'Spouses filing separately must use the SAME method (standard or itemized) unless they lived apart all year, and neither may claim expenses the other paid. Not modeled, since separate Alabama returns are not modeled'
   casualty_floor_condition:
     reference: 'Schedule A applies the 10% casualty floor only where federal Form 4684 box B is checked, and otherwise no floor. The model carries the federal post-floor casualty amount'
-  vehicle_loan_interest:
-    reference: 'The TY2025 Schedule A adds a vehicle loan interest line. Not a model variable'
