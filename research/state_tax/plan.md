@@ -446,6 +446,7 @@ real but not on the track in section 3.
 
 | Note | Status | What it owns, and what unblocks it |
 |---|---|---|
+| `research/state_tax/notes/main_merge_and_python_port_plan.md` | **open** | Plan for merging `main` into the state branch (done: pull request 141) and porting the state calculator to Python for `tax-simulator-gpu` (stage 2 under way, local branch only). Closes when the port's stages do, or when John Ricco settles the questions at its end differently. |
 | `research/state_tax/ptet/ptet_proposal.md` | **open** | The PTET proposal for John Ricco. Active: section 3.2. Its decision 3 (the base) and decision 4 (how the federal pass handles state) are superseded or pending as 3.2 records. |
 | `research/state_tax/ptet/ptet_tax_data_note.md` | **open** | Note to John Ricco: what the PTET design assumes about the Tax-Data file and what it asks of the Tax-Data process. Closes when he has answered its questions. |
 | `research/state_tax/ptet/params_draft/README.md` | **open** | Encoding record for the 42 `ptet.yaml` files now in the state law tree (read only under `ptet.mode` 1); the list of PTET law items still on secondary sources; five disagreements with our own state rate parameters (NE, GA, AR, MT, ME) that belong to 3.3. |
