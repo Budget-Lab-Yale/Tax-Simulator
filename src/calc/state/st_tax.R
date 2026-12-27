@@ -16,17 +16,22 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
   # state taxable income, plus the NY-style tax-benefit recapture
   # (supplemental tax) where st_ord.recapture_agi_start is finite.
   #
-  # Recapture implements the IT-201 worksheet identity (verified against the
-  # published 2017-2025 worksheets; see plan research notes): with B the
-  # lower bound of the taxpayer's taxable-income bracket, m its rate, m_prev
-  # the rate below, T() the schedule tax, and S0 the recapture AGI trigger:
+  # Recapture follows the IT-201-I tax computation worksheets (read for each of
+  # 2017-2025). With S0 the state AGI at which recapture starts and T() the
+  # schedule tax, a filer is in the bracket their taxable income falls in, or in
+  # the bracket that contains S0 if that is higher. B is the bracket's lower
+  # bound, m its rate and m_prev the rate of the bracket below:
   #   RB  = m_prev*B - T(B)                    if B > S0, else 0
   #   phi = clamp((st_agi - max(B, S0)) / width, 0, 1)
   #   tax = T(TI) + RB + (m*TI - T(TI) - RB) * phi
   # Once st_agi >= B + width, tax = m*TI (all lower-bracket benefit
-  # recaptured). Units with st_agi above the top bracket (the 25M rule,
-  # 2022+) pay the top rate flat with no phase-in; the 2021-only $50k
-  # phase above $25M is approximated by the same flat rule (negligible).
+  # recaptured). Where st_agi is above the lower bound of the TOP bracket, m
+  # and B are the top bracket's even if taxable income is below it, and RB is
+  # the full recapture of the filer's own bracket (worksheets 4, 7 and 10 of
+  # 2019). Units with st_agi above $25 million (2022+) pay the top rate flat
+  # with no phase-in; the 2021-only $50k phase above $25M is approximated by
+  # the same flat rule (negligible). A schedule may repeat its top bracket to
+  # keep one length over the years, so the bracket below is found by its bound.
   #
   # Independently, CT-style STEPPED recapture segments (CT-1040 TCS phase-out
   # add-back and tax recapture tables) add, for each encoded segment s with
@@ -171,7 +176,31 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
   j  = st_band_index_lower(ti, br)             # taxpayer's bracket index
   m      = st_pick_slot(rt, j)
   B      = st_pick_slot(br, j)
-  m_prev = st_pick_slot(rt, pmax(1, j - 1))
+
+  # The bracket recapture works from, and the recapture of the brackets below
+  # it that is complete before its own phase-in starts (see the header)
+  recap_S0  = tax_unit$st_ord.recapture_agi_start
+  recap_j   = pmax(j, st_band_index_lower(recap_S0, br))
+  recap_B   = st_pick_slot(br, recap_j)
+  recap_m   = st_pick_slot(rt, recap_j)
+  j_below   = pmax(1, rowSums(br < recap_B, na.rm = T))
+  recap_RB  = if_else(recap_B > recap_S0,
+                      pmax(0, st_pick_slot(rt, j_below) * recap_B -
+                                sched_tax_at(recap_B)),
+                      0)
+
+  # State AGI above the top bracket's lower bound brings in the top rate for a
+  # filer whose taxable income is below it. The recapture already complete is
+  # then their own bracket's, a constant within the bracket
+  top_B     = do.call(pmax, c(as.data.frame(br), na.rm = T))
+  recap_top = is.finite(recap_S0) & top_B > recap_S0 &
+              tax_unit$st_agi > top_B & recap_B < top_B
+  recap_RB  = if_else(recap_top,
+                      pmax(0, recap_m * recap_B - sched_tax_at(recap_B)),
+                      recap_RB)
+  recap_m   = if_else(recap_top, st_pick_slot(rt, st_band_index_lower(top_B, br)),
+                      recap_m)
+  recap_B   = if_else(recap_top, top_B, recap_B)
 
   # Apply the published base-amount schedule to taxable income itself. Kept
   # as an explicit override of the integrate_rates_brackets result (rather
@@ -250,10 +279,8 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
 
   tax_unit %>%
     mutate(
-      recap_S0  = st_ord.recapture_agi_start,
       recap_on  = is.finite(recap_S0) & st_agi > recap_S0,
-      recap_RB  = if_else(B > recap_S0, pmax(0, m_prev * B - sched_tax_at(B)), 0),
-      recap_phi = pmin(1, pmax(0, (st_agi - pmax(B, recap_S0)) /
+      recap_phi = pmin(1, pmax(0, (st_agi - pmax(recap_B, recap_S0)) /
                                    st_ord.recapture_width)),
       flat_top  = recap_on & st_agi > br[, n_br] & br[, n_br] >= 5e6,
 
@@ -290,7 +317,7 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
       st_tax_pre_credit = case_when(
         flat_top ~ rt[, n_br] * st_txbl_nonbus,
         recap_on ~ st_tax_sched + recap_RB +
-                   pmax(0, m * st_txbl_nonbus - st_tax_sched - recap_RB) * recap_phi,
+                   pmax(0, recap_m * st_txbl_nonbus - st_tax_sched - recap_RB) * recap_phi,
         TRUE     ~ st_tax_sched
       ) + step_recap - st_sta +
 

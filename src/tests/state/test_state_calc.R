@@ -208,6 +208,42 @@ test_state_calc = function() {
                          liab_st_iit = 188175),
            label = 'NY-3 charitable-only limitation + full recapture')
 
+  # NY-10..13: the 2019 IT-201-I tax computation worksheets (pages 58-60),
+  # with the instructions' whole-dollar base amounts (hence the $1 tolerance).
+  #
+  # NY-10: single, AGI 1,085,550, TI 1,077,550 (worksheet 7). Tax on the rate
+  # schedule 72,524; line 6 is 1,288, the recapture at 6.85%, although the law
+  # table repeats the 8.82% bracket; 16% phased in
+  run_case('NY', 2019, list(agi = 1085550),
+           expect = list(st_txbl_inc = 1077550,
+                         st_tax_pre_credit = 72524 + 1288 +
+                           (0.0882 * 1077550 - 72524 - 1288) * 0.16),
+           tol = 1, label = 'NY-10 recapture in the top bracket')
+
+  # NY-11: joint, AGI 2,171,400, TI 2,155,350 (worksheet 4), line 6 = 2,193
+  run_case('NY', 2019, list(agi = 2171400, filing_status = 2),
+           expect = list(st_txbl_inc = 2155350,
+                         st_tax_pre_credit = 145448 + 2193 +
+                           (0.0882 * 2155350 - 145448 - 2193) * 0.321),
+           tol = 1, label = 'NY-11 joint recapture in the top bracket')
+
+  # NY-12: head of household, AGI 117,650, TI 106,450 (worksheet 8): the line
+  # 3 rate is 6.49% although taxable income is still in the 6.21% bracket
+  run_case('NY', 2019, list(agi = 117650, filing_status = 4),
+           expect = list(st_txbl_inc = 106450,
+                         st_tax_pre_credit = 1568 + 0.0621 * 74250 +
+                           (0.0649 * 106450 - 1568 - 0.0621 * 74250) * 0.2),
+           tol = 1, label = 'NY-12 taxable income below the recapture bracket')
+
+  # NY-13: single, AGI 1,080,000, TI 1,072,000 (worksheet 7): AGI over
+  # 1,077,550 brings in 8.82% although taxable income is below it
+  run_case('NY', 2019, list(agi = 1080000),
+           expect = list(st_txbl_inc = 1072000,
+                         st_tax_pre_credit = 13467 + 0.0685 * 856600 + 1288 +
+                           (0.0882 * 1072000 - 13467 - 0.0685 * 856600 - 1288) *
+                             0.049),
+           tol = 1, label = 'NY-13 AGI above the top bracket, taxable income below')
+
   # NY-4: 2026 ESCC style 2: MFJ AGI 113,000, deps ages 2 and 6.
   # 1,000 + 500 = 1,500 minus 16.50 x floor(3,000/1,000) = 49.50 -> 1,450.50
   run_case('NY', 2026,

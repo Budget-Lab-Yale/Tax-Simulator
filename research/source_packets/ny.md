@@ -2,7 +2,7 @@
 
 State: `NY`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-10-22` (Empire State child credit worksheet limits; cross-model close-out); previous: `2026-10-08`
+Last updated: `2026-12-26` (tax computation worksheets); previous: `2026-10-22` (Empire State child credit worksheet limits; cross-model close-out); previous: `2026-10-08`
 
 > **Status note (as of 2026-07-13), kept from the packet's former Status line:**
 > baseline encoded; source packet normalized; record-level worksheet tests complete
@@ -101,6 +101,29 @@ Attributed to the external models (issues doc T71-T74, P56-P58):
   data-limited or omitted.
 - Pre-TCJA itemization uses available component proxies; federal Schedule A
   data do not fully identify every historical New York deduction rule.
+
+## Tax computation worksheets, 2026-12-26
+
+The recapture of the lower rates (state AGI over $107,650) was checked against the tax computation worksheets of
+IT-201-I for each of TY2017-2025. Three rules were wrong and are fixed in `calc_st_tax()`:
+
+- Taxable income in the top bracket, TY2017-2020 and from TY2033. The law table repeats that bracket, and the code took
+  the repeat for the bracket below, so the 8.82% rate applied to all income at once instead of phasing in over $50,000
+  of state AGI. Line 6 is $1,288 single, $2,193 joint, $1,703 head of household in 2019.
+- Taxable income below the bracket that contains $107,650. The worksheets use that bracket's rate (6.49% single and
+  head of household, 6.21% joint in 2019); the code used the rate of the filer's own bracket.
+- State AGI above the top bracket's edge and taxable income below it, same years. The worksheets phase in 8.82%.
+
+New York income tax rises by $4 to $7 million a year in TY2017-2020 (0.01-0.02%), $4 million in 2022, $5 million in
+2023 and $14 million in 2033 (full sample). In the TY2019 cross-model sample, all 10,526 returns with state AGI over
+$107,650 now match a separate coding of the worksheets within $2.20, the whole-dollar rounding of the printed amounts;
+139 missed by more than $3 before. TAXSIM does not follow the worksheets for these returns, so its match rate slips by
+two returns in 5,108 (97.5% within $100). The PolicyEngine TY2023 match rate is unchanged.
+
+One simplification remains: TY2021 phases in 10.9% over $50,000 of state AGI above $25 million, and the code charges it
+at once, as the form does from TY2022. Worksheet tests NY-10 to NY-13.
+
+Nebraska's 2017 additional tax uses the same code. Its total does not change.
 
 ## Batch role and validation
 
