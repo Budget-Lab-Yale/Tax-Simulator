@@ -110,10 +110,9 @@ interstate migration; local income taxes; coupled federal-state iteration. Each
 is listed in the plan's section 7.
 
 **Merging to `main`.** `main` as of 2026-12-26 (`3de20206e`) is merged into the
-state work on the local branch `merge-main-into-state`. Two decisions came with
-it (S49, random draws; S50, the credit for separate filers), and one question is
-open: pass-through losses in Arkansas, Massachusetts and Mississippi (plan,
-section 7). State income tax falls about 1% in total, because `main` now lets a
+state work on the branch `merge-main-into-state`. Three decisions came with it
+(S49, random draws; S50, the credit for separate filers; S51, pass-through losses
+in Arkansas, Massachusetts and Mississippi). State income tax falls about 1% in total, because `main` now lets a
 net partnership or S-corporation loss reduce income.
 
 ## Calls JI may want to revisit

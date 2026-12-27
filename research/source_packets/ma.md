@@ -348,7 +348,8 @@ PolicyEngine 2021-25 0.997 / 0.983 / 0.979 / 0.976 / 0.971 (from 0.82-0.88).
 **Our side** (generic switches, default off elsewhere):
 - Child and Family Tax Credit also for dependents 65+ and barred to separate filers.
 - Partnership and S-corporation income as allowed federally (TIR 89-2; Schedule E-2
-  line 1): suspended passive losses had wiped out tax on large gains.
+  line 1): suspended passive losses had wiped out tax on large gains. Changed
+  2026-12-26 (decision S51): the base now takes the net loss, as federal AGI does.
 - Limited Income Credit capped at the 1.75x band; the 4% surtax base includes
   short-term gains.
 - Schedule B netting in form order (lines 20, 22, 25, 32; $2,000 against interest and

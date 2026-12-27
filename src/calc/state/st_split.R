@@ -41,7 +41,7 @@ ST_SPLIT_HALVE = c(
   # Income
   'txbl_int', 'exempt_int', 'div_ord', 'div_pref', 'kg_lt', 'kg_st',
   'kg_pref', 'txbl_kg', 'other_gains', 'sole_prop', 'part_active',
-  'part_passive', 'part_scorp', 'scorp', 'rent', 'farm', 'sch_e',
+  'part_passive', 'scorp', 'rent', 'farm', 'sch_e',
   'part', 'part_active_loss', 'part_passive_loss', 'net_rent', 'rent_loss',
   'ptet_amount_part', 'ptet_amount_scorp',
   'net_estate',

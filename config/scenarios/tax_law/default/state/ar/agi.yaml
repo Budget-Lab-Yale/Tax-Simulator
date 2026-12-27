@@ -29,7 +29,7 @@ ob_div_share:
   reference: 'AR1000F line 10, dividends'
 ob_bus_share:
   value: 1
-  reference: 'AR1000F lines 15-17, business, farm and partnership/S-corporation income'
+  reference: 'AR1000F lines 15-17, business, farm and partnership/S-corporation income. Line 19 instructions (TY2019 and TY2022 booklets): income "from partnerships, fiduciaries, small business corporations, etc., enter the amounts as reported on your federal Schedule E", net of the losses allowed there'
 ob_gains_share:
   value: 1
   reference: 'AR1000F line 13 carries capital gains into income in full; the 50% long-term exclusion is applied separately by cap_gains_excl_share below, which lets short-term gains stay fully taxable'
@@ -45,9 +45,6 @@ own_state_exempt:
 sub_us_int:
   value: 1
   reference: 'Same item: interest on direct United States obligations is exempt (subtraction approximated by US_OBLIGATION_INT_SHARE of taxable interest)'
-ob_passthru_as_federal:
-  value: 1
-  reference: 'AR1000F line 19 instructions (TY2019 and TY2022 booklets): income "from partnerships, fiduciaries, small business corporations, etc., enter the amounts as reported on your federal Schedule E", i.e. after the federal passive-activity and at-risk limits'
 ob_cap_loss_limit:
   value: 3000
   reference: 'AR1000F line 13 instructions (TY2022 booklet): a net capital loss is "limited to $3,000 ($1,500 per taxpayer for filing Status 4 or 5)", the federal IRC 1211(b) limit'

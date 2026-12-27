@@ -244,7 +244,6 @@ scalars:
   st_agi.ob_adj_seca: 0
   st_agi.ob_adj_sl_int: 0     # own base subtracts the federal student loan interest deduction (MA)
   st_agi.ob_adj_educator: 0   # own base subtracts federal educator expenses (MA)
-  st_agi.ob_passthru_as_federal: 0   # 1 = own-base partnership/S-corp income as allowed on the federal return (part_scorp; AR line 19)
   st_agi.ob_cap_loss_limit: .inf   # net capital loss the own base may carry, halved for MFS (AR/MS federal $3,000); .inf = whole loss (AL)
   st_agi.ob_cg_class_net: 0   # 1 = short- and long-term classes net, leftover loss up to ob_cap_loss_limit against interest/dividends (MA)
 

@@ -44,13 +44,12 @@ Last updated: `2026-10-08` (cross-model closed); previous: `2026-10-08` (child c
   this a large realized loss wiped out wages in Arkansas income;
   `cap_gains_full_excl_above` $10,000,000, AR1000D line 7b (gain above it is
   exempt outright, not half-taxed; Ark. Code Ann. 26-51-815)
-- Encoded 2026-10-02: `ob_passthru_as_federal` 1. AR1000F line 19 takes
-  partnership, S-corporation and fiduciary income "as reported on your
-  federal Schedule E", i.e. after the federal passive-activity and at-risk
-  limits, so the own base uses the federally allowed `part_scorp` rather than
-  `part + scorp`, which net every loss (a -$3.55M S-corporation loss federal AGI
-  ignores had driven one record's Arkansas income to -$3.3M). Mississippi's
-  line 41 reads the same way; Alabama has no passive-loss limit and keeps 0
+- Pass-through losses (2026-12-26, decision S51): AR1000F line 19 takes
+  partnership, S-corporation and fiduciary income "as reported on your federal
+  Schedule E", so the own base takes `part + scorp`, net of the losses allowed
+  federally, as federal AGI now does. This replaces the 2026-10-02 switch
+  `ob_passthru_as_federal`, which read only the positive amount. Mississippi's
+  line 41 reads the same way
 - Encoded 2026-10-02: `add_exempt_int` 1 with `own_state_exempt` 1, and
   `sub_us_int` 1. Arkansas exempts interest only on US obligations and on
   Arkansas and its subdivisions (booklet exempt income item 7), so other

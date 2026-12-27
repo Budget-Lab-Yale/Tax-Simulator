@@ -51,10 +51,6 @@ ob_adj_se_health:
 ob_adj_hsa:
   value: 1
   reference: 'Form 40 page 2 Part II (TY2019 and TY2023 forms), line 12: contributions to a health savings account'
-ob_passthru_as_federal:
-  value: 0
-  reference: 'Form 40 Schedule E instructions: "Alabama law has no provision similar to current federal law which limits the deduction of passive trade or business activity losses", so partnership and S-corporation losses enter net of everything rather than as allowed federally (losses are limited to basis, which the microdata does not carry)'
-
 ob_comp_share:
   value: 1
   reference: 'Form 40 line 5, wages/salaries/tips from Schedule W-2'
@@ -66,7 +62,7 @@ ob_div_share:
   reference: 'Form 40 line 6 and Schedule B; dividends fully taxable, with no preferential treatment'
 ob_bus_share:
   value: 1
-  reference: 'Form 40 page 2 Part I; Schedules C, E and F flow in at their federal amounts'
+  reference: 'Form 40 page 2 Part I; Schedules C, E and F flow in at their federal amounts. Form 40 Schedule E instructions: "Alabama law has no provision similar to current federal law which limits the deduction of passive trade or business activity losses"; the microdata carries only the losses allowed federally, so any suspended loss Alabama would allow is missed'
 ob_gains_share:
   value: 1
   reference: 'Form 40 Schedule D: capital gains are ordinary income taxed at 2/4/5%, with no preferential rate and no separate computation'

@@ -71,7 +71,6 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'part_active_loss',  # (dbl) active partnership losses (positive magnitude)
     'part',           # (dbl)  net partnership income or loss (utils.R: income - losses - s179)
     'scorp',          # (dbl)  S-corporation income or loss
-    'part_scorp',     # (dbl)  partnership + S-corp income as allowed federally (Schedule E, after passive/at-risk limits)
     'farm',           # (dbl)  farm income or loss
     'txbl_int',       # (dbl)  taxable interest income
     'hsa_contr',      # (dbl)  deductible HSA contributions (federal above-the-line)
@@ -133,7 +132,6 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'st_agi.ob_estate_share',        # (dbl) own-base share: estate and trust income (own floored class)
     'st_agi.ob_cap_loss_limit',      # (dbl) own-base net capital loss limit, halved for MFS (Inf = none)
     'st_agi.ob_cg_class_net',        # (int) short- and long-term classes net against each other (MA Schedules B/D)
-    'st_agi.ob_passthru_as_federal', # (int) 1 = partnership/S-corp income as allowed federally (part_scorp)
     'st_agi.ob_adj_ira',             # (int) own base subtracts the federal IRA deduction
     'st_agi.ob_adj_keogh',           # (int) ... the Keogh/SEP deduction
     'st_agi.ob_adj_penalty',         # (int) ... the early-withdrawal penalty
@@ -394,15 +392,10 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
   ob_floor = function(x) {
     if_else(tax_unit$st_agi.ob_class_floor == 1, pmax(0, x), x)
   }
-  # ob_passthru_as_federal: part and scorp net EVERY loss, but the federal
-  # return allows a passive or at-risk-limited loss only up to Form 8582 /
-  # 6198. part_scorp is the positive half of the net amount, which was the
-  # figure in federal AGI until AGI began to take a net pass-through loss too;
-  # whether these states should follow is open (research/state_tax/plan.md). A
-  # state whose form takes Schedule E as reported federally (AR1000F line
-  # 19) needs part_scorp; NJ and PA build the category themselves
-  # (2026-10-01 AR triage: a -$3.55M S-corporation loss federal AGI ignores
-  # was driving Arkansas income to -$3.3M)
+  # part and scorp are net of the losses allowed on the federal return (the
+  # Tax-Data loss fields), the same amount federal AGI takes, so a state whose
+  # form takes Schedule E as reported federally (AR, MA, MS) reads them
+  # directly (decision S51)
   # The PUF gain fields are uncapped, so a state that follows the federal
   # IRC 1211(b) limit (AR, MS) needs it applied here; federal AGI already
   # carries it, which is why AGI-start states need nothing (2026-10-01, AR
@@ -448,9 +441,7 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
             ob_floor(st_agi.ob_bus_share * (sole_prop + farm)) +
               ob_floor(st_agi.ob_bus_share * part) +
               ob_floor(st_agi.ob_bus_share * scorp),
-            ob_floor(st_agi.ob_bus_share * (sole_prop + farm +
-                     if_else(st_agi.ob_passthru_as_federal == 1, part_scorp,
-                             part + scorp)))) +
+            ob_floor(st_agi.ob_bus_share * (sole_prop + farm + part + scorp))) +
     if_else(st_agi.ob_cg_class_net == 1, ob_cg_lt_term,
             ob_floor(ob_cap_loss(st_agi.ob_gains_share    * (kg_lt + other_gains) +
                                  st_agi.ob_st_gains_share * kg_st))) +

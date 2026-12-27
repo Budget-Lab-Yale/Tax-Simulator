@@ -30,7 +30,7 @@ ob_div_share:
   reference: 'Form 80-105 line 44, dividend income'
 ob_bus_share:
   value: 1
-  reference: 'Form 80-105 lines 48-49, business, farm and pass-through income'
+  reference: 'Form 80-105 lines 48-49, business, farm and pass-through income. Form 80-100 instructions (TY2022), Form 80-105 line 41: "Enter the income or loss from activities reported on Federal Schedule E on this line"'
 ob_gains_share:
   value: 1
   reference: 'Form 80-105 line 45, capital gains; Mississippi applies no preferential rate'
@@ -64,9 +64,6 @@ own_state_exempt:
 sub_us_int:
   value: 1
   reference: 'Same instruction: U.S. Government obligations are exempt (approximated by US_OBLIGATION_INT_SHARE of taxable interest)'
-ob_passthru_as_federal:
-  value: 1
-  reference: 'Form 80-100 instructions (TY2022), Form 80-105 line 41: "Enter the income or loss from activities reported on Federal Schedule E on this line", i.e. after the federal passive-activity and at-risk limits'
 ob_cap_loss_limit:
   value: 3000
   reference: 'Form 80-100 instructions (TY2022), Form 80-105 line 40: "Mississippi generally follows IRS rules concerning computation of capital gains and losses. Capital loss deductions are subject to the same limitations as federal"'

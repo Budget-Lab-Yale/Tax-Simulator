@@ -4926,10 +4926,10 @@ test_state_calc = function() {
   run_case('AR', 2019, list(agi = 50000, wages1 = 53000, ei1 = 53000, kg_st = -20000),
            expect = list(st_agi = 50000, liab_st_iit = 2041.55), label = 'AR-CL1 capital loss limited to $3,000')
 
-  # AR-PT1: the same unit with a $100,000 S-corporation loss the federal
-  # return disallows (passive, part_scorp 0). AR1000F line 19 takes Schedule
-  # E as reported federally, so Arkansas income stays 50,000
-  run_case('AR', 2019, list(agi = 50000, wages1 = 50000, ei1 = 50000, scorp = -100000, part_scorp = 0),
+  # AR-PT1: $70,000 of wages and a $20,000 S-corporation loss allowed on the
+  # federal return. AR1000F line 19 takes Schedule E as reported federally, so
+  # Arkansas income is 50,000 and the tax is AR-ST1's 2,041.55
+  run_case('AR', 2019, list(agi = 50000, wages1 = 70000, ei1 = 70000, scorp = -20000),
            expect = list(st_agi = 50000, liab_st_iit = 2041.55), label = 'AR-PT1 pass-through loss as allowed federally')
 
   # AR-MI1: the same unit with $10,000 of federally exempt interest. Arkansas
