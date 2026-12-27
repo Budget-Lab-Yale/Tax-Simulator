@@ -6581,6 +6581,17 @@ run_case('AR', 2024,
            list(agi = 55000, filing_status = 2, age2 = 40, wages1 = 45000, wages2 = 10000, ei1 = 45000, ei2 = 10000,
                 liab_bc = 4400, n_dep = 2, n_dep_ctc = 2, dep_age1 = 5, dep_age2 = 7),
            expect = list(liab_st_iit = 1862.50), label = 'AL-SP1 separate returns apportion the federal tax')
+  # AL-SP2: a couple's payroll taxes are deducted once across two separate
+  # returns. 2024, wages 200,000 each, no federal tax; Schedule A holds
+  # 30,000 of employee payroll tax, 2,000 of employer-share self-employment
+  # tax and 1,350 of Additional Medicare Tax. Joint: 400,000 - 33,350 - 3,000
+  # = 363,650 -> 20 + 200 + 5% x 357,650 = 18,102.50. Separate: each spouse
+  # 200,000 - 16,675 - 1,500 = 181,825 -> 9,051.25, the same in total. Taking
+  # the last two amounts whole on both returns would give 17,935
+  run_case('AL', 2024,
+           list(agi = 400000, filing_status = 2, age2 = 40, wages1 = 200000, wages2 = 200000, ei1 = 200000, ei2 = 200000,
+                liab_pr_ee = 30000, liab_seca_er = 2000, liab_add_med = 1350),
+           expect = list(st_item_ded = 33350, liab_st_iit = 18102.50), label = 'AL-SP2 separate returns deduct payroll taxes once')
 
   # AL-PR1/PR2: payroll taxes on Schedule A line 6. A sole proprietor with
   # $50,000 of profit and $7,650 of self-employment tax (liab_pr_ee carries

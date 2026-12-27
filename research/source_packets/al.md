@@ -2,7 +2,7 @@
 
 State: `AL`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-18`
+Last updated: `2026-12-27`
 
 ## Scope
 
@@ -183,6 +183,10 @@ Last updated: `2026-08-18`
   split otherwise halves federal tax). AL-SP1 pins a couple that gains; AL-5a
   and AL-5b now pin the joint-return dependent cliff, which separate returns
   let a couple escape.
+- 2026-12-27: separate returns gave each spouse the couple's whole employer share
+  of self-employment tax and whole Additional Medicare Tax on Schedule A line 6,
+  so both were deducted twice and tax was understated (5 percent of the two
+  amounts). Each spouse now has half. Found by the Python port; AL-SP2 pins it.
 - TAXSIM rows added for the head-of-household derivation class and for
   federal-only adjustments (student loan interest, tuition, educator expenses:
   Alabama allows none, the crosswalk can only net them into nonprop).
