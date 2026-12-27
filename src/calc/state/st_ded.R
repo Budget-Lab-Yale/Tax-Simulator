@@ -327,6 +327,19 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
         st_std_ded
       ),
 
+      # States that adopt the FEDERAL standard deduction by reference rather
+      # than publishing their own (MO: RSMo 143.131.2, MO-1040 line 14 "enter
+      # the standard deduction amount for your filing status"). Taking the
+      # unit's own federal amount carries the aged and blind add-ons and the
+      # dependent-filer limitation automatically, and cannot drift from
+      # federal law the way a transcribed copy would. It
+      # replaces the amounts above, and it comes before the income limitations
+      # below because Maine phases the federal amount out (5124-C(1-D), (2))
+      # std_ded_potential, not std_ded: the federal calculator zeroes std_ded
+      # for itemizers, and Missouri's best-of election for federal itemizers
+      # (item_fed_gate) compares against the standard amount they forwent
+      st_std_ded = if_else(st_ded.std_equals_federal == 1, std_ded_potential, st_std_ded),
+
       # High-income limitation applied to the standard deduction itself
       # (MN 290.0123 subd. 5, same tiers as the itemized limitation;
       # 80% maximum reduction, flat 80% above the flat threshold)
@@ -380,18 +393,6 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
                   pmax(0, std_po_income_v - st_ded.std_po_thresh))
         )
       ),
-
-      # States that adopt the FEDERAL standard deduction by reference rather
-      # than publishing their own (MO: RSMo 143.131.2, MO-1040 line 14 "enter
-      # the standard deduction amount for your filing status"). Taking the
-      # unit's own federal amount carries the aged and blind add-ons and the
-      # dependent-filer limitation automatically, and cannot drift from
-      # federal law the way a transcribed copy would. Applied last, so it
-      # replaces rather than stacks with the amounts above
-      # std_ded_potential, not std_ded: the federal calculator zeroes std_ded
-      # for itemizers, and Missouri's best-of election for federal itemizers
-      # (item_fed_gate) compares against the standard amount they forwent
-      st_std_ded = if_else(st_ded.std_equals_federal == 1, std_ded_potential, st_std_ded),
 
       # Federal income tax deduction (MO-1040 lines 9-13; OR-40 federal tax
       # liability subtraction; AL Form 40 full deductibility). The deductible

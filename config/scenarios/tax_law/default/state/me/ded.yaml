@@ -3,8 +3,10 @@
 # 5124-C/5125). Three interacting pieces, all encoded:
 #
 #  1. STANDARD deduction = the federal basic + additional (aged/blind)
-#     amounts (2025 uses the pre-OBBBA federal amounts because Maine
-#     conforms to the IRC as of December 31, 2024).
+#     amounts through 2024. 5124-C sets the basic amount itself for two
+#     years, below the federal one -- $15,000 single for 2025 (sub-sec 1-B)
+#     and $15,700 for 2026 (1-C), x1.5 head of household and x2 joint --
+#     and returns to the federal standard deduction from 2027 (1-D).
 #  2. ITEMIZED (Schedule 2): federal itemized less ALL federal taxes-paid,
 #     plus real-estate and personal-property taxes PAID (so property taxes
 #     escape the federal $10,000 SALT cap, 5125(3)(A-1)); capped at the
@@ -12,7 +14,7 @@
 #     (charitable is NOT exempt -- the pre-2016 carve-out was repealed by
 #     P.L. 2015 c. 267). Only federal itemizers may itemize, taking the
 #     better of the two (the MD item_fed_gate election).
-#  3. The DEDUCTION PHASE-OUT (every year 2017-2025): whichever deduction
+#  3. The DEDUCTION PHASE-OUT (every year from 2017): whichever deduction
 #     is taken phases out linearly to zero over $75,000 / $112,500 /
 #     $150,000 of Maine AGI above the filing-status threshold (worksheet
 #     ratio rounded to 4 decimals -- the continuous slide here differs by
@@ -57,6 +59,15 @@ filing_status_mapper:
     '3': dedpo_width_single
     '4': dedpo_width_head
 
+# From 2027 the calculator takes each unit's own federal standard deduction,
+# aged and blind additions included, so the dollar amounts below stop at 2026.
+# The income phase-out still applies to it
+std_equals_federal:
+  value:
+    '2017': 0
+    '2027': 1
+  reference: '36 M.R.S. 5124-C(1-D), added by P.L. 2025 c. 650 Pt. K s.15: "For tax years beginning on or after January 1, 2027, the standard deduction of a resident individual is equal to the federal standard deduction, subject to the phase-out under subsection 2", https://legislature.maine.gov/statutes/36/title36sec5124-C.html'
+
 std_single:
   value:
     '2017': 11600
@@ -68,14 +79,8 @@ std_single:
     '2023': 13850
     '2024': 14600
     '2025': 15000
-  i_measure:
-    '2017': cpi
-  i_base_year:
-    '2017': .na
-    '2026': 2024
-  i_direction: 0
-  i_increment: 50
-  reference: 'Booklet standard-deduction chart, each year (2017 booklet p.4 through the 2025 general instructions p.4). 2016-17 statutory basis 5124-B ($11,600 single, x1.5 HoH, x2 MFJ); 2018+ 5124-C equals the federal amount; 2025 = the pre-OBBBA federal $15,000 per the December 31, 2024 conformity date. MFS = single'
+    '2026': 15700
+  reference: 'Booklet standard-deduction chart, each year (2017 booklet p.4 through the 2025 general instructions p.4). 2016-17 statutory basis 5124-B ($11,600 single, x1.5 HoH, x2 MFJ); 2018+ 5124-C equals the federal amount; 2025 = the pre-OBBBA federal $15,000 per the December 31, 2024 conformity date. MFS = single. 2026: 5124-C(1-C)(A), set in statute by P.L. 2025 c. 650 Pt. K s.14 ("For single individuals and married persons filing separate returns, $15,700"). It replaced the $15,300 MRS had published in September 2025'
 std_joint:
   value:
     '2017': 23200
@@ -87,14 +92,8 @@ std_joint:
     '2023': 27700
     '2024': 29200
     '2025': 30000
-  i_measure:
-    '2017': cpi
-  i_base_year:
-    '2017': .na
-    '2026': 2024
-  i_direction: 0
-  i_increment: 50
-  reference: 'Same charts: married filing jointly and surviving spouses'
+    '2026': 31400
+  reference: 'Same charts: married filing jointly and surviving spouses. 2026: 5124-C(1-C)(A), set in statute by P.L. 2025 c. 650 Pt. K s.14 (the single amount "multiplied by 2")'
 std_head:
   value:
     '2017': 17400
@@ -106,14 +105,8 @@ std_head:
     '2023': 20800
     '2024': 21900
     '2025': 22500
-  i_measure:
-    '2017': cpi
-  i_base_year:
-    '2017': .na
-    '2026': 2024
-  i_direction: 0
-  i_increment: 50
-  reference: 'Same charts: heads of household'
+    '2026': 23550
+  reference: 'Same charts: heads of household. 2026: 5124-C(1-C)(A), set in statute by P.L. 2025 c. 650 Pt. K s.14 (the single amount "multiplied by 1.5")'
 
 aged_addl_unmarried:
   value:
@@ -125,14 +118,8 @@ aged_addl_unmarried:
     '2023': 1850
     '2024': 1950
     '2025': 2000
-  i_measure:
-    '2017': cpi
-  i_base_year:
-    '2017': .na
-    '2026': 2024
-  i_direction: 0
-  i_increment: 50
-  reference: 'Booklet charts (boxes 12a-12d): additional standard deduction per aged/blind box, unmarried (single or head of household), each year'
+    '2026': 2050
+  reference: 'Booklet charts (boxes 12a-12d): additional standard deduction per aged/blind box, unmarried (single or head of household), each year. 2026: 5124-C(1-C)(B), the federal IRC 63(c)(3) amount, $2,050'
 aged_addl_married:
   value:
     '2017': 1250
@@ -142,14 +129,8 @@ aged_addl_married:
     '2023': 1500
     '2024': 1550
     '2025': 1600
-  i_measure:
-    '2017': cpi
-  i_base_year:
-    '2017': .na
-    '2026': 2024
-  i_direction: 0
-  i_increment: 50
-  reference: 'Booklet charts: additional amount per box if married (jointly or separately) or a surviving spouse. The MFS spouse boxes count only where a spouse exemption is claimable (documented below)'
+    '2026': 1650
+  reference: 'Booklet charts: additional amount per box if married (jointly or separately) or a surviving spouse. The MFS spouse boxes count only where a spouse exemption is claimable (documented below). 2026: the federal amount, $1,650'
 
 # Dependent filers: the federal worksheet (greater of the minimum or earned
 # income plus the increment, capped at the full standard deduction) --
@@ -195,14 +176,15 @@ item_flat_cap:
     '2023': 33200
     '2024': 35250
     '2025': 36300
+    '2026': 37100
   i_measure:
-    '2017': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2026': 2024
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 50
-  reference: 'Schedule 2 line 5 maximum allowable itemized deduction (statutory $28,350 base, 5125(4), indexed): printed on each year''s Schedule 2 / quick facts -- $28,600 (2017, NOT the unindexed $28,350) through $36,300 (2025)'
+  reference: 'Schedule 2 line 5 maximum allowable itemized deduction (statutory $28,350 base, 5125(4), indexed): printed on each year''s Schedule 2 / quick facts -- $28,600 (2017, NOT the unindexed $28,350) through $36,300 (2025). 2026: Schedule 2 line 5 amount on the MRS 2026 worksheet as quoted by a secondary source; the 5403(3) computation gives the same'
 item_flat_cap_excl_medical:
   value: 1
   reference: 'Schedule 2 pulls medical/dental (line 2d) out before the cap and adds it back after (line 7 = line 6 + medical) -- only medical escapes the cap; charitable does NOT (the 5125(5) carve-out was repealed by P.L. 2015 c. 267)'
@@ -237,14 +219,15 @@ dedpo_thresh_single:
     '2023': 91500
     '2024': 97150
     '2025': 100000
+    '2026': 102250
   i_measure:
-    '2017': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2026': 2024
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 50
-  reference: 'Worksheet threshold, single and married filing separately (booklet p.4 each year); indexed per 5403(4)'
+  reference: 'Worksheet threshold, single and married filing separately (booklet p.4 each year); indexed per 5403(4). 2026: 2026 1040ES-ME deduction and exemption worksheets, as reproduced at https://quantcalc.app/docs/state-tax/states/me/ (maine.gov refuses automated retrieval), and equal to the 5403 computation on the published price index'
 dedpo_thresh_joint:
   value:
     '2017': 140000
@@ -256,14 +239,15 @@ dedpo_thresh_joint:
     '2023': 183050
     '2024': 194300
     '2025': 200050
+    '2026': 204550
   i_measure:
-    '2017': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2026': 2024
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 50
-  reference: 'Worksheet threshold, married filing jointly and surviving spouses'
+  reference: 'Worksheet threshold, married filing jointly and surviving spouses. 2026: same sources'
 dedpo_thresh_head:
   value:
     '2017': 105000
@@ -275,14 +259,15 @@ dedpo_thresh_head:
     '2023': 137300
     '2024': 145750
     '2025': 150000
+    '2026': 153400
   i_measure:
-    '2017': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2026': 2024
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 50
-  reference: 'Worksheet threshold, heads of household'
+  reference: 'Worksheet threshold, heads of household. 2026: same sources'
 dedpo_share_single:
   value: 1.3333333333e-05
   reference: 'Phase-out width $75,000 (worksheet line 4, all years): 1/75,000 of the deduction per dollar of excess. MFS uses the single threshold AND width'

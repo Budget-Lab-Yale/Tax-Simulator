@@ -9,10 +9,12 @@ Last updated: `2026-12-27`
 
 ## Scope
 
+- TY2026 law and amounts: see "TY2026 law and indexing" below.
 - TY2017-2025 transcribed from primary forms (1040ME booklets/general
   instructions, Schedules 1/1A/1S/2/A/PTFC-STFC, MRS annual rate
   schedules) plus 36 M.R.S. statute text. Resident Form 1040ME only.
-- Structure: three brackets 5.8/6.75/7.15% (all years; the 2016 ballot 3%
+- Structure: three brackets 5.8/6.75/7.15% (all years, plus a 2% surcharge at
+  high incomes from TY2026; the 2016 ballot 3%
   surtax was REPEALED before effect -- P.L. 2017 c. 284 Pt. D; the 2017
   schedule is literally titled "no surcharge"); standard deduction =
   FEDERAL amounts; a WHOLE-DEDUCTION linear phase-out (standard AND
@@ -125,7 +127,7 @@ Last updated: `2026-12-27`
     single base 1,511 vs continuous 1,510.90); worksheet tests pin the
     CONTINUOUS values (VT convention).
 
-## Worksheet tests (ME-1..ME-9, all hand-computed)
+## Worksheet tests (ME-1..ME-14, all hand-computed)
 
 ME-1 2024 basic single; ME-2 the 2017 federal-style exemption regime;
 ME-3 the deduction phase-out on the standard deduction; ME-4 the itemized
@@ -134,7 +136,10 @@ best-of election; ME-5 the 2024 SS-max pension cap less gross SS with
 aged standard add-ons; ME-6 the 2025 pension phase-out stacked on the
 deduction phase-out; ME-7 the 2022 credit stack (25% EITC, nonrefundable
 DETC, capped-refundable care credit, STFC from the table); ME-8 the 2025
-DETC restructure ($500 steps); ME-9 the STFC alone mid-phase-out.
+DETC restructure ($500 steps); ME-9 the STFC alone mid-phase-out; ME-12 the
+TY2026 surcharge by filing status; ME-13 the TY2027 federal standard deduction
+with Maine's phase-out; ME-14 the TY2026 DETC. (ME-10 and ME-11 are described
+below.)
 
 ## Cross-model status (2026-10-13)
 
@@ -192,8 +197,9 @@ PE cells now 1.000 / 0.984 / 0.979 / 0.972 / 1.000 (2021-2025).
    statute + the 2022 "Important Changes" narrative).
 3. Per-year IRC conformity dates 2017-2019 not transcribed (immaterial:
    the forms embed the conformed amounts).
-4. DETC/2025-threshold indexation after 2024/2025: published values
-   carried flat pending each year's worksheet.
+4. The TY2026 dependent credit amounts and thresholds and pension phase-out
+   starts are computed from the statute, not read from a form (see the TY2026
+   section).
 
 ## Cross-model validation notes
 
@@ -211,18 +217,64 @@ PE cells now 1.000 / 0.984 / 0.979 / 0.972 / 1.000 (2021-2025).
   collections" and the Maine Compendium of State Fiscal Information as
   revenue-agency benchmarks.
 
-## Indexing correction 2026-12-27
+## TY2026 law and indexing, 2026-12-27
 
-Every amount printed through TY2025 (exemption, standard deduction, itemized cap,
-pension deduction cap and the phase-out thresholds) is now indexed from TY2026. The
-YAML had named the price index only from 2025, and an index chain cannot start late,
-so all of them had stayed at the 2025 amount in every projected year. The base year
-is 2024, so 2026 grows by one year of prices.
+**Statutes read** (legislature.maine.gov, text as of 2026-10-05): 36 M.R.S. 111, 5111,
+5122, 5124-C, 5125, 5126-A, 5219-SS, 5402, 5403, and the committee's Enacted Law
+Summaries for the 2026 session (https://legislature.maine.gov/doc/12536).
 
-Check against published TY2026 amounts: the exemption is $5,300 in the MRS 2026
-withholding instructions, which the encoding reproduces. The standard deduction there
-is $15,700 single and its phase-out threshold $102,250, against about $15,400 and
-$102,650 here; the published amounts are not transcribed yet.
+- **Surcharge** (5111(7), P.L. 2025 c. 650 Pt. DDDD): 2% of Maine taxable income over
+  $1,000,000 single, $1,500,000 joint and head of household, $750,000 separate, from
+  TY2026, with the thresholds indexed from TY2027. Encoded in `me/surtax.yaml`. It is
+  kept out of the rate schedule because the pass-through entity tax uses the top rate
+  without it (5199-C). The statute makes it part of the 5111 tax, which nonrefundable
+  credits can offset; the calculator adds it after them.
+- **Standard deduction** (5124-C): $15,000 for TY2025 and $15,700 for TY2026 are set in
+  the statute, x1.5 for heads of household and x2 for joint returns. From TY2027 it is
+  the federal standard deduction, still subject to Maine's phase-out. The calculator
+  used to take a federal standard deduction after the phase-out step, which would have
+  dropped the phase-out; the order is now reversed. No other state is affected.
+- **Conformity** (111(1-A)): the Internal Revenue Code as of December 31, 2025.
+- **Indexing** (5402, 5403): the Chained Consumer Price Index for the year to June,
+  rounded DOWN to $50 ($5 for the dependent credit). The files had used the regular
+  index rounded to the nearest $50.
 
-Open: a 2% surcharge on taxable income above $1 million applies from TY2026 (MRS Tax
-Alert, August 2026). It is not encoded; the statute has not been read.
+**Where each TY2026 amount comes from.** Maine Revenue Services refuses automated
+retrieval, so its 2026 PDFs were not opened.
+
+| Amount | TY2026 | Source |
+|---|---|---|
+| Brackets (single, joint, head) | 27,400/64,850; 54,850/129,750; 41,100/97,300 | Thomson Reuters report of the September 15, 2025 release |
+| Exemption | $5,300 | same |
+| Standard deduction | $15,700 | statute |
+| Extra for age or blindness | $2,050 / $1,650 | federal amounts, same report |
+| Deduction phase-out starts | $102,250 / $204,550 / $153,400 | 1040ES-ME worksheet as reproduced at quantcalc.app |
+| Exemption phase-out starts | $341,000 / $409,150 / $375,050 | same |
+| Itemized cap | $37,100 | same |
+| Pension deduction cap | $49,824 | 12 x the $4,152 maximum published by the Social Security Administration |
+| Pension phase-out starts | $127,900 / $255,800 / $191,850 | **computed** from 5403(11) |
+| Dependent credit | $315, $630 under 6 | **computed** from 5403(9) |
+| Dependent credit phase-out starts | $102,300 / $153,450 / $127,900 | **computed** from 5403(10) |
+
+Check on the computation: with the price index as first published (inferred from the
+printed exemption phase-out starts), the same formula reproduces every bracket,
+exemption and deduction amount above that is indexed from 2015, 2016 or 2017. The
+computed amounts can be off by one $50 step where the result falls near a multiple of
+$50, as all three pension phase-out starts do.
+
+Correction to the earlier note here: the YAML had named the price index only from 2025,
+and an index chain cannot start late, so the exemption, standard deduction, itemized
+cap, pension cap and phase-out starts had all stayed at their 2025 amounts in every
+projected year. They now index from TY2027.
+
+**Not modeled:** the new add-backs for research costs, production property, opportunity
+zones and small business stock (5122(1), Pt. K); the property tax fairness credit cap,
+$1,500 rather than $1,000 under age 65 from TY2026 (Pt. CCCC).
+
+**Still open:**
+- Replace the computed amounts, and confirm the quantcalc.app ones, against the 2026
+  Form 1040ME when it is published. The TY2026 sales tax fairness credit table also
+  waits for that form; the model carries the TY2025 table.
+- Bracket thresholds stay at the TY2026 amounts from TY2027 on, as they do for every
+  state with a graduated schedule here. Maine indexes them, so projected tax is
+  overstated.

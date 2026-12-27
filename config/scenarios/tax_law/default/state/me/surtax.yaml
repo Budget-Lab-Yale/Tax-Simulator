@@ -1,0 +1,45 @@
+---
+# Maine: the 2% income tax surcharge (36 M.R.S. 5111(7)), from TY2026.
+#
+# It applies to MAINE TAXABLE INCOME above a threshold that depends on filing
+# status: $1,000,000 single, $1,500,000 joint and head of household, and half
+# the joint amount for married filing separately. Thresholds index from 2027.
+#
+# ORDER OF CREDITS: the statute makes the surcharge part of the tax under 5111,
+# which nonrefundable credits can offset. The calculator adds it after those
+# credits. The nonrefundable credits modeled for Maine are phased out or small at
+# these incomes, so the order changes little.
+
+filing_status_mapper:
+  taxable_income_threshold:
+    '1': surcharge_thresh_single
+    '2': surcharge_thresh_joint
+    '3': surcharge_thresh_joint / 2
+    '4': surcharge_thresh_joint
+
+taxable_income_rate:
+  value:
+    '2017': 0.0
+    '2026': 0.02
+  reference: '36 M.R.S. 5111(7), added by P.L. 2025 c. 650 Pt. DDDD s.1: "For tax years beginning on or after January 1, 2026, the tax calculated under subsections 1-F, 2-F and 3-F is increased by an income tax surcharge at the rate of 2% on that portion of the taxpayer''s Maine taxable income in excess of" the threshold, https://legislature.maine.gov/statutes/36/title36sec5111.html'
+
+surcharge_thresh_single:
+  value: 1000000
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 50
+  reference: '5111(7)(B): "For single individuals, $1,000,000". Indexed from 2027 on the chained price index for the year to June 2025 and rounded down to $50 (5403(12)), https://legislature.maine.gov/statutes/36/title36sec5403.html'
+surcharge_thresh_joint:
+  value: 1500000
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 50
+  reference: '5111(7)(C) and (D): $1,500,000 for heads of households and for joint returns and surviving spouses; (A): married filing separately, one half of the joint amount. Same indexing'

@@ -15,7 +15,7 @@ start_point:
 
 conformity_group:
   value: 0
-  reference: '36 M.R.S. 111(1-A): fixed-date IRC conformity advanced by act (as of December 31, 2024 for TY2025; OBBBA not conformed, pending the January 2026 session). Modeled as rolling (group 0): the marquee unconformed OBBBA items sit below the federal-AGI start (deductions) or on the business side (the Schedule 1A line 10 R&E add-back), and Maine let the ARPA TY2020 unemployment exclusion flow through (no 2020 Schedule 1A add-back line). The standard deduction pegs to the federal amounts as of the conformity date and is carried here as transcribed values (see ded.yaml)'
+  reference: '36 M.R.S. 111(1-A): fixed-date IRC conformity advanced by act, now "as of December 31, 2025" (P.L. 2025 c. 650 Pt. K s.1), which takes in P.L. 119-21 apart from the items 5122 adds back. Modeled as rolling (group 0): the federal deductions for tips, overtime, vehicle loan interest and seniors sit below the federal-AGI start and Maine does not grant them, and the add-backs are business or investment items the model does not observe (documented below), and Maine let the ARPA TY2020 unemployment exclusion flow through (no 2020 Schedule 1A add-back line). The standard deduction has its own rule by year (see ded.yaml)'
 
 # Non-Maine municipal bond interest is added back (Schedule 1A); Maine's own
 # obligations stay exempt. The own-state share of exempt_int is unobserved,
@@ -47,8 +47,8 @@ ss_sub_share:
 # and Railroad Retirement benefits received (worksheet line P3, "whether
 # taxable or not"). From TY2024 the cap floats at the maximum annual Social
 # Security benefit at full retirement age as of January 1 of the tax year
-# (statute (iv)) -- $45,864 printed for 2024, $48,216 for 2025 -- NOT the
-# $35,000 the superseded P.L. 2021 c. 635 schedule implied.
+# (statute (iv)) -- $45,864 printed for 2024, $48,216 for 2025, $49,824 for 2026 --
+# NOT the $35,000 the superseded P.L. 2021 c. 635 schedule implied.
 #
 # DOCUMENTED APPROXIMATIONS: (1) the worksheet nets each person's own SS
 # against their own cap in separate columns; per-spouse pension/SS
@@ -69,14 +69,15 @@ pension_excl_under65:
     '2023': 30000
     '2024': 45864
     '2025': 48216
+    '2026': 49824
   i_measure:
     '2017': cpi
   i_base_year:
     '2017': .na
-    '2026': 2024
+    '2027': 2025
   i_direction: 0
   i_increment: 1
-  reference: '36 M.R.S. 5122(2)(M-2)(2)(d): $10,000 (2017-2021, printed on the 2017-2020 worksheets; 2021 by statute), $25,000 (2022, printed), $30,000 (2023), $45,864 (2024, printed on Schedule 1S line P2) and $48,216 (2025, printed) under the maximum-SS-benefit rule. CPI indexation from 2026 approximates the wage-indexed SS maximum [slightly understates the cap''s growth]'
+  reference: '36 M.R.S. 5122(2)(M-2)(2)(d): $10,000 (2017-2021, printed on the 2017-2020 worksheets; 2021 by statute), $25,000 (2022, printed), $30,000 (2023), $45,864 (2024, printed on Schedule 1S line P2) and $48,216 (2025, printed) under the maximum-SS-benefit rule. 2026: $49,824, twelve times the $4,152 monthly maximum the Social Security Administration publishes for retirement at full retirement age in 2026 (https://www.ssa.gov/faqs/en/questions/KA-01897.html). CPI indexation from 2027 approximates the wage-indexed SS maximum [slightly understates the cap''s growth]'
 pension_excl_65plus:
   value:
     '2017': 10000
@@ -84,11 +85,12 @@ pension_excl_65plus:
     '2023': 30000
     '2024': 45864
     '2025': 48216
+    '2026': 49824
   i_measure:
     '2017': cpi
   i_base_year:
     '2017': .na
-    '2026': 2024
+    '2027': 2025
   i_direction: 0
   i_increment: 1
   reference: 'Same cap at every age (no aged tier)'
@@ -112,17 +114,41 @@ pens_po_thresh_single:
   value:
     '2017': .inf
     '2025': 125000
-  reference: '36 M.R.S. 5122(2)(M-3) (P.L. 2025 c. 388 Pt. H), TY2025+: the non-military deduction phases out when federal AGI exceeds $125,000 single/MFS; Schedule 1S "Worksheet for Phaseout of Non-Military Pension Income Deduction". Thresholds indexed after 2025 (5403(11)) -- carried flat pending published values [overstates the phase-out slightly in out-years]'
+    '2026': 127900
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 50
+  reference: '36 M.R.S. 5122(2)(M-3) (P.L. 2025 c. 388 Pt. H), TY2025+: the non-military deduction phases out when federal AGI exceeds $125,000 single/MFS; Schedule 1S "Worksheet for Phaseout of Non-Military Pension Income Deduction". Indexed after 2025. 2026 is COMPUTED from 5403(11), not read from a form (the base times the chained price index for the year to June 2025 over the year to June 2024, about 1.0232, rounded down to $50); rounding leaves it uncertain by $50'
 pens_po_thresh_joint:
   value:
     '2017': .inf
     '2025': 250000
-  reference: 'Same worksheet: $250,000 married filing jointly and surviving spouses'
+    '2026': 255800
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 50
+  reference: 'Same worksheet: $250,000 married filing jointly and surviving spouses. 2026 computed the same way'
 pens_po_thresh_head:
   value:
     '2017': .inf
     '2025': 187500
-  reference: 'Same worksheet: $187,500 heads of household'
+    '2026': 191850
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 50
+  reference: 'Same worksheet: $187,500 heads of household. 2026 computed the same way'
 pens_po_width_full:
   value:
     '2017': 1
@@ -143,6 +169,8 @@ documented_not_modeled:
     reference: 'Schedule 1A adds back MainePERS pick-up contributions (with the corresponding Schedule 1S retirement-benefit recapture). State-employee pick-ups are unobservable'
   bonus_depreciation_addback:
     reference: 'Maine decoupled from IRC 168(k) throughout 2017-2025 (Schedule 1A add-back + capital investment credit). The MACRS-versus-bonus difference is not tracked at tax-unit level (model-wide limitation)'
+  obbba_addbacks:
+    reference: '36 M.R.S. 5122(1)(QQ)-(TT) and (WW), P.L. 2025 c. 650 Pt. K and c. 662 Pt. A: Maine adds back part of the domestic research deduction (TY2025-2029), special depreciation on production property, opportunity zone gain on investments after December 31, 2026, the small business stock exclusion on shares acquired after July 3, 2025, and bonus depreciation. None is separately visible in the tax data [understates ME tax]'
   sub_529_contributions:
     reference: '36 M.R.S. 5122(2)(YY), TY2023+: up to $1,000 per beneficiary of 529 contributions subtracted, AGI-gated ($100,000 single/MFS, $200,000 MFJ/HoH). Contributions are unobservable'
   cares_business_decouplings_2020:

@@ -251,10 +251,10 @@ test_state_calc = function() {
            expect = list(st_tax_pre_credit = 0.109 * 25002000),
            label = 'NY-14 top rate on all income above $25 million')
 
-  # ME-IDX, LA-IDX: Maine's amounts are printed through 2025 and indexed from 2026,
-  # and Louisiana's printed through 2026 (RIB 26-019) and indexed from 2027, on
-  # prices that grow 2.5 percent a year here. An index chain cannot start late,
-  # so i_measure runs from 2017 and only i_base_year waits
+  # ME-IDX, LA-IDX: Maine's and Louisiana's amounts are entered through 2026 and
+  # indexed from 2027, on prices that grow 2.5 percent a year here. An index chain
+  # cannot start late, so i_measure runs from 2017 and only i_base_year waits.
+  # Maine rounds down to $50; its standard deduction is the federal one from 2027
   indexed = function(st, name, years, status = 1) {
     law %>%
       filter(state == st, filing_status == status, year %in% years) %>%
@@ -263,9 +263,22 @@ test_state_calc = function() {
   }
   stopifnot(
     'ME-IDX exemption' =
-      all.equal(indexed('ME', 'st_exempt.personal_amount', 2025:2026), c(5150, 5300)),
+      all.equal(indexed('ME', 'st_exempt.personal_amount', 2025:2027),
+                c(5150, 5300, 5400)),
     'ME-IDX standard deduction' =
-      all.equal(indexed('ME', 'st_ded.std_amount', c(2025, 2027)), c(15000, 15750)),
+      all.equal(indexed('ME', 'st_ded.std_amount', 2025:2026), c(15000, 15700)),
+    'ME-IDX federal standard deduction from 2027' =
+      all.equal(as.numeric(indexed('ME', 'st_ded.std_equals_federal', 2025:2028)),
+                c(0, 0, 1, 1)),
+    'ME-IDX surcharge threshold' =
+      all.equal(indexed('ME', 'st_surtax.taxable_income_threshold', c(2026, 2028)),
+                c(1000000, 1050600)),
+    'ME-IDX surcharge threshold, separate is half of joint' =
+      all.equal(indexed('ME', 'st_surtax.taxable_income_threshold', 2026, status = 3),
+                750000),
+    'ME-IDX child credit under 6 is twice the other' =
+      all.equal(indexed('ME', 'st_credits.ctc_young_amount', 2026:2035),
+                2 * indexed('ME', 'st_credits.ctc_old_amount', 2026:2035)),
     'LA-IDX exemption' =
       all.equal(indexed('LA', 'st_exempt.personal_amount', 2025:2027),
                 c(12500, 12838, 13159)),
@@ -7119,6 +7132,44 @@ run_case('AR', 2024,
   run_case('ME', 2024, list(agi = 26000, wages1 = 26000, ei1 = 26000),
            expect = list(st_stfc = 120, liab_st_iit = 251.20),
            label = 'ME-9 sales tax fairness credit, childless single')
+
+  # ME-12: the 2% surcharge from TY2026 (36 M.R.S. 5111(7)). Single, AGI
+  # 1,500,000: deduction and exemption are phased out, so TI = 1,500,000 ->
+  # 1,589.20 + 6.75% x 37,450 + 7.15% x 1,435,150 = 106,730.30, plus 2% x
+  # 500,000 = 10,000
+  run_case('ME', 2026, list(agi = 1500000, wages1 = 1500000, ei1 = 1500000),
+           expect = list(st_tax_pre_credit = 106730.30,
+                         st_taxable_income_surtax = 10000,
+                         liab_st_iit = 116730.30),
+           label = 'ME-12 2026 surcharge above $1 million')
+  run_case('ME', 2025, list(agi = 1500000, wages1 = 1500000, ei1 = 1500000),
+           expect = list(st_taxable_income_surtax = 0),
+           label = 'ME-12b no surcharge before 2026')
+  # The threshold is 1,500,000 for joint returns and 750,000 for separate ones
+  run_case('ME', 2026, list(agi = 1600000, filing_status = 2, age2 = 40),
+           expect = list(st_taxable_income_surtax = 2000),
+           label = 'ME-12c joint surcharge threshold')
+  run_case('ME', 2026, list(agi = 1000000, filing_status = 3),
+           expect = list(st_taxable_income_surtax = 5000),
+           label = 'ME-12d separate surcharge threshold')
+
+  # ME-13: from TY2027 the standard deduction is the federal one, still phased
+  # out (5124-C(1-D)). Single, AGI 120,000, federal amount 16,500: the threshold
+  # is 102,250 x 1.025 rounded down = 104,800, so 15,200/75,000 is lost
+  run_case('ME', 2027,
+           list(agi = 120000, wages1 = 120000, ei1 = 120000,
+                std_ded = 16500, std_ded_potential = 16500),
+           expect = list(st_std_ded = 16500 * (1 - 15200 / 75000)),
+           label = 'ME-13 2027 federal standard deduction, phased out')
+
+  # ME-14: 2026 dependent exemption tax credit, 630 + 315 = 945, less 20 for
+  # each of the 14 steps begun over 153,450 on a joint AGI of 160,000 = 665
+  run_case('ME', 2026,
+           list(agi = 160000, filing_status = 2, age2 = 40, wages1 = 100000,
+                wages2 = 60000, ei1 = 100000, ei2 = 60000, n_dep = 2,
+                n_dep_ctc = 2, dep_age1 = 3, dep_age2 = 9),
+           expect = list(st_ctc = 665),
+           label = 'ME-14 2026 DETC amounts and threshold')
 
   #--------------------------------------------------------------------------
   # GENERIC MACHINERY CASES
