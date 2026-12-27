@@ -40,11 +40,10 @@ base_single:
     '2017': 4500
     '2025': 12500
   i_measure:
-    '2017': .na
-    '2026': cpi
+    '2017': cpi
   i_base_year:
     '2017': .na
-    '2026': 2025
+    '2026': 2024
   i_direction: 0
   i_increment: 1
   reference: 'R.S. 47:294 and the IT-540 line 10 worksheet: $4,500 single and married filing separately, identical in every year TY2017-TY2024 and never indexed. Act 11 raised it to $12,500 for TY2025 and added a CPI-U adjustment, prior-year amount times the previous calendar year''s CPI-U increase, first adjustment January 1, 2026 (RIB 25-012)'
@@ -53,11 +52,10 @@ base_joint:
     '2017': 9000
     '2025': 25000
   i_measure:
-    '2017': .na
-    '2026': cpi
+    '2017': cpi
   i_base_year:
     '2017': .na
-    '2026': 2025
+    '2026': 2024
   i_direction: 0
   i_increment: 1
   reference: 'Same sources: $9,000 for married filing jointly, qualifying surviving spouse AND head of household through TY2024, rising to $25,000 for all three under Act 11. Head of household taking the joint base is unusual and booklet-verified'

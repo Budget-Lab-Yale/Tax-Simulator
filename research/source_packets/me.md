@@ -2,7 +2,7 @@
 
 State: `ME`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-17`
+Last updated: `2026-12-27`
 
 > **Status note (as of 2026-08-17), kept from the packet's former Status line:**
 > ENCODED 2026-08-17 (baseline/me/, tests ME-1..ME-9); cross-model not yet run
@@ -210,3 +210,19 @@ PE cells now 1.000 / 0.984 / 0.979 / 0.972 / 1.000 (2021-2025).
 - HT2 ME total tax once weights land; MRS annual "Maine Revenue Services
   collections" and the Maine Compendium of State Fiscal Information as
   revenue-agency benchmarks.
+
+## Indexing correction 2026-12-27
+
+Every amount printed through TY2025 (exemption, standard deduction, itemized cap,
+pension deduction cap and the phase-out thresholds) is now indexed from TY2026. The
+YAML had named the price index only from 2025, and an index chain cannot start late,
+so all of them had stayed at the 2025 amount in every projected year. The base year
+is 2024, so 2026 grows by one year of prices.
+
+Check against published TY2026 amounts: the exemption is $5,300 in the MRS 2026
+withholding instructions, which the encoding reproduces. The standard deduction there
+is $15,700 single and its phase-out threshold $102,250, against about $15,400 and
+$102,650 here; the published amounts are not transcribed yet.
+
+Open: a 2% surcharge on taxable income above $1 million applies from TY2026 (MRS Tax
+Alert, August 2026). It is not encoded; the statute has not been read.

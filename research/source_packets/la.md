@@ -2,7 +2,7 @@
 
 State: `LA`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-19`
+Last updated: `2026-12-27`
 
 ## Scope
 
@@ -201,3 +201,14 @@ decimal; LA-11a and LA-11b the nonrefundable share and the $25 backstop.
   text of R.S. 47:293. The 2025 session was not surveyed.
 - Withholding tables, IT-540B nonresident proration, and estate and trust
   provisions were not surveyed.
+
+## Indexing correction 2026-12-27
+
+The $12,500/$25,000 exemption and the $12,000 retirement exclusion are now indexed
+from TY2026. The YAML had named the price index only from 2026, and an index chain
+cannot start late, so both had stayed at the TY2025 amount in every projected year.
+The base year is 2024, so 2026 grows by one year of prices, as RIB 25-012 describes.
+
+The LDR 2026 withholding tables (RIB 26-005) use $12,875 and $25,750. The encoding
+gives about $12,830 on the Budget Lab index series. LDR says the amount on the TY2026
+return may differ from the withholding figure.

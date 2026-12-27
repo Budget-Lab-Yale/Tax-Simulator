@@ -244,6 +244,34 @@ test_state_calc = function() {
                              0.049),
            tol = 1, label = 'NY-13 AGI above the top bracket, taxable income below')
 
+  # NY-14: single, AGI 25,010,000, TI 25,002,000 in 2023: over $25 million of AGI
+  # the top rate applies to all income. This law table holds states with more
+  # brackets than New York, whose last bracket columns are empty for New York
+  run_case('NY', 2023, list(agi = 25010000),
+           expect = list(st_tax_pre_credit = 0.109 * 25002000),
+           label = 'NY-14 top rate on all income above $25 million')
+
+  # ME-IDX, LA-IDX: amounts printed through 2025 are first indexed in 2026, on
+  # prices from 2024 (2.5 percent a year here). An index chain cannot start late,
+  # so i_measure runs from 2017 and only i_base_year waits until 2026
+  indexed = function(st, name, years) {
+    law %>%
+      filter(state == st, filing_status == 1, year %in% years) %>%
+      arrange(year) %>%
+      pull(all_of(name))
+  }
+  stopifnot(
+    'ME-IDX exemption' =
+      all.equal(indexed('ME', 'st_exempt.personal_amount', 2025:2026), c(5150, 5300)),
+    'ME-IDX standard deduction' =
+      all.equal(indexed('ME', 'st_ded.std_amount', c(2025, 2027)), c(15000, 15750)),
+    'LA-IDX exemption' =
+      all.equal(indexed('LA', 'st_exempt.personal_amount', 2025:2027),
+                c(12500, 12812, 13133)),
+    'LA-IDX retirement exclusion' =
+      all.equal(indexed('LA', 'st_agi.pension_excl_65plus', 2025:2026), c(12000, 12300))
+  )
+
   # NY-4: 2026 ESCC style 2: MFJ AGI 113,000, deps ages 2 and 6.
   # 1,000 + 500 = 1,500 minus 16.50 x floor(3,000/1,000) = 49.50 -> 1,450.50
   run_case('NY', 2026,

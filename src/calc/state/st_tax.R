@@ -193,13 +193,13 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
   # filer whose taxable income is below it. The recapture already complete is
   # then their own bracket's, a constant within the bracket
   top_B     = do.call(pmax, c(as.data.frame(br), na.rm = T))
+  top_m     = st_pick_slot(rt, st_band_index_lower(top_B, br))
   recap_top = is.finite(recap_S0) & top_B > recap_S0 &
               tax_unit$st_agi > top_B & recap_B < top_B
   recap_RB  = if_else(recap_top,
                       pmax(0, recap_m * recap_B - sched_tax_at(recap_B)),
                       recap_RB)
-  recap_m   = if_else(recap_top, st_pick_slot(rt, st_band_index_lower(top_B, br)),
-                      recap_m)
+  recap_m   = if_else(recap_top, top_m, recap_m)
   recap_B   = if_else(recap_top, top_B, recap_B)
 
   # Apply the published base-amount schedule to taxable income itself. Kept
@@ -282,7 +282,7 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
       recap_on  = is.finite(recap_S0) & st_agi > recap_S0,
       recap_phi = pmin(1, pmax(0, (st_agi - pmax(recap_B, recap_S0)) /
                                    st_ord.recapture_width)),
-      flat_top  = recap_on & st_agi > br[, n_br] & br[, n_br] >= 5e6,
+      flat_top  = recap_on & st_agi > top_B & top_B >= 5e6,
 
       # Spouse tax adjustment (VA Form 760 Line 17 worksheet): MFJ couples
       # recompute the schedule tax as if each spouse's share of taxable
@@ -315,7 +315,7 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
       ),
 
       st_tax_pre_credit = case_when(
-        flat_top ~ rt[, n_br] * st_txbl_nonbus,
+        flat_top ~ top_m * st_txbl_nonbus,
         recap_on ~ st_tax_sched + recap_RB +
                    pmax(0, recap_m * st_txbl_nonbus - st_tax_sched - recap_RB) * recap_phi,
         TRUE     ~ st_tax_sched
