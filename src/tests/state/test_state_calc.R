@@ -26,7 +26,7 @@ test_state_calc = function() {
                 'VT', 'OK', 'DC', 'NE', 'HI', 'ME', 'MO', 'AL', 'OR', 'MA', 'NJ',
                 'AR', 'MS', 'MT', 'LA', 'IA'),
     years   = 2017:2035,
-    indexes = expand_grid(series = 'cpi', year = 2015:2036) %>%
+    indexes = expand_grid(series = c('cpi', 'chained_cpi'), year = 1980:2036) %>%
               mutate(growth = 0.025)
   )
   credit_tables = attr(law, 'credit_tables')
@@ -7476,7 +7476,7 @@ run_case('AR', 2024,
     law_sub = build_state_tax_law(
       states  = subset_states,
       years   = 2024,
-      indexes = expand_grid(series = 'cpi', year = 2015:2036) %>%
+      indexes = expand_grid(series = c('cpi', 'chained_cpi'), year = 1980:2036) %>%
                 mutate(growth = 0.025)
     )
     for (st in subset_states) {
@@ -7501,7 +7501,7 @@ run_case('AR', 2024,
   law_zero = build_state_tax_law(
     states  = no_broad_zero_states,
     years   = 2017:2035,
-    indexes = expand_grid(series = 'cpi', year = 2015:2036) %>%
+    indexes = expand_grid(series = c('cpi', 'chained_cpi'), year = 1980:2036) %>%
               mutate(growth = 0.025)
   )
   for (st in no_broad_zero_states) {
@@ -7650,6 +7650,7 @@ st_test_unit = function(overrides = list()) {
     agi = 0, txbl_inc = 0, itemizing = 0,
     exempt_int = 0, state_ref = 0, gross_ss = 0, txbl_ss = 0,
     txbl_int = 0, div_ord = 0, div_pref = 0, kg_lt = 0, kg_st = 0,
+    kg_lt_carryover = 0, kg_st_carryover = 0,
     txbl_kg = 0, kg_pref = 0, wages1 = 0, wages2 = 0, sole_prop = 0, part_active = 0,
     sole_prop1 = 0, sole_prop2 = 0, farm1 = 0, farm2 = 0, part_se1 = 0, part_se2 = 0,
     part_passive = 0, scorp = 0, farm = 0, rent = 0, other_gains = 0,

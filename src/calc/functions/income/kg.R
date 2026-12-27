@@ -29,6 +29,8 @@ calc_kg = function(tax_unit, fill_missings = F) {
     # Tax unit attributes
     'kg_st',              # (dbl) net short term capital gain ex carryover
     'kg_lt',              # (dbl) net long term capital gain ex carryover
+    'kg_st_carryover',    # (dbl) short term capital loss carried over from prior years (positive)
+    'kg_lt_carryover',    # (dbl) long term capital loss carried over from prior years (positive)
     'kg_lt_basis',        # (dbl) cost basis of long-term capital gains
     'kg_lt_years_held',   # (dbl) average holding period in years
     'kg_lt_cpi_ratio',    # (dbl) CPI ratio for basis indexation (from calc_kg_cpi_ratio)
@@ -65,15 +67,17 @@ calc_kg = function(tax_unit, fill_missings = F) {
                                pmin(kg_lt_infl_adj, kg_lt),
                                kg_lt_infl_adj),
 
-      # Use adjusted long-term gain for Schedule D
-      kg_lt_adj = kg_lt - kg_lt_infl_adj,
+      # Subtract each prior-year loss carryover from its own term (lines 7 and
+      # 15 on Sch. D), using the adjusted long-term gain
+      kg_st_net = kg_st - kg_st_carryover,
+      kg_lt_adj = kg_lt - kg_lt_infl_adj - kg_lt_carryover,
 
       # Calculate preferred-rate capital gain ("net capital gain" in the code,
       # i.e. the non-negative smaller of line 15 or 16 on Sch. D)
-      kg_pref = pmax(0, pmin(kg_lt_adj, kg_st + kg_lt_adj)),
+      kg_pref = pmax(0, pmin(kg_lt_adj, kg_st_net + kg_lt_adj)),
 
       # Calculate taxable capital gain, limiting to maximum deductible loss
-      txbl_kg = pmax(kg_st + kg_lt_adj, -agi.kg_loss_limit),
+      txbl_kg = pmax(kg_st_net + kg_lt_adj, -agi.kg_loss_limit),
 
       # Exclude a policy-supplied fraction of capital gains from AGI
       txbl_kg = if_else(txbl_kg > 0, txbl_kg * (1 - agi.kg_excl_rate), txbl_kg)

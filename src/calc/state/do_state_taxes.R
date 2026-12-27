@@ -38,6 +38,12 @@ do_state_taxes = function(tax_units, credit_tables = NULL, law_mfs = NULL) {
 
   tax_units %<>% ensure_st_params() %>% ensure_st_data()
 
+  # Measure capital gains as on the federal Schedule D, net of prior-year loss
+  # carryovers, since state rules start from the federal return
+  tax_units %<>%
+    mutate(kg_st = kg_st - kg_st_carryover,
+           kg_lt = kg_lt - kg_lt_carryover)
+
   joint = st_pipeline(tax_units, credit_tables)
 
   # Own-state income tax as an itemized deduction (st_ded.salt_own_tax_impute;

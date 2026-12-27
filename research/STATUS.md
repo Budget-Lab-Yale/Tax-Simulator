@@ -23,7 +23,7 @@ log this page used to carry (2026-07 to 2026-10-22) is
 TY2017-2025, enabled, and in `states = all`: 41 states with a broad income tax
 plus DC, the narrow investment-income taxes of NH and TN, WA's capital-gains
 excise and Working Families Tax Credit, and six no-tax stubs. Law lives in
-`config/scenarios/tax_law_state/baseline/{st}/`, the calculator in
+`config/scenarios/tax_law/default/state/{st}/`, the calculator in
 `src/calc/state/`, worksheet tests in `src/tests/state/test_state_calc.R`.
 
 **Cross-model validation is complete (2026-10-22).** Every jurisdiction's
@@ -109,11 +109,12 @@ AMT documentation; CA miscellaneous deductions and AMT; the Oregon kicker;
 interstate migration; local income taxes; coupled federal-state iteration. Each
 is listed in the plan's section 7.
 
-**Merging to `main`.** This branch (`state-gap-diagnostics`, on top of
-`cross-model-refit-filers`) is 333 commits behind `origin/main` as of
-2026-11-10, and `main` has since moved state law to
-`config/scenarios/tax_law/default/state/{st}/`. The merge is therefore a path
-migration, not the clean trial merge recorded on 2026-10-22.
+**Merging to `main`.** `main` as of 2026-12-26 (`3de20206e`) is merged into the
+state work on the local branch `merge-main-into-state`. Two decisions came with
+it (S49, random draws; S50, the credit for separate filers), and one question is
+open: pass-through losses in Arkansas, Massachusetts and Mississippi (plan,
+section 7). State income tax falls about 1% in total, because `main` now lets a
+net partnership or S-corporation loss reduce income.
 
 ## Calls JI may want to revisit
 

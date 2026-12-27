@@ -9,7 +9,7 @@
 # src/calc/state/st_ptet.R
 #------------------------------------------------------------------
 
-# Values of ptet.mode (config/scenarios/tax_law/baseline/ptet.yaml)
+# Values of ptet.mode (config/scenarios/tax_law/default/ptet.yaml)
 PTET_MODE_LEGACY   = 0   # do_salt_workaround_baseline(): a share of itemized SALT
 PTET_MODE_REPORTED = 1   # microdata are reported amounts; no federal adjustment
 
@@ -51,7 +51,7 @@ calc_ptet = function(tax_units) {
 
 
 
-# State PTET parameters the election reads (config/scenarios/tax_law_state/)
+# State PTET parameters the election reads (config/scenarios/tax_law/default/state/)
 PTET_ELECTION_STATE_PARAMS = c('st_ptet.available', 'st_ptet.method',
                                'st_ptet.rate', 'st_ptet.rate_scorp',
                                'st_ptet.credit_share')
@@ -490,7 +490,11 @@ ptet_counterfactual_context = function(tax_units, year, scenario_info,
   # federal AGI, taxable income and itemizing status from its static detail
   # file, and its federal law from supplemental/tax_law.csv, with the
   # baseline's state PTET law. The baseline's state law is taken to be the
-  # `baseline` directory.
+  # default layer's.
+  #
+  # Stops for a scenario using the capital gains, wealth or corporate incidence
+  # channels or changing employer payroll law: those passes match records row by
+  # row, which stacked rows would break.
   #
   # Parameters:
   #   - tax_units (df)     : this year's tax unit inputs, before any
@@ -513,6 +517,13 @@ ptet_counterfactual_context = function(tax_units, year, scenario_info,
   if (scenario_info$ID == 'baseline' || is.null(state_tax_law) ||
       all(tax_units$ptet.mode == PTET_MODE_LEGACY)) {
     return(NULL)
+  }
+
+  if (scenario_uses_kg_dynamics(scenario_info) ||
+      scenario_runs_mechanical(scenario_info)) {
+    stop('Scenario ', scenario_info$ID, ' sets ptet.mode 1 with state taxes and ',
+         'also uses the capital gains, wealth, corporate incidence or employer ',
+         'payroll channel; changed PTET elections are not supported with these')
   }
 
   # Baseline federal law and results for this year

@@ -11,7 +11,7 @@ gap (each row starts $1 above the previous row's upper bound).
     module load poppler/25.07.0-GCC-13.3.0
     python3 research/state_tax/scripts/ar_lit_extract.py <booklet_dir> <out_csv>
 
-Writes config/scenarios/tax_law_state/baseline/ar/credit_tables.csv (the
+Writes config/scenarios/tax_law/default/state/ar/credit_tables.csv (the
 booklets themselves live in the gitignored output/ar_booklets/).
 """
 import csv, os, re, subprocess, sys

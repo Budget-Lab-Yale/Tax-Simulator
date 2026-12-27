@@ -16,7 +16,7 @@ pass-through entity taxes. The argument and evidence are in
 `research/state_tax/ptet/ptet_proposal.md`; the steps and checkpoints are in
 `research/state_tax/plan.md` section 3.2; the law is in
 `research/state_tax/ptet/ptet_state_law.csv`, with per-state parameter files
-`config/scenarios/tax_law_state/baseline/{st}/ptet.yaml`. This version
+`config/scenarios/tax_law/default/state/{st}/ptet.yaml`. This version
 rests on decision S48 (`research/decisions_log.md`): the microdata report
 pass-through income net of the PTET, and the model works back to income before
 it. Section 2 explains why. The earlier version, which went the other way, is

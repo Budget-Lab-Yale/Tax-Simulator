@@ -38,7 +38,7 @@ Conventions used throughout:
   present -> that column, `has_<v>` TRUE; otherwise default, `has_<v>` FALSE.
 - "the schema" = `config/interfaces/supplemental_inputs_schema.yaml`; "the
   crosswalk" = `research/state_tax/tax_data_gaps.csv`; "the law schema" =
-  `config/scenarios/tax_law_state/params_schema.yaml`.
+  `config/scenarios/tax_law/default/state/params_schema.yaml`.
 - Worksheet cases are written for `run_case()` in
   `src/tests/state/test_state_calc.R:56-82`; an overlay-live case sets the
   bare variable name on the unit (the resolver's branch 2 treats it as a
@@ -83,7 +83,7 @@ and "compensation received in the form of a pension for past services". The
 operative instruction is Form N-11 line 13 ("Pensions taxed federally but not
 taxed by Hawaii"). From the 2022 N-11 instructions, p.13 (NBER mirror
 `historical_state_tax_forms/HI/2022/n11ins.pdf`, the same section in every
-booklet 2017-2025 per `config/scenarios/tax_law_state/baseline/hi/agi.yaml:58`):
+booklet 2017-2025 per `config/scenarios/tax_law/default/state/hi/agi.yaml:58`):
 
 - Excluded: "(1) Pension or annuity distributions from a public (i.e.,
   government) retirement system (e.g., federal civil service annuity, military
@@ -492,7 +492,7 @@ per-person credit block) above line 91 and write
 
 KY sets `family_credit_child_max_age: 24` -- the 152(c) age test is "under
 19, or under 24 if a full-time student"; 24 is the student proxy already used
-for the NM child credit (`config/scenarios/tax_law_state/baseline/nm/credits.yaml:43-45`
+for the NM child credit (`config/scenarios/tax_law/default/state/nm/credits.yaml:43-45`
 uses 23 as `ctc_max_child_age`, i.e. under 24; note the helper counts
 `dep_ages < max_age`, so the value here is 24). Permanently disabled
 children of any age are missed; `dep_disabled_n` (`schema:212-219`) could
@@ -651,7 +651,7 @@ list HI, and extend row 129's "HI's PE verdict rests on 2022-2024" note if the
 
 ### 3.2 Kentucky family-size credit table vintages
 
-`config/scenarios/tax_law_state/baseline/ky/credit_tables.csv` carries two
+`config/scenarios/tax_law/default/state/ky/credit_tables.csv` carries two
 vintages labelled 2017 and 2025 (`ky/credits.yaml:6-8`: "from the Schedule
 ITC Table C for 2018 and 2025"). Three problems:
 
@@ -1051,7 +1051,7 @@ is already in use). `living_apart` could switch status-3 units to Table 1
   `pension_er_funded_share`, `pension_public_pre1998_share`,
   `spouse_agi_mfs`, `nontax_support_inc` (§1.2, §2.1, §2.3, §4.3). Each is
   then exercised by the invariance test automatically (it loops the schema).
-- `config/scenarios/tax_law_state/params_schema.yaml`: the seven parameters
+- `config/scenarios/tax_law/default/state/params_schema.yaml`: the seven parameters
   in §0, all at their inert defaults.
 - `research/state_tax/supplemental_inputs_interface.md` §2 manifest table:
   the four new variables; §7 step 5: note the `tax_data_equivalent`

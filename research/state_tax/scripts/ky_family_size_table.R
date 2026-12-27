@@ -13,7 +13,7 @@
 #   Rscript research/state_tax/scripts/ky_family_size_table.R        # writes the CSV
 #   Rscript research/state_tax/scripts/ky_family_size_table.R check  # compares only
 suppressPackageStartupMessages(library(data.table))
-OUT = 'config/scenarios/tax_law_state/baseline/ky/credit_tables.csv'
+OUT = 'config/scenarios/tax_law/default/state/ky/credit_tables.csv'
 
 # HHS poverty guidelines, 48 contiguous states: first person and each
 # additional person (Federal Register, January of each year; aspe.hhs.gov)

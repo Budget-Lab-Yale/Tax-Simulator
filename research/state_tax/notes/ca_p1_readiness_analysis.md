@@ -105,7 +105,7 @@ input income while holding only the applicable federal-law definition fixed.
 ### Implemented Generic Design
 
 1. State law now supplies a numeric group, while
-   `config/scenarios/tax_law_state/conformity_groups.yaml` maps ready groups to a
+   `config/scenarios/tax_law/default/state/conformity_groups.yaml` maps ready groups to a
    federal overlay. A date is an identifier, not a complete policy specification.
 2. `build_tax_law_from_id()` parses a federal baseline plus any overlay without
    scenario-output side effects. The state runner builds one reference law and one

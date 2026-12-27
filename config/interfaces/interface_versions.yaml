@@ -13,14 +13,13 @@ Tax-Simulator:
 #---------------------
 
 # NOTE (2026-10-13): the default Tax-Data vintage predates the non-filer
-# rebuild and refit; it cannot run 2021+ (ids outside the random-number id
-# space, Tax-Data S25) and is not the vintage the default State-Weights was
-# fit on. A state-mode row must pin dep.Tax-Data.vintage/.ID to the vintage
-# its State-Weights was fit on -- 2026102315_rebuild for the default
-# State-Weights below (see config/runscripts/tests/
-# state_weights_baseline_rebuild.csv), 2026092720_filer_refit_v2 for rows
-# that pin the dry run dryrun_B_2022_2023 (config/runscripts/tests/
-# cross_model.csv); federal runscripts keep working on the default.
+# rebuild and refit, and is not the vintage the default State-Weights was
+# fit on. A scenario computing state taxes must name an economy alternative
+# whose interfaces.yaml reads the Tax-Data vintage its State-Weights was fit on:
+# 2026102315_rebuild for the default State-Weights below, or
+# 2026092720_filer_refit_v2 for the dry run dryrun_B_2022_2023 (examples in
+# config/scenarios/economy/alternatives/tests/states/). Federal runscripts keep
+# working on the default.
 Tax-Data:
   type: model_data
   version: 1
@@ -41,20 +40,10 @@ Value-Added-Tax-Model:
 
 Off-Model-Estimates:
   type: model_data
-  version: 4
-  default_vintage: '20250925'
+  version: 5
+  default_vintage: '20260722'
   default_id: baseline
   
-# NOTE (2026-10-25): vintage 2025011312 was removed from the shared filer on
-# 2026-10-24 and every run failed the existence check in parse_globals.
-# Nothing in src/ reads this interface; repointed to the newest surviving
-# vintage so the check passes.
-Wealth-Tax-Simulator:
-  type: model_data
-  version: 1
-  default_vintage: '2025040413'
-  default_id: baseline
-
 Cost-Recovery-Simulator:
   type: model_data
   version: 1
@@ -91,10 +80,10 @@ State-Weights:
 # supplemental_inputs_interface.md; consumer schema config/interfaces/
 # supplemental_inputs_schema.yaml). One entry per producer, marked by
 # `contract: supplemental_inputs`. Read by build_supplemental_inputs(); pinned
-# only by rows whose `supplemental_inputs` runscript column names a variable
-# (parse_globals blanks the pin otherwise, so no other run depends on it).
-# No default vintage while the producer is provisional: a row that opts in
-# must pin dep.Affordability-Index.vintage/.ID explicitly.
+# only by scenarios whose economy leg names a variable (states.yaml,
+# supplemental_inputs), so no other run depends on it. No default vintage while
+# the producer is provisional: a scenario that asks for one must set
+# affordability_index_vintage and _id in its interfaces.yaml.
 Affordability-Index:
   type: model_data
   version: 1

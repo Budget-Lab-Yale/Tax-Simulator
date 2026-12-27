@@ -50,6 +50,12 @@
 RNG_ID_SPACE = 10000000L
 RNG_BASE_SEED = 76L
 
+# Tax-Data vintages before Tax-Data's decision S25 numbered the synthetic Forbes
+# records year * 1e6 + rank (about 2.0e9), outside the space. They draw from the
+# block later vintages reserve for these records, by rank.
+RNG_OLD_FORBES_START   = 2000000000
+RNG_FORBES_BLOCK_START = 9000000L
+
 # One index per draw. Append-only: reusing or renumbering an index silently
 # rewrites every record's value on that stream.
 RNG_STREAMS = c(
@@ -62,7 +68,7 @@ RNG_STREAMS = c(
   behavior2       = 7L,
   behavior3       = 8L,
   eitc_precert    = 9L,
-  subsample       = 10L,  # design C: which records a pct_sample < 1 run keeps
+  subsample       = 10L,  # retired: the sample is drawn in parse_globals()
   cross_model     = 11L   # which records the state cross-model harness samples
 )
 stopifnot(!anyDuplicated(RNG_STREAMS), !anyDuplicated(names(RNG_STREAMS)))
@@ -80,6 +86,8 @@ draw_by_id = function(ids, stream) {
   if (anyNA(ids)) {
     stop('draw_by_id(): NA ids on stream "', stream, '"', call. = FALSE)
   }
+  old_forbes = ids > RNG_OLD_FORBES_START
+  ids[old_forbes] = RNG_FORBES_BLOCK_START + ids[old_forbes] %% 1000000
   if (any(ids < 1) || any(ids > RNG_ID_SPACE)) {
     stop('draw_by_id(): ids outside [1, ', RNG_ID_SPACE, '] on stream "',
          stream, '" (range ', min(ids), '..', max(ids), '). Tax-Data has ',
@@ -92,30 +100,6 @@ draw_by_id = function(ids, stream) {
   }
   set.seed(RNG_BASE_SEED + RNG_STREAMS[[stream]] * 1000L)
   runif(RNG_ID_SPACE)[ids]
-}
-
-
-#' Is this record in the subsample? Keyed by id, so a `pct_sample < 1` run
-#' keeps the SAME records in every year.
-#'
-#' The positional `sample_frac(pct_sample)` it replaces drew its members from
-#' the 2017 id vector and reused that one vector for every year. That works
-#' only while every year holds the same records. Under design C each year
-#' emits its own live set, so membership has to be a property of the record:
-#' a filer is kept in all years or none, and each non-filer pool is sampled by
-#' the same rule.
-#'
-#' @param ids  record ids.
-#' @param pct  sample fraction in (0, 1]; 1 keeps everything.
-in_subsample = function(ids, pct) {
-  # Every id Tax-Data emits now lies inside the space: filers below 1e6,
-  # non-filer pool year y at [1e6*(y-2016)+1, 1e6*(y-2015)], and the Forbes
-  # synthetic records in their reserved block from 9e6 (Tax-Data S25, which
-  # renumbered them from year*1e6 + rank -- about 2.0e9 -- once S24 stopped
-  # dropping them). So an out-of-space id is a real fault now, not a class of
-  # record to skip, and draw_by_id() says so.
-  if (pct == 1) return(rep(TRUE, length(ids)))
-  draw_by_id(ids, 'subsample') < pct
 }
 
 
@@ -182,6 +166,9 @@ if (sys.nframe() == 0L) {
     stopifnot(inherits(try(bad(), silent = TRUE), 'try-error'))
   }
   cat('  [PASS] unknown stream, NA id and out-of-range id all stop\n')
+
+  stopifnot(identical(draw_by_id(2025000935, 'bus_loss'), draw_by_id(9000935L, 'bus_loss')))
+  cat('  [PASS] an old-style Forbes id draws from the reserved block\n')
 
   cat('\nAll tests passed.\n')
 }

@@ -1,0 +1,7 @@
+# Reads Tax-Data vintage 2026102315_rebuild.
+
+tax_data_vintage:
+  value: '2026102315_rebuild'
+
+tax_data_id:
+  value: baseline

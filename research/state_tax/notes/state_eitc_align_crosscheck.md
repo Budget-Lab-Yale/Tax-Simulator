@@ -16,7 +16,7 @@ State-EITC-Align is the state EITC parameter repo (`johniselin-econ/State-EITC-A
 It adjudicates state EITC parameters against primary law: statutes, session
 laws, and the revenue department's forms. It compared those values with this
 branch at commit `1f39b771b` (`cross-model-refit-filers`). It reads the state
-credits read-only, from `config/scenarios/tax_law_state/baseline/*/credits.yaml`
+credits read-only, from `config/scenarios/tax_law/default/state/*/credits.yaml`
 and `wa/transfers.yaml`.
 
 The two repos agree on 961 overlapping state × year × parameter keys, apart

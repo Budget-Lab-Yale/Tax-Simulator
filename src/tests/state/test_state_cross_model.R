@@ -37,7 +37,7 @@ cross_model_known_diffs_path = function() {
 }
 
 
-# States by structural class (baseline configs under tax_law_state/baseline/)
+# States by structural class (baseline configs under tax_law/default/state/)
 cross_model_states = function() {
   list(
     broad  = c('AR', 'AZ', 'CA', 'CO', 'CT', 'DC', 'DE', 'GA', 'HI', 'ID', 'IL', 'IN',
@@ -85,25 +85,19 @@ cross_model_prepare_year = function(year, cache_dir, force = FALSE) {
     vat_root   = scenario_info$interface_paths$`Value-Added-Tax-Model`,
     years      = scenario_info$years
   )
-  excess_growth_offset = get_excess_growth_offset(
-    excess_growth = scenario_info$excess_growth,
-    start_year    = scenario_info$excess_growth_start_year,
-    years         = scenario_info$years
-  )
   indexes = generate_indexes(
-    macro_root           = scenario_info$interface_paths$`Macro-Projections`,
-    vat_price_offset     = vat_price_offset,
-    excess_growth_offset = excess_growth_offset
+    macro_root       = scenario_info$interface_paths$`Macro-Projections`,
+    vat_price_offset = vat_price_offset
   )
-  tax_law = build_tax_law(scenario_info, indexes)
+  tax_law = build_tax_law(scenario_info, indexes, write = FALSE)
 
   # Load and process microdata (mirrors run_one_year(), src/sim/run.R)
   tax_units = scenario_info$interface_paths$`Tax-Data` %>%
     read_microdata(year) %>%
-    filter(in_subsample(id, globals$pct_sample)) %>%
+    filter(id %in% globals$sample_ids) %>%
     mutate(weight = weight / globals$pct_sample,
            year   = year) %>%
-    (\(d) bind_cols(d, build_random_numbers(d$id))) %>%
+    left_join(globals$random_numbers, by = 'id') %>%
     mutate(filing_status_input = filing_status) %>%
     left_join(tax_law %>%
                 distinct(year, filing.repeal_hoh),
@@ -115,7 +109,6 @@ cross_model_prepare_year = function(year, cache_dir, force = FALSE) {
     calc_ptet() %>%
     do_ss_cola(year, vat_price_offset) %>%
     do_capital_adjustment(year, vat_price_offset) %>%
-    do_excess_growth(scenario_info, excess_growth_offset) %>%
     calc_kg_cpi_ratio(indexes, year) %>%
 
     # Federal calculation (baseline: no employer-side payroll adjustment).
@@ -126,7 +119,9 @@ cross_model_prepare_year = function(year, cache_dir, force = FALSE) {
     # fails ("object 'liab_pr_er' not found")
     do_taxes(baseline_pr_er = NULL,
              vars_1040      = fed_calc_vars(incl_payroll = F),
-             vars_payroll   = return_vars$calc_pr)
+             vars_payroll   = return_vars$calc_pr,
+             calc_estate_flag = FALSE,
+             calc_wealth_flag = FALSE)
 
   out = list(tax_units = tax_units, indexes = indexes)
   dir.create(cache_dir, recursive = T, showWarnings = F)
@@ -389,7 +384,9 @@ cross_model_pe_leg = function(sampled, states, year, venv_python, cache_dir) {
         tax_exempt_interest = exempt_int,
         qualified_dividends = div_pref,
         ordinary_dividends  = div_ord,
-        stcg = kg_st, ltcg = kg_lt,
+        # Schedule D nets, after prior-year loss carryovers, as in the TAXSIM
+        # crosswalk
+        stcg = kg_st - kg_st_carryover, ltcg = kg_lt - kg_lt_carryover,
         # IRA distributions: policyengine-us 1.775.7's state income tax code
         # never reads taxable_ira_distributions -- every state retirement
         # exclusion takes taxable_pension_income only (P28). Where state law
@@ -406,13 +403,13 @@ cross_model_pe_leg = function(sampled, states, year, venv_python, cache_dir) {
         unemployment    = ui,
         rental          = rent - rent_loss,
         # Pass-through business income mirroring our AGI's Schedule E
-        # concept (sch_e = part_scorp + net_rent + net_estate; net_rent is
+        # concept (sch_e = part + scorp + net_rent + net_estate; net_rent is
         # passed separately as rental), less the SE portion already in
         # psemp/ssemp. other_gains (Form 4797) rides with other_inc --
         # ordinary income, no dedicated PE input. PE floors negative
         # miscellaneous_income (verified empirically), so net ordinary
         # losses route through pass_through, which accepts negatives
-        pass_through = part_scorp - part_se +
+        pass_through = part + scorp - part_se +
           pmin(0, other_inc + other_gains),
         estate       = estate - estate_loss,
         misc_income  = pmax(0, other_inc + other_gains),
@@ -1055,7 +1052,7 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 10000,
                                            cdctc_ref,
                          eitc_inv_inc = st_eitc_inv_inc(
                            pick(txbl_int, exempt_int, div_ord, div_pref,
-                                txbl_kg, sch_e, part_scorp))) %>%
+                                txbl_kg, net_rent, net_estate))) %>%
                   select(id, filing_status, agi_stratum, agi, txbl_inc, eitc,
                          exempt_int, state_ref, age1, age2, gross_ss, n_dep,
                          ui, txbl_int, div_ord, div_pref, ei1, ei2,

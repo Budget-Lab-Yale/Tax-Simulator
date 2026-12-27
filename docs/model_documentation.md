@@ -57,7 +57,7 @@ Current dependencies:
 | **Value-Added-Tax-Model** | Price-level offsets when a VAT scenario is stacked |
 | **Off-Model-Estimates** | Estimates appended to receipts outside the microsimulation |
 | **Wealth-Tax-Simulator / Cost-Recovery-Simulator / Estate-Tax-Distribution** | Companion simulators whose outputs join at post-processing |
-| **State-Weights** | Per-year split of each record's national weight across the 53 jurisdictions (Tax-Data's `main_state_weights.R`); pinned only by state-mode runs, must be fit on the row's Tax-Data vintage (§10.3) |
+| **State-Weights** | Per-year split of each record's national weight across the 53 jurisdictions (Tax-Data's `main_state_weights.R`); pinned only by runs that compute state taxes, must be fit on the Tax-Data vintage the scenario reads (§10.3) |
 | **Affordability-Index** (first producer under the supplemental-inputs contract) | Optional record-level data columns the state calculator may read -- rent paid, tenure, pension source, household resources -- that Tax-Data does not carry; opted into per run with `supplemental_inputs`, no default vintage (§10.6) |
 
 ## 3. Input data: the Tax-Data pipeline
@@ -172,7 +172,7 @@ need SLURM syncing.
 ## 5. Tax law parameterization
 
 Tax law lives in YAML files, one per thematic parameter group
-(`config/scenarios/tax_law/baseline/*.yaml`: `ord`, `pref`, `agi`, `std`,
+(`config/scenarios/tax_law/default/*.yaml`: `ord`, `pref`, `agi`, `std`,
 `item`, `pe`, `qbi`, `amt`, `niit`, `ctc`, `eitc`, `cdctc`, `char`, `below`,
 `pr`, `rebate`, …). Each **parameter** contains **subparameters** holding a
 time series of values plus optional indexation rules (`i_measure`,
@@ -316,7 +316,7 @@ the federally-calculated units. Three structural commitments:
    mode *by construction* — acceptance-tested: with-state federal outputs are
    byte-identical to without-state.
 2. **Parameter reuse.** State law lives in per-state YAML under
-   `config/scenarios/tax_law_state/{baseline|reform}/{st}/`, parsed by the
+   `config/scenarios/tax_law/default/state/{baseline|reform}/{st}/`, parsed by the
    same machinery as federal law with `st_` prefixing, primary-source
    citations on every subparameter, and credit tables carried as attributes.
    Reform overlays work exactly like federal ones (`state_tax_law` runscript
@@ -502,7 +502,7 @@ column with a neutral default (`config/interfaces/supplemental_inputs_schema.yam
 through the **supplemental-inputs interface**
 (`research/state_tax/supplemental_inputs_interface.md`): per-producer entries
 in `interface_versions.yaml` under one file contract, a `supplemental_inputs`
-runscript column, pins checked against the row's Tax-Data vintage, columns
+entry in the economy leg's `states.yaml`, pins checked against the row's Tax-Data vintage, columns
 joined only inside the per-state loop so federal output is untouched, and a
 per-run coverage file. Affordability-Index (ACS records matched to Tax-Data
 ids) is the first producer; Tax-Data absorbing a variable natively needs no

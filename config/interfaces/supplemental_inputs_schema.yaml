@@ -6,7 +6,7 @@
 # tenure, pension source, ...), published by another model through the
 # supplemental-inputs interface. Decision S43; design and producer contract in
 # research/state_tax/supplemental_inputs_interface.md. Parallel to
-# config/scenarios/tax_law_state/params_schema.yaml, which does the same for
+# config/scenarios/tax_law/default/state/params_schema.yaml, which does the same for
 # LAW parameters.
 #
 # Read once per session by supplemental_schema() (src/data/supplemental_inputs.R)

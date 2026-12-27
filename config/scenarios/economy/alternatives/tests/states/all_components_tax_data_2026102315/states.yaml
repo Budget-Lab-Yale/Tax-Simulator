@@ -1,0 +1,8 @@
+# Computes state income taxes for all, writing the state detail matrix and
+# the component file.
+
+jurisdictions:
+  value: all
+
+detail:
+  value: 2

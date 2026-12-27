@@ -56,9 +56,9 @@ The design of record for what exists is `docs/model_documentation.md` section 10
 In one paragraph: state weights are fit and published by Tax-Data and read here
 through the `State-Weights` interface (`build_state_weights(method = "interface")`
 in `src/data/state_weights.R`; `research/state_weights/MOVED.md`). State law is
-one directory per jurisdiction under `config/scenarios/tax_law_state/baseline/`,
+one directory per jurisdiction under `config/scenarios/tax_law/default/state/`,
 parsed by the federal machinery with an `st_` prefix
-(`config/scenarios/tax_law_state/README.md` holds the conventions, and
+(`config/scenarios/tax_law/default/state/README.md` holds the conventions, and
 `params_schema.yaml` there declares every parameter). The calculator is the
 generic `src/calc/state/` stack, run per state after the federal pass inside
 `run_one_year()`. Outputs are `totals/state.csv`, `supplemental/state_rev_est.csv`,
@@ -403,8 +403,9 @@ Reasons and dates are in the archived plan and `research/decisions_log.md`.
    when on (`state_detail`), plus the long component file at `state_detail = 2`.
 4. **Non-state buckets:** `PR` and `OA` are carried as no-tax jurisdictions, so
    53 jurisdictions and the split weights sum to the national weight.
-5. **Mode switch:** the runscript `states` column; the baseline row must cover a
-   superset of every counterfactual.
+5. **Mode switch:** `jurisdictions` in the economy leg's `states.yaml` (a
+   runscript column until 2026-12-26); the baseline must cover a superset of
+   every counterfactual.
 6. **Fixed-date and selective conformity:** groups reference the enacted federal
    baseline (decision S44).
 7. **State SALT add-back reads the post-workaround `salt_inc_sales`**
@@ -458,7 +459,7 @@ real but not on the track in section 3.
 | `research/state_tax/notes/bakija_comparison.md` | **open** | Bakija's IncTaxCalc (2019) read as a mechanism checklist against our module. Owns four items: **document the CO and WI state AMTs** (the no-state-AMT policy requires documenting them and both are silent, unlike MN/CA/IA), feed his 39-parameter circuit-breaker taxonomy into the Tier 1 rent/property case, declare the four spouse-allocation dimensions per state when AL/AR/MS are wired (his `itemalloc`/`stdalloc`/`exalloc`/`credalloc` against our single even-split convention), and audit our low-income relief against his 11 `lowtype` designs. Also records what he models that we ALREADY do, so it is not re-derived. Unblocked by nothing; the AMT documentation is the cheap half. |
 | `research/state_tax/acs_test/README.md` | current (evidence) | Which rows of the data-gap registry the ACS records under the Affordability-Index matched file could fill. Feeds tier 1 of the imputation plan. |
 | `research/state_tax/cross_model/external_model_issues.md` | current (evidence) | The TAXSIM (T1-T81) and PolicyEngine (P1-P61) findings. **Not yet sent upstream.** |
-| Merge to `main` (no note) | waiting | `origin/main` moved state law to `config/scenarios/tax_law/default/state/{st}/` in November 2026 and this branch is several hundred commits behind, so the merge is a path migration. See `research/STATUS.md`. |
+| Pass-through losses in Arkansas, Massachusetts and Mississippi (no note) | **open** | These three take partnership and S-corporation income as allowed on the federal return (`ob_passthru_as_federal`), and the code reads `part_scorp`, the positive half only. That matched federal AGI until `main` (`8a6b8579b`) let a net pass-through loss reduce it. JI to decide whether the three states should now take the net amount, `part + scorp`. |
 
 Also waiting, with no note of their own: the Wisconsin 2025 Act 15
 retirement-income election (documented in `research/source_packets/wi.md`),

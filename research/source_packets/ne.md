@@ -242,7 +242,7 @@ the model does not compute).
 threshold where the booklet implies the lower one; the "$5,000 of net Nebraska
 adjustments" alternative filing test is not representable; MFS aged/blind box
 conditions not gated; dependent-filer std floor/bonus duplicate federal
-indexed values and will drift from `tax_law/baseline/std.yaml` if that file is
+indexed values and will drift from `tax_law/default/std.yaml` if that file is
 revised.
 
 ## Uncertainties

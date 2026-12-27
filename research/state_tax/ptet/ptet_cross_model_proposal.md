@@ -353,14 +353,14 @@ taxes SOI's partnership and S corporation income is already net of."
 
 ### What is built behind the switch
 
-`ptet.mode` in `config/scenarios/tax_law/baseline/ptet.yaml` selects the
+`ptet.mode` in `config/scenarios/tax_law/default/ptet.yaml` selects the
 method. The default, 0, is everything described above. Under 1:
 
 - the federal baseline takes no adjustment (`calc_ptet()`, `src/calc/ptet.R`);
 - the state calculator assigns elections and applies each state's add-back,
   credit or exclusion (`calc_st_ptet()`, `src/calc/state/st_ptet.R`), reading
   PTET law for 42 jurisdictions from
-  `config/scenarios/tax_law_state/baseline/{st}/ptet.yaml`;
+  `config/scenarios/tax_law/default/state/{st}/ptet.yaml`;
 - state totals include the PTET and the owner credit (`st_ptet` and
   `st_ptet_credit` in `src/data/post_processing/summary_stats.R`);
 - in a counterfactual run with state taxes on, records whose election, PTET

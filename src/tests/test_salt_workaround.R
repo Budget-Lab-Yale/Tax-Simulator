@@ -21,10 +21,13 @@
 # research/state_tax/ptet/01_quantify_workaround.R, 2026-10-26) on Tax-Data
 # vintage 2026102315_rebuild: SALT moved off individual returns by entity
 # type, and the federal individual income tax cost of the workaround
+# (fed_cost_bn). The cost was re-pinned on 2026-12-26 after merging main: a net
+# pass-through loss now lowers AGI, so the workaround also saves tax where it
+# pushes that income below zero (was 3.2321 and 15.8309, as in the results file)
 SALT_WORKAROUND_PINNED = tibble::tribble(
   ~year, ~moved_part_bn,     ~moved_scorp_bn,    ~fed_cost_bn,
-  2017,  16.78342868246665,  19.288940372075896, 3.232073363643132,
-  2024,  23.956494416787503, 27.858051147784003, 15.830879976810994
+  2017,  16.78342868246665,  19.288940372075896, 3.31359487360848,
+  2024,  23.956494416787503, 27.858051147784003, 15.91084854419842
 )
 SALT_WORKAROUND_PINNED_VINTAGE = '2026102315_rebuild'
 SALT_WORKAROUND_PINNED_RUNSCRIPT = 'tests/states_all_components'
@@ -74,7 +77,8 @@ test_salt_workaround = function() {
   # with equality. Kept as the pin of the formula's ordering.
   zero_vars = c('trad_contr_er1', 'trad_contr_er2', 'txbl_int', 'exempt_int',
                 'div_ord', 'div_pref', 'state_ref', 'txbl_ira_dist',
-                'gross_pens_dist', 'kg_st', 'kg_lt', 'other_gains', 'alimony',
+                'gross_pens_dist', 'kg_st', 'kg_lt', 'kg_st_carryover',
+                'kg_lt_carryover', 'other_gains', 'alimony',
                 'sole_prop', 'farm', 'gross_ss', 'ui', 'other_inc',
                 'part_passive', 'part_active_loss', 'part_passive_loss',
                 'part_179', 'scorp_passive', 'scorp_active_loss',
@@ -150,7 +154,8 @@ test_calc_ptet = function() {
 
   zero_vars = c('trad_contr_er1', 'trad_contr_er2', 'txbl_int', 'exempt_int',
                 'div_ord', 'div_pref', 'state_ref', 'txbl_ira_dist',
-                'gross_pens_dist', 'kg_st', 'kg_lt', 'other_gains', 'alimony',
+                'gross_pens_dist', 'kg_st', 'kg_lt', 'kg_st_carryover',
+                'kg_lt_carryover', 'other_gains', 'alimony',
                 'sole_prop', 'farm', 'gross_ss', 'ui', 'other_inc',
                 'part_passive', 'part_active_loss', 'part_passive_loss',
                 'part_179', 'scorp_passive', 'scorp_active_loss',
@@ -342,7 +347,7 @@ test_ptet_changes = function() {
 
 
 salt_workaround_year_totals = function(year, scenario_info, tax_law, indexes,
-                                       vat_price_offset, excess_growth_offset) {
+                                       vat_price_offset) {
 
   #----------------------------------------------------------------------------
   # Full-sample totals of the workaround for one year: the baseline data-prep
@@ -355,13 +360,11 @@ salt_workaround_year_totals = function(year, scenario_info, tax_law, indexes,
   #   - tax_law (df)              : baseline tax law
   #   - indexes (df)              : index series
   #   - vat_price_offset (df)     : VAT price offset series
-  #   - excess_growth_offset (df) : excess growth offset series
   #
   # Returns: one-row tibble of year, moved_part_bn, moved_scorp_bn,
   #          fed_cost_bn, expanded_inc_gain_bn (weighted expanded income with
-  #          the workaround less without) and max_expanded_inc_residual, the
-  #          largest per-record departure of that difference from the amount
-  #          absorbed by the Schedule E floor, and reported_matches_off,
+  #          the workaround less without), max_expanded_inc_residual, the
+  #          largest per-record size of that difference, and reported_matches_off,
   #          whether ptet.mode 1 gives exactly the federal liability, AGI and
   #          expanded income of the workaround switched off (df).
   #----------------------------------------------------------------------------
@@ -370,11 +373,12 @@ salt_workaround_year_totals = function(year, scenario_info, tax_law, indexes,
     tax_units %>%
       do_ss_cola(year, vat_price_offset) %>%
       do_capital_adjustment(year, vat_price_offset) %>%
-      do_excess_growth(scenario_info, excess_growth_offset) %>%
       calc_kg_cpi_ratio(indexes, year) %>%
       do_taxes(baseline_pr_er = NULL,
                vars_1040      = fed_calc_vars(incl_payroll = F),
-               vars_payroll   = return_vars$calc_pr)
+               vars_payroll   = return_vars$calc_pr,
+               calc_estate_flag = FALSE,
+               calc_wealth_flag = FALSE)
   }
 
   base = scenario_info$interface_paths$`Tax-Data` %>%
@@ -407,14 +411,8 @@ salt_workaround_year_totals = function(year, scenario_info, tax_law, indexes,
                          identical(taxed_reported$agi, taxed_without$agi) &&
                          identical(taxed_reported$expanded_inc, taxed_without$expanded_inc)
 
-  # Expanded income (do_taxes()) adds the amount moved back, but Schedule E
-  # income floors combined partnership and S-corporation income at zero. So
-  # the add-back is exact only while that combined income stays positive;
-  # where the amount moved pushes it below zero, expanded income is higher
-  # with the workaround by the part the floor absorbed
-  moved      = with_wa$salt_workaround_part + with_wa$salt_workaround_scorp
-  pass_thru  = taxed_without$part + taxed_without$scorp
-  floor_gain = moved - (pmax(0, pass_thru) - pmax(0, pass_thru - moved))
+  # do_taxes() adds the amount moved back to expanded income, and Schedule E
+  # income carries a net pass-through loss, so the difference should be zero
   expanded_inc_diff = taxed_with$expanded_inc - taxed_without$expanded_inc
 
   tibble(
@@ -424,7 +422,7 @@ salt_workaround_year_totals = function(year, scenario_info, tax_law, indexes,
     fed_cost_bn    = sum(taxed_with$weight *
                          (taxed_without$liab_iit - taxed_with$liab_iit)) / 1e9,
     expanded_inc_gain_bn      = sum(taxed_with$weight * expanded_inc_diff) / 1e9,
-    max_expanded_inc_residual = max(abs(expanded_inc_diff - floor_gain)),
+    max_expanded_inc_residual = max(abs(expanded_inc_diff)),
     reported_matches_off      = reported_matches_off
   )
 }
@@ -436,9 +434,8 @@ test_salt_workaround_totals = function() {
   #----------------------------------------------------------------------------
   # Pins the full-sample amounts moved and the federal cost of the workaround
   # for TY2017 and TY2024 at the values 01_quantify_workaround.R reported, and
-  # checks that expanded income with the workaround equals the amount without
-  # it plus whatever the Schedule E floor absorbed (do_taxes() adds the amount
-  # moved back; see salt_workaround_year_totals()). Requires `globals` built from the
+  # checks that the workaround leaves expanded income unchanged (do_taxes()
+  # adds the amount moved back; see salt_workaround_year_totals()). Requires `globals` built from the
   # tests/states_all_components runscript; reads full-sample microdata and
   # runs do_taxes() four times, so it needs a batch job (about 15 GB).
   #
@@ -459,21 +456,14 @@ test_salt_workaround_totals = function() {
     vat_root   = scenario_info$interface_paths$`Value-Added-Tax-Model`,
     years      = scenario_info$years
   )
-  excess_growth_offset = get_excess_growth_offset(
-    excess_growth = scenario_info$excess_growth,
-    start_year    = scenario_info$excess_growth_start_year,
-    years         = scenario_info$years
-  )
   indexes = generate_indexes(
-    macro_root           = scenario_info$interface_paths$`Macro-Projections`,
-    vat_price_offset     = vat_price_offset,
-    excess_growth_offset = excess_growth_offset
+    macro_root       = scenario_info$interface_paths$`Macro-Projections`,
+    vat_price_offset = vat_price_offset
   )
-  tax_law = build_tax_law(scenario_info, indexes)
+  tax_law = build_tax_law(scenario_info, indexes, write = FALSE)
 
   got = map_dfr(SALT_WORKAROUND_PINNED$year, salt_workaround_year_totals,
-                scenario_info, tax_law, indexes, vat_price_offset,
-                excess_growth_offset)
+                scenario_info, tax_law, indexes, vat_price_offset)
   print(as.data.frame(got), digits = 15)
 
   for (v in c('moved_part_bn', 'moved_scorp_bn', 'fed_cost_bn')) {
@@ -485,8 +475,7 @@ test_salt_workaround_totals = function() {
     }
   }
   if (any(got$max_expanded_inc_residual > 0.01)) {
-    stop('Expanded income with the workaround is no longer the amount without ',
-         'plus what the Schedule E floor absorbs: ',
+    stop('The workaround no longer leaves expanded income unchanged: ',
          paste(sprintf('%d: %.4f', got$year, got$max_expanded_inc_residual),
                collapse = '; '))
   }

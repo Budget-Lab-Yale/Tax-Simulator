@@ -47,7 +47,7 @@ Conventions used throughout:
   at `:90-97`, `hh_resources_inc` at `:226-234`, `disabled1/2` at `:262-275`,
   `prior_year_liab` at `:351-358`); "the crosswalk" =
   `research/state_tax/tax_data_gaps.csv`; "the law schema" =
-  `config/scenarios/tax_law_state/params_schema.yaml`.
+  `config/scenarios/tax_law/default/state/params_schema.yaml`.
 - Worksheet cases are written for `run_case()` in
   `src/tests/state/test_state_calc.R:56-82`; an overlay-live case sets the
   bare variable name on the unit (the resolver's branch 2 treats it as a
@@ -252,7 +252,7 @@ That is 29 scalars. `cb_income_limit_owner/renter` are filing-status mapped in
 TY2026); through 2025 every status shares one value.
 
 Dense tables (a new `credit_tables.csv` beside
-`config/scenarios/tax_law_state/baseline/mi/credits.yaml`; schema `credit_id,state,year,filing_status,key_concept,income_lower,income_upper,value`,
+`config/scenarios/tax_law/default/state/mi/credits.yaml`; schema `credit_id,state,year,filing_status,key_concept,income_lower,income_upper,value`,
 `src/data/state_tax_law.R:79-130`):
 
 ```
@@ -1269,13 +1269,13 @@ crosswalk row 496 stay as they are.
   282); row 278 (MI home heating) note "out of scope by S46(b); PE/TAXSIM
   exclusion rows"; row 496 (kicker) note "deferred by S46(c)".
 - `config/interfaces/supplemental_inputs_schema.yaml`: no new variables.
-- `config/scenarios/tax_law_state/params_schema.yaml`: the 29 `cb_*`
+- `config/scenarios/tax_law/default/state/params_schema.yaml`: the 29 `cb_*`
   scalars (§1.3), `st_agi.pension_excl_public_uncapped_min_age` (§2.1), the
   four `st_ded.retire_exempt_pub*` (§3.2), the seven
   `st_credits.retire_inc_credit_*` (§4.2); `st_credits.cb_income_limit_owner/renter`
   need no family entry (scalars, mapped in YAML).
 - A new `credit_tables.csv` beside
-  `config/scenarios/tax_law_state/baseline/mi/credits.yaml`: the
+  `config/scenarios/tax_law/default/state/mi/credits.yaml`: the
   `cb_senior_share` and `cb_exempt_rate` rows (§1.3).
 - `src/calc/state/st_credits_household.R`, `st_credits.R`, `st_agi.R`,
   `st_ded.R`, `st_credits_senior.R`: per §1.3, §2.1, §3.2, §4.2.

@@ -1,0 +1,4 @@
+# Computes state income taxes for CA SC VA CO IL.
+
+jurisdictions:
+  value: CA SC VA CO IL

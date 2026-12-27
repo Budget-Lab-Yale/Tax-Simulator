@@ -2,7 +2,7 @@
 # state provisions blocked on a variable Tax-Data lacks (decision S43). Run from
 # the repo root; exits non-zero on the first class of failure so it can gate a
 # commit. Checks: header and controlled vocabularies, yaml_file exists under
-# config/scenarios/tax_law_state/baseline/, kd_lines point at rows of
+# config/scenarios/tax_law/default/state/, kd_lines point at rows of
 # known_differences.csv for the same state (or ALL), overlay_variable is either
 # in the supplemental-inputs schema (when that file exists) or an `other:` name,
 # and no (state, provision) is duplicated.
@@ -10,7 +10,7 @@ suppressPackageStartupMessages(library(data.table))
 
 GAPS_PATH   = 'research/state_tax/tax_data_gaps.csv'
 KD_PATH     = 'src/tests/state/cross_model/known_differences.csv'
-YAML_ROOT   = 'config/scenarios/tax_law_state/baseline'
+YAML_ROOT   = 'config/scenarios/tax_law/default/state'
 SCHEMA_PATH = 'config/interfaces/supplemental_inputs_schema.yaml'
 
 HEADER = c('state', 'provision', 'yaml_file', 'yaml_line', 'required_variable', 'key',

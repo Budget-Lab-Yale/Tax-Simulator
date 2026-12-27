@@ -96,7 +96,7 @@ foreach ($childCount in 0..3) {
   }
 }
 
-$output = Join-Path $PSScriptRoot '..\..\..\config\scenarios\tax_law_state\baseline\ca\credit_tables.csv'
+$output = Join-Path $PSScriptRoot '..\..\..\config\scenarios\tax_law\default\state\ca\credit_tables.csv'
 $records |
   Sort-Object year, child_count, income_lower |
   Select-Object credit_id, state, year, income_lower, income_upper, child_count, amount |

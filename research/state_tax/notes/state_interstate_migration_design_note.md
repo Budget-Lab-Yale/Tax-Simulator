@@ -30,7 +30,7 @@ static policy simulation:
 - Most existing modules are MTR-based. The helper `apply_mtr_elasticity()` supports
   `"semi"`, `"arc"`, `"netoftax"`, and `"taxprice"` mappings from baseline vs static
   MTRs into percentage changes in a target variable.
-- The main labor-supply example, `config/scenarios/behavior/employment/bastian.R`,
+- The main labor-supply example, `src/behavior/employment/bastian.R`,
   uses changes in the net-of-tax rate, `(1 - mtr_wages)`, to model extensive-margin
   employment responses.
 
@@ -39,7 +39,7 @@ Two implications matter for migration:
 1. The default behavioral interface is centered on **national tax-unit records** and
    changes to income or filing behavior.
 2. The codebase already tolerates behavior modules that are **not purely MTR-based**.
-   For example, `config/scenarios/behavior/child_earnings/34.R` works from computed
+   For example, `src/behavior/child_earnings/34.R` works from computed
    after-tax income levels rather than only from `apply_mtr_elasticity()`.
 
 So a migration module would be new, but not conceptually out of bounds.
@@ -287,8 +287,8 @@ ambitious spatial equilibrium problem.
 
 - Repo behavior pipeline:
   `src/sim/run.R`, `src/sim/behavior.R`,
-  `config/scenarios/behavior/employment/bastian.R`,
-  `config/scenarios/behavior/child_earnings/34.R`
+  `src/behavior/employment/bastian.R`,
+  `src/behavior/child_earnings/34.R`
 - State-weight architecture:
   `research/state_tax/plan.md`
 - Split-weight precedent:

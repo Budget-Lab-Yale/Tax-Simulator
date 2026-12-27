@@ -74,7 +74,7 @@ and called from `src/sim/run.R:380`:
 - splits the unit's reported `salt_inc_sales` by the partnership and S corp shares of gross
   income;
 - compares a stable per-unit draw (`r.salt_workaround`, `src/misc/rng.R:133`) with a
-  take-up probability of 0.75 (`config/scenarios/tax_law/baseline/item.yaml`,
+  take-up probability of 0.75 (`config/scenarios/tax_law/default/item.yaml`,
   `salt_workaround_allowed_*`);
 - moves the selected SALT into `part_active_loss` and `scorp_active_loss`.
 

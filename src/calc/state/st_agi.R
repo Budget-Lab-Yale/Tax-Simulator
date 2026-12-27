@@ -396,7 +396,9 @@ calc_st_agi = function(tax_unit, fill_missings = F, credit_tables = NULL) {
   }
   # ob_passthru_as_federal: part and scorp net EVERY loss, but the federal
   # return allows a passive or at-risk-limited loss only up to Form 8582 /
-  # 6198, and part_scorp is that allowed figure (federal AGI uses it). A
+  # 6198. part_scorp is the positive half of the net amount, which was the
+  # figure in federal AGI until AGI began to take a net pass-through loss too;
+  # whether these states should follow is open (research/state_tax/plan.md). A
   # state whose form takes Schedule E as reported federally (AR1000F line
   # 19) needs part_scorp; NJ and PA build the category themselves
   # (2026-10-01 AR triage: a -$3.55M S-corporation loss federal AGI ignores

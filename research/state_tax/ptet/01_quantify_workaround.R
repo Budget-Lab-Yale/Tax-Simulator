@@ -58,17 +58,11 @@ vat_price_offset = get_vat_price_offset(
   vat_root   = scenario_info$interface_paths$`Value-Added-Tax-Model`,
   years      = scenario_info$years
 )
-excess_growth_offset = get_excess_growth_offset(
-  excess_growth = scenario_info$excess_growth,
-  start_year    = scenario_info$excess_growth_start_year,
-  years         = scenario_info$years
-)
 indexes = generate_indexes(
-  macro_root           = scenario_info$interface_paths$`Macro-Projections`,
-  vat_price_offset     = vat_price_offset,
-  excess_growth_offset = excess_growth_offset
+  macro_root       = scenario_info$interface_paths$`Macro-Projections`,
+  vat_price_offset = vat_price_offset
 )
-tax_law = build_tax_law(scenario_info, indexes)
+tax_law = build_tax_law(scenario_info, indexes, write = FALSE)
 sw_root = scenario_info$interface_paths$`State-Weights`
 if (is.null(sw_root)) stop(RUNSCRIPT, ' pins no State-Weights vintage')
 
@@ -79,11 +73,12 @@ finish_and_tax = function(tax_units, year) {
   tax_units %>%
     do_ss_cola(year, vat_price_offset) %>%
     do_capital_adjustment(year, vat_price_offset) %>%
-    do_excess_growth(scenario_info, excess_growth_offset) %>%
     calc_kg_cpi_ratio(indexes, year) %>%
     do_taxes(baseline_pr_er = NULL,
              vars_1040      = fed_calc_vars(incl_payroll = F),
-             vars_payroll   = return_vars$calc_pr)
+             vars_payroll   = return_vars$calc_pr,
+             calc_estate_flag = FALSE,
+             calc_wealth_flag = FALSE)
 }
 
 

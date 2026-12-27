@@ -9,11 +9,12 @@
 # research/state_tax/supplemental_inputs_interface.md.
 #
 # The pattern is State-Weights (src/data/state_weights.R): a yaml entry in
-# config/interfaces/interface_versions.yaml, a runscript opt-in, a pin on the
+# config/interfaces/interface_versions.yaml, a scenario opt-in, a pin on the
 # producer vintage, a parse-time check that the producer was built on the
 # Tax-Data vintage the row reads, and a reader called once per year inside
 # run_one_year(). Two things differ. The opt-in is a LIST OF VARIABLES
-# (`supplemental_inputs` runscript column), not a method switch, so a run says
+# (`supplemental_inputs` in the economy leg's states.yaml, laid out one row per
+# scenario by supplemental_settings()), not a method switch, so a run says
 # exactly which imputations it used; and the reader fills NOTHING -- an
 # uncovered record is NA, and ensure_st_data() (do_state_taxes.R) applies the
 # schema's neutral default and sets a has_<v> flag, so coverage is reported
@@ -252,9 +253,9 @@ blank_supplemental_pins = function(runscript,
 
   if (any(opted_in & !pinned_any)) {
     stop("Scenario(s) ", paste(runscript$ID[opted_in & !pinned_any], collapse = ', '),
-         " set `supplemental_inputs` but pin no producer vintage; add ",
-         "dep.<producer>.vintage and dep.<producer>.ID for one of: ",
-         paste(producers, collapse = ', '))
+         " set `supplemental_inputs` but pin no producer vintage; set ",
+         "<producer>_vintage and <producer>_id in the economy alternative's ",
+         "interfaces.yaml for one of: ", paste(producers, collapse = ', '))
   }
   runscript
 }
@@ -565,7 +566,7 @@ build_supplemental_inputs = function(tax_units, year, variables, roots,
   }
   if (length(roots) == 0) {
     stop('build_supplemental_inputs(): variables requested but no producer interface path; ',
-         'the runscript row needs dep.<producer>.vintage/ID')
+         'the economy alternative needs <producer>_vintage/_id in interfaces.yaml')
   }
   vars = schema$vars %>% filter(variable %in% variables)
 

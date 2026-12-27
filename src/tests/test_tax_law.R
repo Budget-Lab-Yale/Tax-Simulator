@@ -26,7 +26,9 @@ test_tax_law = function() {
 
   test_unrounded_mapper()
   test_eitc_childless_threshold_indexed()
-  test_eitc_mfs_separated_spouse_rule()
+  test_ui_exclusion_2020()
+  test_eitc_mfs_apart()
+  test_eitc_student_min_age()
   test_eitc_childless_spouse_age()
   test_auto_int_ded_stepped_phaseout()
   test_schedule_1a_in_qbi_and_amt()
@@ -123,7 +125,7 @@ test_eitc_childless_threshold_indexed = function() {
   # Returns: TRUE invisibly if test passes (throws otherwise).
   #----------------------------------------------------------------------------
 
-  tax_law_ids = c('baseline', 'baseline_2024', 'baseline_2024_tcja_ext',
+  tax_law_ids = c('default', 'baseline_2024', 'baseline_2024_tcja_ext', 'baseline_2024_pre_obbba',
                   'tests/baseline_2017', 'tests/tcja_2017',
                   'tests/booker_ctc_tcja_ext')
 
@@ -151,59 +153,168 @@ test_eitc_childless_threshold_indexed = function() {
 
 
 
-test_eitc_mfs_separated_spouse_rule = function() {
+test_ui_exclusion_2020 = function() {
 
   #----------------------------------------------------------------------------
-  # Regression test for the married-filing-separately EITC. mfs_eligible was 0
-  # in every year, denying separate filers the credit even after IRC 32(d)(2)
-  # (ARPA sec. 9623) allowed it from 2021 to one with a qualifying child who
-  # lived with them over half the year and lived apart from the spouse (the
-  # living-apart test is unobserved and assumed met). In every current-law
-  # configuration a separate filer must get: nothing in 2020, nothing in 2023
-  # without a qualifying child, and in 2023 with one the same credit as a
-  # head of household with the same income.
+  # In 2020 up to $10,200 of unemployment compensation was excluded from gross
+  # income for returns with AGI (figured without the exclusion) under $150,000
+  # (ARPA section 9042, IRC 85(c)). Applied per return in this model. Checks
+  # the amount excluded, the income test, the per-return cap on a joint return,
+  # that no other year excludes anything, and that taxable Social Security is
+  # figured on income after the exclusion.
   #
   # Returns: TRUE invisibly if test passes (throws otherwise).
   #----------------------------------------------------------------------------
-
-  tax_law_ids = c('baseline', 'baseline_2024', 'baseline_2024_tcja_ext',
-                  'tests/baseline_2017', 'tests/tcja_2017',
-                  'tests/booker_ctc_tcja_ext')
 
   test_indexes = expand_grid(series = c('cpi', 'chained_cpi', 'awi'),
                              year   = 1970:2040) %>%
     mutate(growth = 0.02)
 
-  # $8,000 of wages: inside every schedule's phase-in or plateau, so any
-  # eligible unit gets a positive credit
+  tax_law = build_tax_law_from_id('default', years = c(2019, 2020, 2021),
+                                  indexes = test_indexes) %>%
+    select(year, filing_status, starts_with('agi.'), starts_with('ss.'),
+           starts_with('char.'))
+
   cases = tribble(
-    ~year, ~filing_status, ~n_dep_eitc, ~should_get,
-    2020,  3,              1,           'zero',
-    2023,  3,              0,           'zero',
-    2023,  3,              1,           'hoh_amount',
-    2023,  4,              1,           'hoh_amount'
-  )
+    ~case,                                  ~year, ~filing_status, ~wages, ~ui,   ~gross_ss, ~expect_excl,
+    '2020, $15,000 of benefits',             2020,  1,              20000,  15000, 0,         10200,
+    '2020, $5,000 of benefits',              2020,  1,              20000,  5000,  0,         5000,
+    '2020, AGI before exclusion $155,000',   2020,  1,              145000, 10000, 0,         0,
+    '2020, AGI before exclusion $149,000',   2020,  1,              139000, 10000, 0,         10000,
+    '2020, joint, $25,000 (per-return cap)', 2020,  2,              20000,  25000, 0,         10200,
+    '2020, with Social Security',            2020,  1,              20000,  10000, 20000,     10000,
+    '2019, $15,000 of benefits',             2019,  1,              20000,  15000, 0,         0,
+    '2021, $15,000 of benefits',             2021,  1,              20000,  15000, 0,         0
+  ) %>%
+    mutate(r.bus_loss = 1) %>%
+    left_join(tax_law, by = c('year', 'filing_status'))
 
-  for (tax_law_id in tax_law_ids) {
-    law = build_tax_law_from_id(tax_law_id, years = c(2020, 2023),
-                                indexes = test_indexes)
-    result = cases %>%
-      mutate(dep_status = 0, age1 = 40, ei1 = 8000, agi = 8000) %>%
-      left_join(law, by = c('year', 'filing_status')) %>%
-      mutate(eitc = calc_eitc(., fill_missings = T)$eitc)
-
-    hoh = result$eitc[result$filing_status == 4]
-    ok = result %>%
-      mutate(pass = if_else(should_get == 'zero', eitc == 0,
-                            abs(eitc - hoh) < 0.01 & eitc > 0))
-    if (!all(ok$pass)) {
-      stop('MFS EITC separated-spouse rule fails in ', tax_law_id, ': ',
-           paste(sprintf('%d/fs%d/kids%d -> %.2f', ok$year, ok$filing_status,
-                         ok$n_dep_eitc, ok$eitc)[!ok$pass], collapse = '; '))
-    }
+  agi = calc_agi(cases, fill_missings = T)
+  wrong_excl = cases$case[abs(agi$ui_excl - cases$expect_excl) > 1e-6]
+  if (length(wrong_excl) > 0) {
+    stop('UI exclusion: wrong amount excluded for ', paste(wrong_excl, collapse = '; '))
+  }
+  wrong_agi = cases$case[abs(agi$agi - (cases$wages + cases$ui - cases$expect_excl + agi$txbl_ss)) > 1e-6]
+  if (length(wrong_agi) > 0) {
+    stop('UI exclusion: AGI is not income less the exclusion for ', paste(wrong_agi, collapse = '; '))
   }
 
-  message('test_eitc_mfs_separated_spouse_rule: PASSED')
+  # Taxable Social Security falls when the exclusion lowers income
+  ss_case = cases %>% filter(case == '2020, with Social Security')
+  no_excl = calc_agi(ss_case %>% mutate(agi.ui_excl_limit = 0), fill_missings = T)
+  with_excl = agi[cases$case == '2020, with Social Security', ]
+  if (!(with_excl$txbl_ss < no_excl$txbl_ss)) {
+    stop('UI exclusion: taxable Social Security does not reflect the exclusion')
+  }
+
+  message('test_ui_exclusion_2020: PASSED')
+  invisible(TRUE)
+}
+
+
+
+test_eitc_mfs_apart = function() {
+
+  #----------------------------------------------------------------------------
+  # From 2021 a married person filing separately is treated as unmarried for
+  # the EITC if they live with a qualifying child for more than half the year
+  # and live apart from the spouse (ARPA section 9623, IRC 32(d)(2)(B)). The
+  # tax unit's mfs_apart flag carries the living-apart test. Checks that such
+  # a return gets the credit of an unmarried return from 2021 and none before,
+  # that a separate return without the flag or without a child gets none in
+  # any year, and that a missing flag is read as 0 where inputs are filled.
+  #
+  # Returns: TRUE invisibly if test passes (throws otherwise).
+  #----------------------------------------------------------------------------
+
+  test_indexes = expand_grid(series = c('cpi', 'chained_cpi', 'awi'),
+                             year   = 1970:2040) %>%
+    mutate(growth = 0.02)
+
+  tax_law = build_tax_law_from_id('default', years = c(2020, 2021, 2023),
+                                  indexes = test_indexes) %>%
+    select(year, filing_status, starts_with('eitc.'))
+
+  cases = tribble(
+    ~case,                                   ~year, ~filing_status, ~mfs_apart, ~n_dep_eitc, ~expect_credit,
+    '2023, separate, apart, one child',       2023,  3,              1,          1,           T,
+    '2021, separate, apart, one child',       2021,  3,              1,          1,           T,
+    '2020, separate, apart, one child',       2020,  3,              1,          1,           F,
+    '2023, separate, not apart, one child',   2023,  3,              0,          1,           F,
+    '2023, separate, apart, no child',        2023,  3,              1,          0,           F,
+    '2023, head of household, one child',     2023,  4,              0,          1,           T
+  ) %>%
+    mutate(dep_status = F, age1 = 30, age2 = NA_integer_, ei1 = 15000, ei2 = 0,
+           agi = 15000, r.eitc_precert = 1, ei_prior_yr = 0) %>%
+    left_join(tax_law, by = c('year', 'filing_status'))
+
+  eitc = calc_eitc(cases, fill_missings = T)$eitc
+  wrong = cases$case[(eitc > 0) != cases$expect_credit]
+  if (length(wrong) > 0) {
+    stop('EITC of a separate return: wrong eligibility for ', paste(wrong, collapse = '; '))
+  }
+
+  # The separated filer's credit is the unmarried one. Head of household
+  # shares the unmarried phase-out threshold, so the two 2023 credits match
+  apart = eitc[cases$case == '2023, separate, apart, one child']
+  hoh   = eitc[cases$case == '2023, head of household, one child']
+  if (abs(apart - hoh) > 1e-6) {
+    stop('EITC of a separate return living apart (', apart,
+         ') is not the unmarried credit (', hoh, ')')
+  }
+
+  # No flag supplied: read as not living apart
+  no_flag = calc_eitc(cases %>% select(-mfs_apart), fill_missings = T)$eitc
+  if (any(no_flag[cases$filing_status == 3] != 0)) {
+    stop('EITC of a separate return: a credit was given with no mfs_apart flag')
+  }
+
+  message('test_eitc_mfs_apart: PASSED')
+  invisible(TRUE)
+}
+
+
+
+test_eitc_student_min_age = function() {
+
+  #----------------------------------------------------------------------------
+  # In 2021 the minimum age for the EITC without a qualifying child was 19, but
+  # 24 for a specified student (IRC 32(n)(1)(B)). Checks the student minimum
+  # in 2021, that it binds in no other year, that a joint return qualifies on
+  # either spouse, and that a child makes age irrelevant.
+  #
+  # Returns: TRUE invisibly if test passes (throws otherwise).
+  #----------------------------------------------------------------------------
+
+  test_indexes = expand_grid(series = c('cpi', 'chained_cpi', 'awi'),
+                             year   = 1970:2040) %>%
+    mutate(growth = 0.02)
+
+  tax_law = build_tax_law_from_id('default', years = c(2021, 2023),
+                                  indexes = test_indexes) %>%
+    select(year, filing_status, starts_with('eitc.'))
+
+  cases = tribble(
+    ~case,                             ~year, ~filing_status, ~age1, ~age2, ~student1, ~student2, ~n_dep_eitc, ~expect_credit,
+    '2021, 21, not a student',          2021,  1,              21,    NA,    0,         0,         0,           T,
+    '2021, 21, student',                2021,  1,              21,    NA,    1,         0,         0,           F,
+    '2021, 24, student',                2021,  1,              24,    NA,    1,         0,         0,           T,
+    '2021, joint, one a student',       2021,  2,              21,    22,    1,         0,         0,           T,
+    '2021, joint, both students',       2021,  2,              21,    22,    1,         1,         0,           F,
+    '2021, 21, student with a child',   2021,  1,              21,    NA,    1,         0,         1,           T,
+    '2023, 30, student',                2023,  1,              30,    NA,    1,         0,         0,           T,
+    '2023, 21, not a student',          2023,  1,              21,    NA,    0,         0,         0,           F
+  ) %>%
+    mutate(ei1 = 8000, ei2 = 0, agi = 8000, r.eitc_precert = 1) %>%
+    left_join(tax_law, by = c('year', 'filing_status'))
+
+  eitc = calc_eitc(cases, fill_missings = T)$eitc
+  wrong = cases$case[(eitc > 0) != cases$expect_credit]
+  if (length(wrong) > 0) {
+    stop('EITC student minimum age: wrong eligibility for ', paste(wrong, collapse = '; '))
+  }
+
+  message('test_eitc_student_min_age: PASSED')
   invisible(TRUE)
 }
 
@@ -221,7 +332,7 @@ federal_test_law = function(years) {
   test_indexes = expand_grid(series = c('cpi', 'chained_cpi', 'awi'),
                              year   = 1970:2040) %>%
     mutate(growth = 0.02)
-  build_tax_law_from_id('baseline', years = years, indexes = test_indexes)
+  build_tax_law_from_id('default', years = years, indexes = test_indexes)
 }
 
 

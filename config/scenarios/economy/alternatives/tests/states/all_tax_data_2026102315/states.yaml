@@ -1,0 +1,4 @@
+# Computes state income taxes for all.
+
+jurisdictions:
+  value: all

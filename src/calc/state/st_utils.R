@@ -28,7 +28,7 @@ st_param_schema = local({
   #----------------------------------------------------------------------------
 
   cache = NULL
-  function(path = './config/scenarios/tax_law_state/params_schema.yaml') {
+  function(path = file.path(state_tax_law_root(), 'params_schema.yaml')) {
     if (!is.null(cache)) {
       return(cache)
     }
@@ -337,14 +337,15 @@ st_eitc_inv_inc = function(tax_unit) {
   #----------------------------------------------------------------------------
   # Disqualifying investment income for EITC-style eligibility, mirroring
   # the federal EITC composition (eitc.R) -- the measure a state's own
-  # ceiling (FTB 3514, Schedule M1WFC/M1CWFC) is tested against.
+  # ceiling (FTB 3514, Schedule M1WFC/M1CWFC) is tested against. Net rent and
+  # net estate and trust income count; pass-through income does not.
   #
   # Returns: per-row investment income (dbl[]).
   #----------------------------------------------------------------------------
 
   tax_unit$txbl_int + tax_unit$exempt_int +
     tax_unit$div_ord + tax_unit$div_pref + pmax(0, tax_unit$txbl_kg) +
-    pmax(0, tax_unit$sch_e - tax_unit$part_scorp)
+    pmax(0, tax_unit$net_rent + tax_unit$net_estate)
 }
 
 

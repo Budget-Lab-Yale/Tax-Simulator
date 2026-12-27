@@ -98,6 +98,10 @@ taxsim_crosswalk = function(tax_units, state = 'No state',
 
   tax_units %>%
     
+    # Schedule D lines 7 and 15, net of the prior-year loss carryovers
+    mutate(kg_st = kg_st - kg_st_carryover,
+           kg_lt = kg_lt - kg_lt_carryover) %>%
+    
     # Rename existing variables
     rename(
       
@@ -117,7 +121,7 @@ taxsim_crosswalk = function(tax_units, state = 'No state',
       
       # Capital income
       dividends = div_pref,
-      stcg      = kg_st, 
+      stcg      = kg_st,
       ltcg      = kg_lt,
       
       # OASDI (TAXSIM-35 name is gssi; other spellings are silently dropped)
@@ -200,8 +204,8 @@ taxsim_crosswalk = function(tax_units, state = 'No state',
       ssemp = 0,
       
       # Other property income, mirroring our AGI's Schedule E concept
-      # (calc_agi(): sch_e = part_scorp + net_rent + net_estate, pass-through
-      # losses clamped), less the SE portion of partnership income already
+      # (calc_agi(): sch_e = part + scorp + net_rent + net_estate, gain or
+      # loss), less the SE portion of partnership income already
       # counted in the SECA-subject inputs, less non-SE QBI income moved to
       # the scorp input, plus Form 4797 gains (no TAXSIM input of their own;
       # other_gains is in our AGI)

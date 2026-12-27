@@ -150,6 +150,7 @@ st_credits_earned = function(tax_unit, st_hh_credit, credit_tables = NULL,
   # conforming states adopt (FTB 3514). Its living-apart condition is
   # unobserved and assumed met.
   # Disqualifying investment income, mirroring the federal EITC composition
+  # (net rent and net estate and trust income, but not pass-through income)
   # (eitc.R) -- states with their own ceiling (FTB 3514) set the limit;
   # default .inf imposes no state-side test
   earned_credit_inv_inc = st_eitc_inv_inc(tax_unit)

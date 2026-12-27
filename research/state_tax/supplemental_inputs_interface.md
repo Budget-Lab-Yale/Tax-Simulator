@@ -97,17 +97,23 @@ US-obligation share of taxable interest and the 0.75 own-state share of
 exempt interest — are the first entries, with those values as defaults, so a
 producer can publish record-level shares with no code change.
 
-## 4. Runscript opt-in and validation
+## 4. Scenario opt-in and validation
 
-- `supplemental_inputs`: space-delimited variable names. No `all`: a run
-  names exactly what it consumes.
-- `dep.<Producer>.vintage` / `dep.<Producer>.ID`: the producer pin. No
-  producer has a default vintage while provisional, so an opted-in row must
-  pin explicitly.
+Both settings are in the scenario's economy leg (runscript columns until
+2026-12-26):
+
+- `states.yaml`, `supplemental_inputs`: space-delimited variable names, or
+  `none`. No `all`: a run names exactly what it consumes.
+- `interfaces.yaml`, `affordability_index_vintage` and `affordability_index_id`
+  (one pair per producer): the producer pin. The default vintage is `none` while
+  the producer is provisional, so a scenario that opts in must pin explicitly.
+
+"Row" below means one scenario's settings, which `supplemental_settings()` lays
+out as a row for the checks.
 
 `parse_globals()` enforces, in order (`src/data/supplemental_inputs.R`):
 
-1. A row may opt in only if it sets `states`.
+1. A row may opt in only if it computes state taxes.
 2. Rows that do not opt in have every producer pin blanked (as State-Weights
    is on federal-only rows), so the run neither records nor requires the
    producer directory.

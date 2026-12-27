@@ -222,8 +222,8 @@ Additional anchors as they appear:
 
 | Piece | Where | Notes |
 |---|---|---|
-| PTET law parameters | `config/scenarios/tax_law_state/baseline/{st}/ptet.yaml` | Generated from `ptet_state_law.csv`, with citations; `params_schema.yaml` gains `ptet.*` |
-| National expected-rate series | `config/scenarios/tax_law/baseline/item.yaml` (or a new `ptet.yaml`) | Precomputed from State-Weights by year and entity type |
+| PTET law parameters | `config/scenarios/tax_law/default/state/{st}/ptet.yaml` | Generated from `ptet_state_law.csv`, with citations; `params_schema.yaml` gains `ptet.*` |
+| National expected-rate series | `config/scenarios/tax_law/default/item.yaml` (or a new `ptet.yaml`) | Precomputed from State-Weights by year and entity type |
 | `calc_ptet()` | `src/calc/do_taxes.R`, replacing `do_salt_workaround_baseline()` | Writes `ptet_scorp` and `ptet_part`; election rule and calibration parameters |
 | Federal application | `do_taxes()` data adjustments | Income reduction and SALT reduction as in 4.4 |
 | State add-back and credit or exclusion | `src/calc/state/st_agi.R`, `st_credits.R` | As in 4.5; new outputs `st_ptet_credit` and `st_ptet_addback` |

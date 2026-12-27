@@ -1,0 +1,11 @@
+# Reads Tax-Data vintage 2026092720_filer_refit_v2 and the State-Weights vintage
+# fit on it.
+
+tax_data_vintage:
+  value: '2026092720_filer_refit_v2'
+
+tax_data_id:
+  value: baseline
+
+state_weights_vintage:
+  value: 'dryrun_B_2022_2023'

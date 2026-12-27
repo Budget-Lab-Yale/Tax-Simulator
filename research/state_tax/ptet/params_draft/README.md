@@ -13,7 +13,7 @@ superseded_by: null
 
 A pass-through entity tax (PTET) is an elective state income tax paid by a partnership or S corporation on its owners' shares. The entity deducts it federally without limit, so the owners route state tax around the federal SALT (state and local tax) deduction cap. The owners then get a state credit or an income exclusion.
 
-**Applied 2026-11-11.** The 42 parameter files drafted here now live in the state law tree as `config/scenarios/tax_law_state/baseline/{st}/ptet.yaml`, and the `st_ptet.*` names are in `config/scenarios/tax_law_state/params_schema.yaml`. The loader parses them, and the state calculator reads them only under the new PTET treatment (`ptet.mode` 1, off by default; `research/state_tax/plan.md` section 3.2). This page stays as the record of the encoding choices, the corrections to `research/state_tax/ptet/ptet_state_law.csv`, and the law items still on secondary sources. The 42 jurisdictions are the 41 states with a broad income tax plus DC.
+**Applied 2026-11-11.** The 42 parameter files drafted here now live in the state law tree as `config/scenarios/tax_law/default/state/{st}/ptet.yaml`, and the `st_ptet.*` names are in `config/scenarios/tax_law/default/state/params_schema.yaml`. The loader parses them, and the state calculator reads them only under the new PTET treatment (`ptet.mode` 1, off by default; `research/state_tax/plan.md` section 3.2). This page stays as the record of the encoding choices, the corrections to `research/state_tax/ptet/ptet_state_law.csv`, and the law items still on secondary sources. The 42 jurisdictions are the 41 states with a broad income tax plus DC.
 
 ## Contents of each `{st}/ptet.yaml`
 
@@ -98,7 +98,7 @@ Facts corrected in notes only:
 
 ## Disagreements with our own state parameters
 
-Each of these is a gap in the individual-tax files of `config/scenarios/tax_law_state/baseline/`, not in the PTET files, and needs a separate fix. Do not edit those files while the all-state jobs run.
+Each of these is a gap in the individual-tax files of `config/scenarios/tax_law/default/state/`, not in the PTET files, and needs a separate fix. Do not edit those files while the all-state jobs run.
 
 | File | Ours | Enacted law | Source |
 |---|---|---|---|
