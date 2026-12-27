@@ -251,12 +251,13 @@ test_state_calc = function() {
            expect = list(st_tax_pre_credit = 0.109 * 25002000),
            label = 'NY-14 top rate on all income above $25 million')
 
-  # ME-IDX, LA-IDX: amounts printed through 2025 are first indexed in 2026, on
-  # prices from 2024 (2.5 percent a year here). An index chain cannot start late,
-  # so i_measure runs from 2017 and only i_base_year waits until 2026
-  indexed = function(st, name, years) {
+  # ME-IDX, LA-IDX: Maine's amounts are printed through 2025 and indexed from 2026,
+  # and Louisiana's printed through 2026 (RIB 26-019) and indexed from 2027, on
+  # prices that grow 2.5 percent a year here. An index chain cannot start late,
+  # so i_measure runs from 2017 and only i_base_year waits
+  indexed = function(st, name, years, status = 1) {
     law %>%
-      filter(state == st, filing_status == 1, year %in% years) %>%
+      filter(state == st, filing_status == status, year %in% years) %>%
       arrange(year) %>%
       pull(all_of(name))
   }
@@ -267,9 +268,13 @@ test_state_calc = function() {
       all.equal(indexed('ME', 'st_ded.std_amount', c(2025, 2027)), c(15000, 15750)),
     'LA-IDX exemption' =
       all.equal(indexed('LA', 'st_exempt.personal_amount', 2025:2027),
-                c(12500, 12812, 13133)),
+                c(12500, 12838, 13159)),
+    'LA-IDX joint exemption is twice the single one' =
+      all.equal(indexed('LA', 'st_exempt.personal_amount', 2024:2035, status = 2),
+                2 * indexed('LA', 'st_exempt.personal_amount', 2024:2035)),
     'LA-IDX retirement exclusion' =
-      all.equal(indexed('LA', 'st_agi.pension_excl_65plus', 2025:2026), c(12000, 12300))
+      all.equal(indexed('LA', 'st_agi.pension_excl_65plus', 2025:2027),
+                c(12000, 12324, 12632))
   )
 
   # NY-4: 2026 ESCC style 2: MFJ AGI 113,000, deps ages 2 and 6.

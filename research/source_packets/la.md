@@ -59,7 +59,7 @@ Last updated: `2026-12-27`
   taxpayer and per blind taxpayer, restructured for TY2025 with every add-on
   repealed
 - Known approximations: the more-than-eight-exemptions table rule; the
-  TY2026 indexed amounts
+  indexed amounts after TY2026
 
 ### `credits.yaml`
 
@@ -187,18 +187,15 @@ decimal; LA-11a and LA-11b the nonrefundable share and the $25 backstop.
 
 ## Unverified
 
-- The TY2026 indexed exemption and retirement-exclusion amounts: the CPI-U
-  formula is enacted but the amounts are unpublished, and the statute
-  specifies no rounding rule or base period. The encoding indexes with no
-  rounding, which is the literal reading; replace with transcriptions when
-  LDR publishes.
 - Bill numbers HB 278, HB 274 and HB 10 come from search titles rather than
   enrolled PDFs.
 - The constitutional text of Art. VII section 4(A) itself was not retrieved.
 - The published table rule for returns with more than eight exemptions is
   internally inconsistent in the booklet and was not resolved.
-- An "Acts 2025, No. 473, eff. Jan 1 2026" amendment appears in the current
-  text of R.S. 47:293. The 2025 session was not surveyed.
+- The 2025 and 2026 sessions were searched, not surveyed. Bills to cut the rate or add
+  a deduction at 65 (HB 667 of 2025; HB 411 and HB 898 of 2026) were found with no sign
+  of enactment; R.S. 47:32, 47:44.1 and 47:294 show no amendment after Act 11 of 2024 on
+  the legislature's site as read 2026-12-27. Recheck for TY2027.
 - Withholding tables, IT-540B nonresident proration, and estate and trust
   provisions were not surveyed.
 
@@ -207,8 +204,22 @@ decimal; LA-11a and LA-11b the nonrefundable share and the $25 backstop.
 The $12,500/$25,000 exemption and the $12,000 retirement exclusion are now indexed
 from TY2026. The YAML had named the price index only from 2026, and an index chain
 cannot start late, so both had stayed at the TY2025 amount in every projected year.
-The base year is 2024, so 2026 grows by one year of prices, as RIB 25-012 describes.
+The TY2026 amounts are now transcribed, as below.
 
-The LDR 2026 withholding tables (RIB 26-005) use $12,875 and $25,750. The encoding
-gives about $12,830 on the Budget Lab index series. LDR says the amount on the TY2026
-return may differ from the withholding figure.
+## TY2026 amounts and statute text 2026-12-27
+
+Read in full: R.S. 47:294, 47:44.1 and 47:32 (legis.la.gov), RIB 26-019, and Act 473 of
+2025.
+
+- RIB 26-019 (September 28, 2026) publishes the TY2026 amounts: standard deduction
+  $12,838 single and separate, $25,676 joint, head of household and surviving spouse;
+  retirement exemption $12,324. All are 2.7% above TY2025. Encoded; indexed from TY2027.
+- The $12,875 and $25,750 of the withholding tables (RIB 26-005) were an estimate.
+- R.S. 47:294(B) and 47:44.1(A) give the base period: each year is the prior year's amount
+  raised by the CPI-U increase "for the previous calendar year". Neither states a rounding
+  rule; the bulletin's amounts are whole dollars.
+- R.S. 47:294(A)(2) sets the joint amount at 200% of the single amount, so the YAML derives
+  it from the single amount.
+- Act 473 of 2025 amends only the construction code retrofitting deduction, R.S. 47:293(2):
+  cap raised from $5,000 to $10,000 and "fortified home" costs added, from TY2026. The data
+  hold no retrofitting costs, so it is not modeled.
