@@ -1,6 +1,6 @@
 # Cross-model validation: DC
 
-Class: broad | Generated: 2026-10-13 | Verdict: **NEEDS REVIEW**
+Class: broad | Generated: 2026-12-28 | Verdict: **PASS**
 
 Acceptance: match@$100 >= 95% in every canonical-window cell
 (2017-2020 TAXSIM, 2021+ PolicyEngine), on the clean subset where
@@ -10,24 +10,75 @@ defined (federally aligned records; see README).
 
 | year|model        |     n| n_clean| match_15| match_100| match_15_clean| match_100_clean| share_both_zero| median_abs_diff| mean_signed|
 |----:|:------------|-----:|-------:|--------:|---------:|--------------:|---------------:|---------------:|---------------:|-----------:|
-| 2017|taxsim       |  7698|    5447|   0.6425|    0.7253|         0.8131|          0.8717|          0.0996|          0.0049|     19.7737|
-| 2017|taxsim       | 12803|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2018|taxsim       | 10391|    6647|   0.7115|    0.8146|         0.8757|          0.9252|          0.0963|          0.1766|     44.5036|
-| 2018|taxsim       | 10111|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2019|taxsim       | 10292|    6643|   0.7090|    0.8150|         0.8764|          0.9279|          0.0937|          0.2215|     45.4643|
-| 2019|taxsim       | 10210|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2020|taxsim       | 10473|    6626|   0.6994|    0.8092|         0.8682|          0.9267|          0.0959|          0.1600|     68.6911|
-| 2020|taxsim       | 10023|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2021|policyengine |  1133|     365|   0.3557|    0.5154|         0.7370|          0.7781|          0.0680|         78.5491|    -40.4892|
-| 2021|policyengine |   402|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2022|policyengine |  1141|     444|   0.4706|    0.5776|         0.8108|          0.8491|          0.0841|         25.2426|  -1333.7861|
-| 2022|policyengine |   386|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2023|policyengine |  1102|     447|   0.4564|    0.5581|         0.7942|          0.8255|          0.0826|         40.2505|   -448.3890|
-| 2023|policyengine |   428|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2024|policyengine |  1128|     460|   0.4441|    0.5488|         0.7826|          0.8391|          0.0966|         47.5764|   -206.6775|
-| 2024|policyengine |   399|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2025|policyengine |  1132|     117|   0.3940|    0.5168|         0.8803|          0.9145|          0.0883|         79.6634|  -5995.2064|
-| 2025|policyengine |   394|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2017|taxsim       |  6915|    5138|   0.7799|    0.8636|         0.9118|          0.9681|          0.1158|          0.0039|     -2.7904|
+| 2017|taxsim       | 13588|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2018|taxsim       |  9554|    6422|   0.7745|    0.8742|         0.9044|          0.9581|          0.0999|          0.0800|      5.3453|
+| 2018|taxsim       | 10947|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2019|taxsim       |  9493|    6404|   0.7749|    0.8735|         0.9038|          0.9566|          0.0995|          0.0337|      5.4183|
+| 2019|taxsim       | 11015|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2020|taxsim       |  9641|    6457|   0.7751|    0.8729|         0.9040|          0.9562|          0.0993|          0.0050|      6.1450|
+| 2020|taxsim       | 10862|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2021|policyengine |  5443|    2260|   0.5106|    0.7231|         0.9354|          0.9637|          0.0852|         12.0044|   -874.1330|
+| 2021|policyengine |  3401|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2022|policyengine |  5524|    2459|   0.5943|    0.7105|         0.9280|          0.9679|          0.0892|          2.3180|  -1395.0597|
+| 2022|policyengine |  3291|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2023|policyengine |  5434|    2648|   0.5962|    0.7102|         0.9147|          0.9551|          0.0909|          1.1226|  -2083.7903|
+| 2023|policyengine |  3386|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2024|policyengine |  5406|    2659|   0.5995|    0.7100|         0.9180|          0.9552|          0.0919|          1.1630|  -2126.9615|
+| 2024|policyengine |  3410|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2025|policyengine |  5165|    1996|   0.5702|    0.6894|         0.9218|          0.9589|          0.0912|          4.5579|  -1020.8430|
+| 2025|policyengine |  3649|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+
+## Mismatch stage diagnosis (TAXSIM |diff| > $15)
+
+| year|fed_aligned |stage            |    n|
+|----:|:-----------|:----------------|----:|
+| 2017|TRUE        |1 state AGI      |  576|
+| 2017|TRUE        |2 exemptions     |   77|
+| 2017|TRUE        |3 deductions     |  123|
+| 2017|TRUE        |5 state EITC     |  245|
+| 2017|TRUE        |6 other credits  |   40|
+| 2017|TRUE        |7 rate/rounding  |  170|
+| 2017|FALSE       |1 state AGI      | 9221|
+| 2017|FALSE       |2 exemptions     |  979|
+| 2017|FALSE       |3 deductions     | 2046|
+| 2017|FALSE       |4 taxable income |   59|
+| 2017|FALSE       |5 state EITC     |  662|
+| 2017|FALSE       |6 other credits  |    1|
+| 2017|FALSE       |7 rate/rounding  |   33|
+| 2018|TRUE        |1 state AGI      | 1093|
+| 2018|TRUE        |3 deductions     |  364|
+| 2018|TRUE        |5 state EITC     |  234|
+| 2018|TRUE        |6 other credits  |   32|
+| 2018|TRUE        |7 rate/rounding  |  127|
+| 2018|FALSE       |1 state AGI      | 8045|
+| 2018|FALSE       |3 deductions     | 1655|
+| 2018|FALSE       |4 taxable income |    1|
+| 2018|FALSE       |5 state EITC     |  648|
+| 2018|FALSE       |6 other credits  |    3|
+| 2018|FALSE       |7 rate/rounding  |   55|
+| 2019|TRUE        |1 state AGI      | 1143|
+| 2019|TRUE        |3 deductions     |  355|
+| 2019|TRUE        |5 state EITC     |  232|
+| 2019|TRUE        |6 other credits  |   31|
+| 2019|TRUE        |7 rate/rounding  |  121|
+| 2019|FALSE       |1 state AGI      | 8119|
+| 2019|FALSE       |3 deductions     | 1611|
+| 2019|FALSE       |4 taxable income |    1|
+| 2019|FALSE       |5 state EITC     |  637|
+| 2019|FALSE       |6 other credits  |    3|
+| 2019|FALSE       |7 rate/rounding  |   56|
+| 2020|TRUE        |1 state AGI      | 1115|
+| 2020|TRUE        |3 deductions     |  354|
+| 2020|TRUE        |5 state EITC     |  229|
+| 2020|TRUE        |6 other credits  |   31|
+| 2020|TRUE        |7 rate/rounding  |  121|
+| 2020|FALSE       |1 state AGI      | 8134|
+| 2020|FALSE       |3 deductions     | 1550|
+| 2020|FALSE       |4 taxable income |    1|
+| 2020|FALSE       |5 state EITC     |  645|
+| 2020|FALSE       |6 other credits  |    6|
+| 2020|FALSE       |7 rate/rounding  |   61|
 
 ## Known differences applied
 
@@ -53,4 +104,12 @@ defined (federally aligned records; see README).
 |ALL   |both         |     2017|     2025|structural         |exclude  |Child and dependent care credit take-up: the federal calculator draws 90% take-up for the care credit (cdctc.R, calibrated to 2019 claims) and every state care credit shares the draw (JI 2026-10-08); TAXSIM and PolicyEngine assume full take-up. A family with care expenses drawn as a non-taker gets no state care credit from us and the full credit from them; where federal tax is zero either way the record stays federally aligned. Keyed on care expenses with the draw at zero (in a state without a care credit the hits match and drop out harmlessly)                                                                                                                                                                                                                                       |
 |ALL   |policyengine |     2021|     2025|federal-side       |exclude  |Our federal child and dependent care credit (src/calc/functions/credits/cdctc.R) has no bar on married-filing-separately returns; IRC 21(e)(2) denies the credit to separate filers unless the spouses lived apart for the last six months (treated as unmarried), which the PUF does not identify. PolicyEngine pays such filers nothing federally (probe 2026-10-09, MD 2024 records 40953, 48820, 42620: cdcc 0), so every state credit built on the federal one (MD 502CR Part B here) diverges by the state credit. Federal-side: documented, not fixed in the state workstream                                                                                                                                                                                                                         |
 |ALL   |policyengine |     2021|     2025|input-coverage     |exclude  |PolicyEngine twin of the per-state TAXSIM crosswalk rows: the PolicyEngine input carries property tax, mortgage interest and charitable gifts but no investment interest or other itemized deductions (Schedule A lines 9 and 16, our inv_int_item_ded_potential + other_item_ded_potential = xw_unhanded_item), so a state itemized deduction built from federal Schedule A is short by them in PolicyEngine. Found on IA 2022 records 220684 and 163276: PolicyEngine's Iowa itemized deductions are lower than ours by exactly other_item_exp ($7,819 and $848)                                                                                                                                                                                                                                           |
+|DC    |policyengine |     2021|     2025|input-coverage     |exclude  |Schedule H property tax credit (D.C. Code 47-1806.06), refundable, up to $1,025 (2017) rising to $1,425 (2025), on rent or property tax relative to household income. Omitted on our side: rent paid and household income are Tier-1 data gaps (rent_paid / property_tax_paid overlays, tax_data_gaps.csv). PolicyEngine pays it (the 2026-08 close-out found PE residual masses at the $1,250 / $1,325 maxima). Keyed on the PE credit                                                                                                                                                                                                                                                                                                                                                                      |
+|DC    |policyengine |     2021|     2025|omitted-credit     |exclude  |Keep Child Care Affordable Tax Credit (D.C. Code 47-1806.15), refundable, up to $1,000-$1,200 per child under 4, D.C.-taxable-income capped. Omitted on our side: it requires expenses paid to a LICENSED D.C. child development facility (a strict subset of the federal section 21 expenses in care_exp) and bars subsidy recipients, both unobserved (packet item 3). PolicyEngine pays it on childcare_expenses. Keyed on the PE credit                                                                                                                                                                                                                                                                                                                                                                  |
+|DC    |taxsim       |     2017|     2020|external-model-bug |exclude  |T55: TAXSIM pays D.C.'s childless-worker EITC (47-1806.04(f)(1)(C)) to childless filers outside the federal 25-64 age band -- typically the full $529 maximum (TY2019) to 18-24-year-olds whom neither the federal nor the D.C. credit reaches. The D.C. childless credit starts from the federal childless eligibility (age 25-64); PolicyEngine (dc_eitc_without_qualifying_child) applies the same federal age test we do. Re-score 2026-10-15: 171-206 clean misses a year, each TAXSIM's v39 over ours with no dependents. Keyed on that                                                                                                                                                                                                                                                                |
+|DC    |policyengine |     2021|     2025|external-model-bug |exclude  |P42: policyengine-us 1.775.7 pays the D.C. EITC to CHILDLESS married-filing-separately filers. D.C. Code 47-1806.04(f)(1)(C) grants the childless credit to an individual "who is eligible for an earned income tax credit" under IRC 32, and 32(d) requires married individuals to file jointly (the ARPA separated-spouse exception from TY2021 needs a qualifying child); the 2019 D-40 booklet also states the credit is not allowed if married filing separately. Probe 2026-10-15: twelve TY2021 and ~7-10 later-year separate filers, PE $130-$1,150, ours 0. Keyed on a childless separate filer with a PE credit                                                                                                                                                                                    |
+|DC    |policyengine |     2021|     2025|input-coverage     |exclude  |D.C. EITC for separate filers WITH children (TY2021+, the IRC 32(d)(2)(B) separated-spouse rule the D.C. credit follows): Tax-Data carries n_dep_eitc = 0 for every separate filer (STATUS.md), so our federal and D.C. credits are zero where PolicyEngine pays one. Keyed on a separate filer with dependents and a PE credit                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+|DC    |policyengine |     2025|     2025|structural         |exclude  |Out-of-state municipal bond interest: from TY2025 D.C. taxes interest on other jurisdictions' obligations (47-1803.02(a)(1)(B)(ii)). This row covered 2021-2024 until 2026-12-28, but in those years PolicyEngine was right and our addback was the error. Which bonds a filer holds is unobserved; we assume OWN_STATE_MUNI_SHARE = 75% is the District's own and add back the other 25%; policyengine-us 1.775.7 adds back nothing (dc_additions on probed records: 339465, 216141, 431362 -- the same records and amounts as the NM/ME/WV rows). Keyed where the 25% we add back is worth more than $100 at 8.5%                                                                                                                                                                                          |
+|DC    |policyengine |     2021|     2025|omitted-credit     |exclude  |D.C. addback of pass-through losses in excess of $12,000, the companion of the unincorporated business (Form D-30) carve-out -- packet known difference 1, both sides omitted on ours because business-level income and loss composition is not observable. PolicyEngine models the addback (dc_self_employment_loss_addition), so its D.C. AGI runs $10,000-$140,000 above ours on large-loss records (probe 2026-10-15: 147541, 242760, 431446). Keyed on the PE addback                                                                                                                                                                                                                                                                                                                                   |
+|DC    |taxsim       |     2017|     2020|external-model-bug |exclude  |T56: TAXSIM phases out D.C.'s childless-worker EITC on federal AGI alone. The D.C. childless worksheet (47-1806.04(f)(1)(C)) reduces the credit by its phase-out rate times the excess of the GREATER of earned income or federal AGI over the threshold -- the federal rule, which PolicyEngine (dc_eitc_without_qualifying_child: greater_of = max(earnings, agi)) and we both apply. Where losses pull AGI below earnings, TAXSIM pays $100-$500 we and PE do not (TY2018: 436084, 297193, 426393; earned $20,500-$25,500 against AGI $17,700-$22,100). Keyed on a childless record with earnings above AGI and a TAXSIM credit over ours                                                                                                                                                                 |
 

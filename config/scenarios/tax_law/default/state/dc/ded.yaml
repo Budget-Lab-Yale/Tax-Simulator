@@ -2,12 +2,13 @@
 # District of Columbia: deductions (D-40 line 16; Schedule S Calculations F,
 # G-1 and J).
 #
-# THREE DEDUCTION REGIMES:
+# DEDUCTION REGIMES:
 #   2017      DC's own amounts, with NO aged or blind add-on at all
 #   2018-2024 conformity to the FEDERAL standard deduction and the federal
 #             additional amounts
 #   2025      DC decouples again and REFUSES the OBBBA increase, publishing its
 #             own $15,000 / $30,000 / $22,500 with $1,600/$2,000 add-ons
+#             (through 2029; the federal deduction returns in 2030)
 #
 # The TY2025 dependent-filer treatment was the packet's highest-magnitude open
 # call and is now CLOSED from the booklet: the TY2025 D-40 standard-deduction
@@ -40,6 +41,12 @@ filing_status_mapper:
     '3': item_limit_thresh_separate
     '4': item_limit_thresh_regular
 
+std_equals_federal:
+  value:
+    '2017': 0
+    '2030': 1
+  reference: 'D.C. Code 47-1801.04(44), https://code.dccouncil.gov/us/dc/council/code/sections/47-1801.04: "For taxable years beginning after December 31, 2029, the standard deduction as prescribed in section 63(c) of the Internal Revenue Code". This brings back the federal amounts for age, blindness and dependent filers as well'
+
 std_single:
   value:
     '2017': 5650
@@ -52,7 +59,7 @@ std_single:
     '2024': 14600
     '2025': 15000
     '2026': 15000
-  reference: 'D.C. Code 47-1801.04(44). TY2017 is the District''s own amount (D-40 booklet); TY2018-2024 conform to the federal standard deduction; TY2025 the District decouples and sets its own $15,000, refusing the OBBBA increase (2025 D-40 booklet, "The District has established its own basic standard deduction amounts"). The TY2023 figure is corroborated by the TY2024 booklet''s "increasing from $13,850 to $14,600" line. TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, not encoded). The 2026 D-40ES prints the higher federal amounts because it predates the act'
+  reference: 'D.C. Code 47-1801.04(44). TY2017 is the District''s own amount (D-40 booklet); TY2018-2024 conform to the federal standard deduction; TY2025 the District decouples and sets its own $15,000, refusing the OBBBA increase (2025 D-40 booklet, "The District has established its own basic standard deduction amounts"). The TY2023 figure is corroborated by the TY2024 booklet''s "increasing from $13,850 to $14,600" line. TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, see std_equals_federal). The 2026 D-40ES prints the higher federal amounts because it predates the act'
 std_joint:
   value:
     '2017': 10275
@@ -65,7 +72,7 @@ std_joint:
     '2024': 29200
     '2025': 30000
     '2026': 30000
-  reference: 'Same source; married filing jointly and qualifying widow(er). TY2023 corroborated by the TY2024 booklet''s "increasing from $27,700 to $29,200". TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, not encoded). The 2026 D-40ES prints the higher federal amounts because it predates the act'
+  reference: 'Same source; married filing jointly and qualifying widow(er). TY2023 corroborated by the TY2024 booklet''s "increasing from $27,700 to $29,200". TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, see std_equals_federal). The 2026 D-40ES prints the higher federal amounts because it predates the act'
 std_head:
   value:
     '2017': 7800
@@ -78,7 +85,7 @@ std_head:
     '2024': 21900
     '2025': 22500
     '2026': 22500
-  reference: 'Same source; head of household. TY2023 corroborated by the TY2024 booklet''s "increasing from $20,800 to $21,900". TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, not encoded). The 2026 D-40ES prints the higher federal amounts because it predates the act'
+  reference: 'Same source; head of household. TY2023 corroborated by the TY2024 booklet''s "increasing from $20,800 to $21,900". TY2026: OTR notice of October 1, 2026 tax changes, https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes (District amounts set separately from the federal deduction for TY2026-2029; the federal amount returns in TY2030, see std_equals_federal). The 2026 D-40ES prints the higher federal amounts because it predates the act'
 
 # Additional standard deduction PER BOX (aged 65+ or blind). DC had none at all
 # in 2017; from 2018 it follows the federal per-instance amounts, which are

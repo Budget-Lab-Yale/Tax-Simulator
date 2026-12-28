@@ -4508,6 +4508,38 @@ test_state_calc = function() {
            expect = list(st_agi = 50000),
            label = 'DC-12b TY2025 Schedule 1-A deductions denied')
 
+  # DC-13 (2026-12-28): other states' municipal interest is taxable from
+  # TY2025 only. 25% of 4,000 is treated as out of state
+  run_case('DC', 2024,
+           list(agi = 50000, wages1 = 50000, ei1 = 50000, exempt_int = 4000),
+           expect = list(st_agi = 50000),
+           label = 'DC-13a TY2024 municipal interest not added back')
+  run_case('DC', 2025,
+           list(agi = 50000, wages1 = 50000, ei1 = 50000, exempt_int = 4000),
+           expect = list(st_agi = 51000),
+           label = 'DC-13b TY2025 out-of-state municipal interest added back')
+  # DC-14: the federal standard deduction returns in TY2030
+  run_case('DC', 2029,
+           list(agi = 60000, wages1 = 60000, ei1 = 60000, std_ded_potential = 18000),
+           expect = list(st_std_ded = 15000),
+           label = 'DC-14a TY2029 District standard deduction')
+  run_case('DC', 2030,
+           list(agi = 60000, wages1 = 60000, ei1 = 60000, std_ded_potential = 18000),
+           expect = list(st_std_ded = 18000),
+           label = 'DC-14b TY2030 federal standard deduction')
+  # DC-15: the federal investment income limit (11,950 in TY2025) applies to
+  # the childless-worker credit. 7.65% x 10,000 = 765, capped at 649
+  run_case('DC', 2025,
+           list(age1 = 40, agi = 21950, wages1 = 10000, ei1 = 10000,
+                txbl_int = 11950),
+           expect = list(st_earned_credit = 649),
+           label = 'DC-15a childless credit at the investment income limit')
+  run_case('DC', 2025,
+           list(age1 = 40, agi = 21951, wages1 = 10000, ei1 = 10000,
+                txbl_int = 11951),
+           expect = list(st_earned_credit = 0),
+           label = 'DC-15b childless credit over the investment income limit')
+
   #--------------------------------------------------------------------------
   # NEBRASKA (Form 1040N, Schedules I/II, Form 2441N)
   #--------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 
 State: `DC`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-12-26` (TY2026 law); previous: `2026-10-08`
+Last updated: `2026-12-28` (four corrections from the 2025 D-40 and the October 2026 notice); previous: `2026-12-26`
 
 > **Status note (as of 2026-08-15), kept from the packet's former Status line:**
 > ENCODED 2026-08-13 (baseline/dc/, tests DC-1..DC-10); cross-model TRIAGED 2026-08-15
@@ -206,8 +206,8 @@ TAXSIM 2017-2020: 0.963 / 0.950 / 0.954 / 0.956. PolicyEngine 2021-2025:
    `earned_credit_style 1` computes `min(curve(earned), curve(AGI))`, exact
    when both sit in the same region but **overstating** (by up to the full
    maximum, <= $649) for units whose earned income is still phasing in while
-   AGI is past the phase-out start. Compounded by the absent investment-income
-   disqualifier, which also overstates eligibility. (The age-65 ceiling was a
+   AGI is past the phase-out start. (The investment income limit was a second
+   gap; `earned_credit_inv_inc_limit` closed it on 2026-12-28.) (The age-65 ceiling was a
    third such gap; `earned_credit_age_max` closed it on 2026-08-12.)
 7. **CDCC base**: DC allows 32% "regardless of the amount actually used to
    offset federal tax liability"; we apply 32% to the post-limitation federal
@@ -307,9 +307,10 @@ TAXSIM 2017-2020: 0.963 / 0.950 / 0.954 / 0.956. PolicyEngine 2021-2025:
    filers without qualifying children, matching the federal rule -- so encode
    DC with `earned_credit_age_max` 64 alongside the age-25 minimum (and 18 in
    TY2021, where DC followed the ARPA relaxation). MN's packet flags the same
-   ceiling, so it is the second consumer. Still NOT encodable and still
-   overstating eligibility: the investment-income limit and the Schedule E /
-   Form 4797 exclusions.
+   ceiling, so it is the second consumer. The
+   investment income limit was encoded on 2026-12-28 (tests DC-15a/b). Still NOT
+   encodable and still overstating eligibility: the Schedule E / Form 4797
+   exclusions.
 10. 2017-2020 rate schedules rest on the booklets alone (PE starts at 2021).
     All four were read and print the identical (a)(10) schedule, and the
     statute confirms (a)(10) governs "taxable years beginning after December
@@ -350,6 +351,64 @@ notice of tax changes (https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-chan
 - **The 2026 D-40ES prints the federal standard deduction** ($16,100 / $24,150 / $32,200).
   It predates the act.
 - **Not modeled:** the credit for an owner's share of the unincorporated business
-  franchise tax, which replaces the income exclusion from TY2026; the return to the
-  federal standard deduction in TY2030.
+  franchise tax, which replaces the income exclusion from TY2026.
 - Worksheet cases DC-11a to DC-12b.
+
+## Corrections, 2026-12-28
+
+Sources: the Office of Tax and Revenue notice of October 1, 2026 tax changes; the
+[2025 D-40](https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Form_030526.pdf);
+the [2025 D-40 booklet, revised August 2026](https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Book_082026_v1.pdf);
+D.C. Code [47-1803.02](https://code.dccouncil.gov/us/dc/council/code/sections/47-1803.02),
+[47-1801.04](https://code.dccouncil.gov/us/dc/council/code/sections/47-1801.04) and
+[47-1806.04](https://code.dccouncil.gov/us/dc/council/code/sections/47-1806.04).
+
+| Item | Was | Now | Tests |
+|---|---|---|---|
+| Interest on other states' municipal bonds | taxed in every year | taxed from TY2025 only (47-1803.02(a)(1)(B)) | DC-13a, DC-13b |
+| Standard deduction from TY2030 | District amounts carried forward | the federal deduction (47-1801.04(44)) | DC-14a, DC-14b |
+| Childless-worker credit | no investment income limit | the federal limit, $3,450 (2017) to $12,200 (2026) | DC-15a, DC-15b |
+| Notes on items not modeled | incomplete | the list below | |
+
+- **The PolicyEngine difference on municipal interest was our error for 2021-2024.** The
+  accepted-differences row is now limited to TY2025, the first year the interest is taxable.
+- **Investment income limits.** The booklets state the 2021 increase from $3,650 to
+  $10,000, the 2024 increase from $11,000 to $11,600, and $11,950 for 2025. The 2017-2019,
+  2022 and 2026 amounts are the federal ones, which the statute adopts by
+  requiring eligibility under IRC 32.
+- **Cross-model rerun, 2026-12-28.** The table gives the share of clean records within $100.
+  Both columns score the same records.
+
+  | Year | Model | Before | After |
+  |---|---|---|---|
+  | 2017 | TAXSIM | 0.968 | 0.968 |
+  | 2018 | TAXSIM | 0.959 | 0.958 |
+  | 2019 | TAXSIM | 0.957 | 0.957 |
+  | 2020 | TAXSIM | 0.957 | 0.956 |
+  | 2021 | PolicyEngine | 0.951 | 0.964 |
+  | 2022 | PolicyEngine | 0.949 | 0.968 |
+  | 2023 | PolicyEngine | 0.938 | 0.955 |
+  | 2024 | PolicyEngine | 0.938 | 0.955 |
+  | 2025 | PolicyEngine | 0.956 | 0.959 |
+
+- **TAXSIM pays the childless-worker credit over the investment income limit.** That is the
+  small fall in 2018-2020: seven records or fewer a year. The statute supports our figure.
+- **EITC at 100% for TY2025 is confirmed** by both the 2025 D-40 and the August 2026
+  booklet, which postdate the congressional disapproval resolution of February 2026
+  (P.L. 119-78).
+- **Child tax credit.** The 2025 booklet says the credit "is repealed for 2025", and the
+  October 2026 notice lists none for TY2026. This supports the reading above.
+- **Filing thresholds.** The District's own thresholds apply to TY2025-2029 only. We carry
+  them past 2029, which affects the count of filers and not tax.
+- **Not modeled, from these documents:**
+  - franchise tax deducted on the federal return, added back on D-40 line 5;
+  - pass-through entity tax deducted federally, added back from TY2026 by residents who
+    claim the credit for tax paid to another state;
+  - gain on small business stock excluded under IRC 1202, taxable from TY2025;
+  - Schedule H property tax credit: maximum $1,425 in 2025 (income limit $66,000, or
+    $90,000 at age 70) and $1,475 in 2026 ($67,600 and $92,100);
+  - Keep Child Care Affordable credit: $1,225 per child in 2026 (income limits $184,300,
+    or $92,100 for separate filers);
+  - health coverage payment: $845 per adult in 2026;
+  - new credits for vending generators (TY2026-2035) and home vehicle charging
+    (TY2027-2036, up to $1,000).
