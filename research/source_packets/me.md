@@ -287,3 +287,7 @@ $1,500 rather than $1,000 under age 65 from TY2026 (Pt. CCCC).
   in TY2021 and 50% from TY2022. The federal maximum age of 64 still applies.
 - Still not modeled: filers with an individual taxpayer identification number (TY2021+).
 - Tests ME-15a to ME-15c.
+- **Cross-model rerun, 2026-12-28.** Share of clean records within $100 of PolicyEngine:
+  0.983 to 0.989 in TY2022, 0.984 to 0.989 in TY2023 and 0.982 to 0.988 in TY2024. Of the
+  84 records whose tax changed in those years, 78 are now within $15, up from 5. Agreement
+  with TAXSIM (TY2017-2020) does not change.

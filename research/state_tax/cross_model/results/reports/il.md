@@ -1,6 +1,6 @@
 # Cross-model validation: IL
 
-Class: broad | Generated: 2026-10-13 | Verdict: **PASS**
+Class: broad | Generated: 2026-12-28 | Verdict: **PASS**
 
 Acceptance: match@$100 >= 95% in every canonical-window cell
 (2017-2020 TAXSIM, 2021+ PolicyEngine), on the clean subset where
@@ -10,23 +10,48 @@ defined (federally aligned records; see README).
 
 | year|model        |     n| n_clean| match_15| match_100| match_15_clean| match_100_clean| share_both_zero| median_abs_diff| mean_signed|
 |----:|:------------|-----:|-------:|--------:|---------:|--------------:|---------------:|---------------:|---------------:|-----------:|
-| 2017|taxsim       | 13282|    6004|   0.8478|    0.9383|         0.9915|          1.0000|          0.1222|          0.0045|     23.7256|
-| 2017|taxsim       |  7219|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2018|taxsim       | 13196|    7212|   0.8390|    0.9241|         0.9874|          1.0000|          0.1220|          0.0139|     27.0949|
-| 2018|taxsim       |  7306|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2019|taxsim       | 13032|    7189|   0.8342|    0.9238|         0.9885|          1.0000|          0.1239|          0.0050|     30.2612|
-| 2019|taxsim       |  7470|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2020|taxsim       | 13047|    6879|   0.8085|    0.8939|         0.9871|          1.0000|          0.1204|          0.0176|     49.7983|
-| 2020|taxsim       |  7449|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2021|policyengine |  1535|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2022|policyengine |  1141|     445|   0.6994|    0.7739|         0.9663|          0.9910|          0.1008|          0.4021|   -323.8486|
-| 2022|policyengine |   386|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2023|policyengine |  1102|     448|   0.7087|    0.7976|         0.9710|          0.9955|          0.1071|          0.2021|    257.6483|
-| 2023|policyengine |   428|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2024|policyengine |  1128|     459|   0.6906|    0.7748|         0.9630|          0.9891|          0.1188|          0.2515|    394.8933|
-| 2024|policyengine |   399|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2025|policyengine |  1132|     118|   0.6352|    0.7668|         0.9322|          0.9746|          0.1069|          1.3257|   -268.7325|
-| 2025|policyengine |   394|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2017|taxsim       | 13321|    6223|   0.8555|    0.9372|         0.9931|          1.0000|          0.1252|          0.0043|     22.3717|
+| 2017|taxsim       |  7182|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2018|taxsim       | 13153|    7501|   0.8504|    0.9296|         0.9883|          1.0000|          0.1239|          0.0049|     28.2900|
+| 2018|taxsim       |  7348|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2019|taxsim       | 13088|    7482|   0.8498|    0.9282|         0.9869|          1.0000|          0.1239|          0.0048|     32.5234|
+| 2019|taxsim       |  7420|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2020|taxsim       | 13015|    7452|   0.8390|    0.9174|         0.9864|          1.0000|          0.1235|          0.0047|     39.1414|
+| 2020|taxsim       |  7488|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2021|policyengine |  8844|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2022|policyengine |  6711|    2752|   0.7263|    0.7979|         0.9695|          0.9975|          0.1119|          0.1645|   -765.8663|
+| 2022|policyengine |  2104|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2023|policyengine |  6613|    2959|   0.7230|    0.7972|         0.9767|          0.9983|          0.1086|          0.0977|  -1047.5094|
+| 2023|policyengine |  2207|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2024|policyengine |  6607|    2968|   0.7223|    0.7972|         0.9751|          0.9983|          0.1126|          0.1050|  -1107.6898|
+| 2024|policyengine |  2209|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2025|policyengine |  6605|    2328|   0.7199|    0.7945|         0.9721|          0.9974|          0.1089|          0.4328|   -959.4767|
+| 2025|policyengine |  2209|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+
+## Mismatch stage diagnosis (TAXSIM |diff| > $15)
+
+| year|fed_aligned |stage        |    n|
+|----:|:-----------|:------------|----:|
+| 2017|TRUE        |1 state AGI  |  115|
+| 2017|TRUE        |2 exemptions |   13|
+| 2017|FALSE       |1 state AGI  | 7358|
+| 2017|FALSE       |2 exemptions |  415|
+| 2017|FALSE       |5 state EITC |  748|
+| 2018|TRUE        |1 state AGI  |  575|
+| 2018|TRUE        |2 exemptions |   99|
+| 2018|FALSE       |1 state AGI  | 7148|
+| 2018|FALSE       |2 exemptions |  318|
+| 2018|FALSE       |5 state EITC |  744|
+| 2019|TRUE        |1 state AGI  |  602|
+| 2019|TRUE        |2 exemptions |  100|
+| 2019|FALSE       |1 state AGI  | 7197|
+| 2019|FALSE       |2 exemptions |  315|
+| 2019|FALSE       |5 state EITC |  730|
+| 2020|TRUE        |1 state AGI  |  602|
+| 2020|TRUE        |2 exemptions |  100|
+| 2020|FALSE       |1 state AGI  | 7395|
+| 2020|FALSE       |2 exemptions |  328|
+| 2020|FALSE       |5 state EITC |  732|
 
 ## Known differences applied
 

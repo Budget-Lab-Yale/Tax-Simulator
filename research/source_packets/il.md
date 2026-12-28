@@ -121,3 +121,6 @@ restrict by age.
 - Still not modeled: filers with an individual taxpayer identification number, whom the
   same act covers.
 - Tests IL-6a to IL-6d.
+- **Cross-model rerun, 2026-12-28.** Share of clean records within $100 of PolicyEngine:
+  0.995 to 0.998 in TY2023, 0.995 to 0.998 in TY2024 and 0.993 to 0.997 in TY2025. Of the
+  104 records whose tax changed, 98 are now within $15, up from 12.

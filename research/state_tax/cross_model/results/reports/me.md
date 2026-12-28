@@ -1,6 +1,6 @@
 # Cross-model validation: ME
 
-Class: broad | Generated: 2026-10-13 | Verdict: **NEEDS REVIEW**
+Class: broad | Generated: 2026-12-28 | Verdict: **PASS**
 
 Acceptance: match@$100 >= 95% in every canonical-window cell
 (2017-2020 TAXSIM, 2021+ PolicyEngine), on the clean subset where
@@ -10,24 +10,67 @@ defined (federally aligned records; see README).
 
 | year|model        |     n| n_clean| match_15| match_100| match_15_clean| match_100_clean| share_both_zero| median_abs_diff| mean_signed|
 |----:|:------------|-----:|-------:|--------:|---------:|--------------:|---------------:|---------------:|---------------:|-----------:|
-| 2017|taxsim       |  8405|    5791|   0.7723|    0.8880|         0.9156|          0.9599|          0.0366|          0.2640|      7.6181|
-| 2017|taxsim       | 12096|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2018|taxsim       | 13618|    7327|   0.6188|    0.7356|         0.8260|          0.8739|          0.0268|          2.9404|     62.4693|
-| 2018|taxsim       |  6884|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2019|taxsim       | 13501|    7293|   0.6217|    0.7359|         0.8315|          0.8817|          0.0285|          2.5737|     60.1926|
-| 2019|taxsim       |  7001|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2020|taxsim       | 13609|    7004|   0.5828|    0.6978|         0.8218|          0.8744|          0.0274|          4.0538|     90.9144|
-| 2020|taxsim       |  6887|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2021|policyengine |   445|      66|   0.4315|    0.6067|         0.7424|          0.8636|          0.0000|         25.4745|    393.7086|
-| 2021|policyengine |  1090|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2022|policyengine |  1141|     445|   0.5600|    0.6678|         0.8517|          0.9056|          0.0473|          3.7182|   -425.3076|
-| 2022|policyengine |   386|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2023|policyengine |  1102|     447|   0.5617|    0.6615|         0.8300|          0.8725|          0.0554|          2.9605|    471.5825|
-| 2023|policyengine |   428|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2024|policyengine |  1128|     459|   0.5142|    0.6259|         0.7800|          0.8322|          0.0488|         10.7137|    547.7623|
-| 2024|policyengine |   399|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
-| 2025|policyengine |  1132|     120|   0.3083|    0.4002|         0.1833|          0.2000|          0.0027|        289.7680|   -188.6662|
-| 2025|policyengine |   394|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2017|taxsim       |  8437|    5998|   0.7711|    0.8758|         0.9183|          0.9575|          0.0379|          0.0181|     11.1081|
+| 2017|taxsim       | 12066|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2018|taxsim       | 10269|    6478|   0.7500|    0.8703|         0.9071|          0.9531|          0.0333|          0.8007|     31.2555|
+| 2018|taxsim       | 10232|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2019|taxsim       | 10200|    6463|   0.7518|    0.8702|         0.9061|          0.9536|          0.0339|          0.3949|     36.7841|
+| 2019|taxsim       | 10308|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2020|taxsim       | 10272|    6456|   0.7530|    0.8567|         0.8987|          0.9511|          0.0335|          0.5276|     46.0029|
+| 2020|taxsim       | 10231|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2021|policyengine |  2201|     308|   0.4566|    0.6988|         0.8929|          1.0000|          0.0000|         21.7480|  -3162.0081|
+| 2021|policyengine |  6643|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2022|policyengine |  6052|    2608|   0.6555|    0.7635|         0.9287|          0.9885|          0.0575|          0.4700|   -902.1849|
+| 2022|policyengine |  2763|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2023|policyengine |  5970|    2798|   0.6570|    0.7660|         0.9274|          0.9889|          0.0598|          0.3439|  -1055.5240|
+| 2023|policyengine |  2850|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2024|policyengine |  5948|    2801|   0.6579|    0.7643|         0.9286|          0.9879|          0.0504|          0.3456|  -1067.5602|
+| 2024|policyengine |  2868|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+| 2025|policyengine |  3384|     794|   0.6167|    0.7524|         0.9232|          0.9975|          0.0080|          2.6629|  -1826.6059|
+| 2025|policyengine |  5430|      NA|       NA|        NA|             NA|              NA|              NA|              NA|          NA|
+
+## Mismatch stage diagnosis (TAXSIM |diff| > $15)
+
+| year|fed_aligned |stage           |    n|
+|----:|:-----------|:---------------|----:|
+| 2017|TRUE        |1 state AGI     |  369|
+| 2017|TRUE        |3 deductions    |  106|
+| 2017|TRUE        |6 other credits |  234|
+| 2017|FALSE       |1 state AGI     | 7270|
+| 2017|FALSE       |2 exemptions    |   59|
+| 2017|FALSE       |3 deductions    | 1121|
+| 2017|FALSE       |5 state EITC    |  545|
+| 2017|FALSE       |6 other credits |   47|
+| 2018|TRUE        |1 state AGI     |  922|
+| 2018|TRUE        |3 deductions    |  433|
+| 2018|TRUE        |6 other credits |  528|
+| 2018|TRUE        |7 rate/rounding |    1|
+| 2018|FALSE       |1 state AGI     | 7624|
+| 2018|FALSE       |2 exemptions    |    8|
+| 2018|FALSE       |3 deductions    | 1275|
+| 2018|FALSE       |5 state EITC    |  520|
+| 2018|FALSE       |6 other credits |  109|
+| 2018|FALSE       |7 rate/rounding |    2|
+| 2019|TRUE        |1 state AGI     |  957|
+| 2019|TRUE        |2 exemptions    |   13|
+| 2019|TRUE        |3 deductions    |  399|
+| 2019|TRUE        |6 other credits |  527|
+| 2019|FALSE       |1 state AGI     | 7690|
+| 2019|FALSE       |2 exemptions    |   51|
+| 2019|FALSE       |3 deductions    | 1203|
+| 2019|FALSE       |5 state EITC    |  519|
+| 2019|FALSE       |6 other credits |  102|
+| 2019|FALSE       |7 rate/rounding |    2|
+| 2020|TRUE        |1 state AGI     |  943|
+| 2020|TRUE        |2 exemptions    |    1|
+| 2020|TRUE        |3 deductions    |  416|
+| 2020|TRUE        |6 other credits |  559|
+| 2020|FALSE       |1 state AGI     | 7812|
+| 2020|FALSE       |2 exemptions    |    5|
+| 2020|FALSE       |3 deductions    | 1173|
+| 2020|FALSE       |5 state EITC    |  379|
+| 2020|FALSE       |6 other credits |  102|
+| 2020|FALSE       |7 rate/rounding |    2|
 
 ## Known differences applied
 
@@ -49,4 +92,10 @@ defined (federally aligned records; see README).
 |ALL   |both         |     2017|     2025|structural         |exclude  |Child and dependent care credit take-up: the federal calculator draws 90% take-up for the care credit (cdctc.R, calibrated to 2019 claims) and every state care credit shares the draw (JI 2026-10-08); TAXSIM and PolicyEngine assume full take-up. A family with care expenses drawn as a non-taker gets no state care credit from us and the full credit from them; where federal tax is zero either way the record stays federally aligned. Keyed on care expenses with the draw at zero (in a state without a care credit the hits match and drop out harmlessly)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 |ALL   |policyengine |     2021|     2025|federal-side       |exclude  |Our federal child and dependent care credit (src/calc/functions/credits/cdctc.R) has no bar on married-filing-separately returns; IRC 21(e)(2) denies the credit to separate filers unless the spouses lived apart for the last six months (treated as unmarried), which the PUF does not identify. PolicyEngine pays such filers nothing federally (probe 2026-10-09, MD 2024 records 40953, 48820, 42620: cdcc 0), so every state credit built on the federal one (MD 502CR Part B here) diverges by the state credit. Federal-side: documented, not fixed in the state workstream                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 |ALL   |policyengine |     2021|     2025|input-coverage     |exclude  |PolicyEngine twin of the per-state TAXSIM crosswalk rows: the PolicyEngine input carries property tax, mortgage interest and charitable gifts but no investment interest or other itemized deductions (Schedule A lines 9 and 16, our inv_int_item_ded_potential + other_item_ded_potential = xw_unhanded_item), so a state itemized deduction built from federal Schedule A is short by them in PolicyEngine. Found on IA 2022 records 220684 and 163276: PolicyEngine's Iowa itemized deductions are lower than ours by exactly other_item_exp ($7,819 and $848)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+|ME    |policyengine |     2025|     2025|external-model-bug |exclude  |P37 (P5 class): policyengine-us 1.775.7 nets Maine's 2025 affordability payment ($300 per person, H.P. 1491 Part T Sec. T-1) into me_refundable_credits for TY2025, though PE's own parameter note calls it a direct payment from a Special Revenue Fund, not a tax credit. Re-score 2026-10-13: 82 of 95 clean 2025 mismatches sit at +300/+600 (ours minus PE), each with the payment present                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+|ME    |taxsim       |     2018|     2020|external-model-bug |exclude  |T47: TAXSIM-35 grants Maine's dependent exemption tax credit (36 M.R.S. 5219-SS, $300 per dependent) only for federal CTC children, not for dependents claimed for the credit for other dependents (17-year-olds, adult students, dependent parents). Re-score 2026-10-13: 335 clean TY2019 records at -300 and 63 at -600 (ours lower), e.g. a joint return with three dependents, two aged 18+, gets TAXSIM credits of 300 against our 900. Keyed on units with more dependents than CTC children                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+|ME    |taxsim       |     2018|     2020|external-model-bug |exclude  |T48: TAXSIM-35 does not phase out Maine's dependent exemption tax credit ($7.50 per $1,000 of Maine AGI over $200,000 / $400,000 joint, gone by $40,000 above the threshold). Re-score 2026-10-13: joint returns with $1.6M-$5.9M of AGI carry TAXSIM credits of exactly $300 per dependent (diff +300/+600, ours higher). Keyed on dependents above the lower threshold                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+|ME    |policyengine |     2021|     2025|transfer-netting   |exclude  |PE nets Maine's property tax fairness credit (36 M.R.S. 5219-KK; me_property_tax_fairness_credit, refundable) into state_income_tax, computed on real_estate_taxes = salt_prop with no rent input; ours is documented-not-modeled pending the rent_paid / property_tax_paid overlays (crosswalk item 1; the circuit-breaker review, S46). One-sided: PE liability lower, concentrated on low-income seniors (the refundable negatives in the 2022-2024 residual)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+|ME    |policyengine |     2021|     2025|data-proxy         |exclude  |Pension income deduction (36 M.R.S. 5122(2)(M-2); Schedule 1S Pension Income Deduction Worksheet lines P1-P5): each spouse's cap is reduced by that spouse's OWN Social Security. Per-spouse pension and benefit attribution is unobserved; we net the couple's combined benefits against the combined cap (documented approximation, me/agi.yaml), while the harness hands PolicyEngine the pension split evenly and all Social Security on the primary, so PE's spouse keeps a full cap (probe 2026-10-14: record 230010, TY2021, $34,241 pension and $35,776 SS -- ours deducts 0, PE 10,000). Keyed where the two attribution rules differ by more than $100 of tax at 7.15% and the record has Maine taxable income                                                                                                                                                                                                                                                                                                                                                   |
+|ME    |policyengine |     2021|     2025|structural         |exclude  |Out-of-state municipal bond interest: Maine adds back interest on other states' obligations (36 M.R.S. 5122(1)(A); Schedule 1A). Which bonds a filer holds is unobserved; we assume OWN_STATE_MUNI_SHARE = 75% is Maine's own and add back the other 25%. policyengine-us 1.775.7 me_additions returns 0 on every probed record (2026-10-14: 93092, 311958, 334485, 339465, 416689; record 339465's $24,375 addition x 7.15% = the $1,711 gap). Keyed where the 25% we add back is worth more than $100 at the 7.15% top rate                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 

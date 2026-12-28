@@ -99,3 +99,6 @@ deduction (inferred: it is absent from the act and the bulletin).
 - **Conflict.** [Information Bulletin 92](https://www.in.gov/dor/files/ib92.pdf) dates the
   increase from January 1, 2023. We follow the publication, which is what filers used.
 - TY2022 keeps the two-child limit and single phase-out start. Test IN-5.
+- **Cross-model rerun, 2026-12-28.** PolicyEngine agrees with 10% for TY2022: of the 524
+  clean records whose tax changed, 489 are now within $15 of it, up from 134. The share of
+  clean TY2022 records within $100 rises from 0.979 to 0.981. Other years do not change.
