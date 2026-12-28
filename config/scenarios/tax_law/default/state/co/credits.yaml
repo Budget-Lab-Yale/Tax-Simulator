@@ -170,22 +170,29 @@ ctc_tier3_joint:
 # Family Affordability Tax Credit (C.R.S. 39-22-130; HB24-1311): refundable,
 # additional to the CO CTC, children under 17 (higher amount under 6),
 # TABOR-growth-contingent. Allowed TY2024 and TY2025 only; the TY2026
-# December-2025 forecast trigger was NOT met (DOR Jan 2026 publication), and
-# later years default to 0 pending each year's trigger
+# December-2025 forecast trigger was NOT met (DOR Jan 2026 publication), and the
+# fiscal note for HB26-1223 projects none for 2027 or 2028 either.
+#
+# PROJECTION from TY2027: HB26-1223 creates an expanded family affordability
+# credit whose amounts Legislative Council Staff sets each year from the revenue
+# available. The values below are those in the Final Fiscal Note of September 3,
+# 2026, held flat. Replace them with the published amount each year.
 fatc_young_amount:
   value:
     '2017': 0
     '2024': 3200
     '2025': 3273
     '2026': 0
-  reference: 'HB24-1311; DR 0104CN 2024; DOR ITT Family Affordability Tax Credit (Jan 2026: "tax years 2024 and 2025")'
+    '2027': 260
+  reference: 'HB24-1311; DR 0104CN 2024; DOR ITT Family Affordability Tax Credit (Jan 2026: "tax years 2024 and 2025"). TY2027+ PROJECTED: $260, HB26-1223 Final Fiscal Note (Sept 3, 2026), https://leg.colorado.gov/bill_files/117705/download; the amount is set each year from revenue'
 fatc_old_amount:
   value:
     '2017': 0
     '2024': 2400
     '2025': 2455
     '2026': 0
-  reference: 'HB24-1311 (75% of the under-6 amount); DR 0104CN 2024; DOR ITT FATC Jan 2026'
+    '2027': 195
+  reference: 'HB24-1311 (75% of the under-6 amount); DR 0104CN 2024; DOR ITT FATC Jan 2026. TY2027+ PROJECTED: $195, HB26-1223 Final Fiscal Note'
 fatc_young_age_limit:
   value: 5
   reference: 'C.R.S. 39-22-130 (children 5 or younger vs 6-16)'
@@ -193,26 +200,33 @@ fatc_max_child_age:
   value: 16
   reference: 'C.R.S. 39-22-130'
 fatc_po_start_single:
-  value: 15000
-  reference: 'DR 0104CN 2024 (max credit at AGI <= 15,000 single)'
+  value:
+    '2017': 15000
+    '2027': 16000
+  reference: 'DR 0104CN 2024 (max credit at AGI <= 15,000 single). TY2027+: $16,000, HB26-1223 Final Fiscal Note, https://leg.colorado.gov/bill_files/117705/download'
 fatc_po_start_joint:
-  value: 25000
-  reference: 'DR 0104CN 2024'
+  value:
+    '2017': 25000
+    '2027': 27000
+  reference: 'DR 0104CN 2024. TY2027+: $27,000, HB26-1223 Final Fiscal Note'
 fatc_po_step:
   value: 5000
   reference: 'DR 0104CN 2024 and DOR ITT FATC 2025 tables: $5,000 AGI bands'
 fatc_po_rate:
   value: 0.06875
-  reference: 'DR 0104CN 2024 tables (3,200 -> 2,980 -> 2,760 ...; 2,400 -> 2,235 ...) and DOR ITT FATC Jan 2026 2025 tables (3,273 -> 3,048; 2,455 -> 2,286): each started $5,000 band removes 6.875% of the full amount; the 80,001-85,000 band pays $120 / $90'
+  reference: 'DR 0104CN 2024 tables (3,200 -> 2,980 -> 2,760 ...; 2,400 -> 2,235 ...) and DOR ITT FATC Jan 2026 2025 tables (3,273 -> 3,048; 2,455 -> 2,286): each started $5,000 band removes 6.875% of the full amount; the 80,001-85,000 band pays $120 / $90. HB26-1223 keeps the same 6.875% for each started $5,000'
 fatc_po_zero_single:
-  value: 85000
-  reference: 'DR 0104CN 2024/2025 (credit 0 above 85,000 single)'
+  value:
+    '2017': 85000
+    '2027': 86000
+  reference: 'DR 0104CN 2024/2025 (credit 0 above 85,000 single). TY2027+: 14 steps of $5,000 over $16,000 leave 3.75% of the credit and the 15th leaves none'
 fatc_po_zero_joint:
   value:
     '2017': 95000
     '2024': 95000
     '2025': 96000
-  reference: 'DR 0104CN 2024; DOR FATC publication 2025'
+    '2027': 97000
+  reference: 'DR 0104CN 2024; DOR FATC publication 2025. TY2027+: 14 steps of $5,000 over $27,000'
 
 # ----------------------------------------------------------------------------
 # Child care expenses credit (39-22-119; DR 0347 Part III). Table A on the

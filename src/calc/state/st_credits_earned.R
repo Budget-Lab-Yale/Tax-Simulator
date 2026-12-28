@@ -60,6 +60,7 @@ st_credits_earned_req_vars = c(
   'st_credits.eitc_ageband_share',
   'st_credits.eitc_childless_min_age_disregard',
   'st_credits.eitc_childless_min_age',
+  'st_credits.eitc_childless_max_age',
   'st_credits.eitc_mfs_barred',
   'st_credits.eitc_rc',
   'st_credits.eitc_rc_max_kids',
@@ -283,7 +284,8 @@ st_credits_earned = function(tax_unit, st_hh_credit, credit_tables = NULL,
   # IRC 32 credit is "calculated without regard to the minimum age
   # requirement" -- every other federal test stands (not a dependent, not
   # separate, head or spouse under the federal maximum age, investment
-  # income within the federal limit)
+  # income within the federal limit). Illinois from TY2023 drops the maximum
+  # age as well (35 ILCS 5/212(b-5))
   # Decoupled recomputation (IN 2011-2022, IC 6-3.1-21 with the IRC frozen
   # by IC 6-3-1-11; Schedule IN-EIC Worksheets A/B): the federal formula
   # with qualifying children capped at eitc_rc_max_kids, the phase-out
@@ -318,7 +320,9 @@ st_credits_earned = function(tax_unit, st_hh_credit, credit_tables = NULL,
       coalesce(tax_unit$n_dep_eitc, 0L) == 0 & tax_unit$eitc <= 0 &
       tax_unit$dep_status != 1 & tax_unit$filing_status != 3 &
       st_head_or_spouse_in_age_band(tax_unit, tax_unit$st_credits.eitc_childless_min_age,
-                                    tax_unit$eitc.max_age) &
+                                    if_else(tax_unit$st_credits.eitc_childless_max_age < 0,
+                                            tax_unit$eitc.max_age,
+                                            tax_unit$st_credits.eitc_childless_max_age)) &
       earned_credit_inv_inc <= tax_unit$eitc.inv_inc_limit,
     childless_fed_credit_no_age,
     eitc_state_base

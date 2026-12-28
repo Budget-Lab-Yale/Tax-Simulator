@@ -158,6 +158,38 @@ test_state_calc = function() {
            expect = list(st_eitc = 600, st_ctc = 240),
            label = 'IL-5 child credit as share of EITC')
 
+  # IL-6: from TY2023 workers without children aged 18-24 or 65 and over get
+  # the credit (35 ILCS 5/212(b-5)). Federal credit without an age test:
+  # 7.65% x 6,000 = 459 -> 20% = 91.80
+  run_case('IL', 2023,
+           list(age1 = 70, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 91.80),
+           label = 'IL-6a childless credit at 70')
+  run_case('IL', 2023,
+           list(age1 = 18, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 91.80),
+           label = 'IL-6b childless credit at 18')
+  run_case('IL', 2023,
+           list(age1 = 17, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 0),
+           label = 'IL-6c childless credit barred at 17')
+  run_case('IL', 2022,
+           list(age1 = 70, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 0),
+           label = 'IL-6d childless credit at 70 barred before 2023')
+
   #--------------------------------------------------------------------------
   # New York (IT-201)
   #--------------------------------------------------------------------------
@@ -394,6 +426,19 @@ test_state_calc = function() {
            expect = list(st_ctc = 2455 * (1 - 2 * 0.06875)),
            label = 'CO-F1 family affordability credit stepped phase-out')
 
+  # CO-F2: the expanded credit of HB26-1223 from TY2027, at the projected 195
+  # for a child 6-16. One started 5,000 over 16,000; nothing above 86,000
+  run_case('CO', 2027,
+           list(filing_status = 4, agi = 20452, wages1 = 20452, ei1 = 20452,
+                n_dep = 1, dep_age1 = 10),
+           expect = list(st_ctc = 195 * (1 - 0.06875)),
+           label = 'CO-F2a expanded family affordability credit')
+  run_case('CO', 2027,
+           list(filing_status = 4, agi = 86001, wages1 = 86001, ei1 = 86001,
+                n_dep = 1, dep_age1 = 10),
+           expect = list(st_ctc = 0),
+           label = 'CO-F2b expanded credit fully phased out')
+
   # CO-2: 2023 MFJ itemizer, AGI 500,000, fed taxable 460,000, itemized
   # 40,000 (SALT 10,000 = 3,000 income + 7,000 property), fed std 27,700.
   # Line 2 addback: min(3,000, 12,300) = 3,000. Line 4 (Prop FF): 40,000 -
@@ -487,6 +532,11 @@ test_state_calc = function() {
            list(agi = 80000, n_dep = 2, n_dep_ctc = 0, dep_age1 = 6, dep_age2 = 10),
            expect = list(st_dep_credit = 200),
            label = 'AZ-X5 dependent credit young amount by age, not n_dep_ctc')
+  # AZ-X5b: from TY2026, 125 for a dependent under 17 and still 25 for others
+  run_case('AZ', 2026,
+           list(agi = 80000, n_dep = 2, dep_age1 = 6, dep_age2 = 18),
+           expect = list(st_dep_credit = 150),
+           label = 'AZ-X5b dependent credit from TY2026')
   # AZ-X6 (2026-10-20): TY2025 MCTCP worksheet line 5 -- a single filer aged
   # 70 subtracts the federal enhanced senior deduction (6,000) on item V.
   # Taxable = 50,000 - 6,000 - 15,750 - the 2,100 age-65 exemption = 26,150;
@@ -711,6 +761,23 @@ test_state_calc = function() {
            expect = list(st_std_ded = 4600, liab_st_iit = 2282.75),
            label = 'GA-5 2021 pre-HB593 standard deduction')
 
+  # GA-6: from TY2026, $250 for each child under 6, no more than the tax
+  # (O.C.G.A. 48-7-29.27). Joint, children 3 and 8: one credit
+  run_case('GA', 2026,
+           list(agi = 90000, filing_status = 2, age2 = 40, n_dep = 2,
+                dep_age1 = 3, dep_age2 = 8),
+           expect = list(st_ctc = 250, st_credits_nonref = 250),
+           label = 'GA-6a 2026 child credit under 6')
+  run_case('GA', 2026,
+           list(agi = 9000, filing_status = 4, n_dep = 1, dep_age1 = 3),
+           expect = list(st_ctc = 250, liab_st_iit = 0),
+           label = 'GA-6b child credit is not refundable')
+  run_case('GA', 2025,
+           list(agi = 90000, filing_status = 2, age2 = 40, n_dep = 1,
+                dep_age1 = 3),
+           expect = list(st_ctc = 0),
+           label = 'GA-6c no child credit before 2026')
+
   # NC-1: at exactly $30,000 AGI in 2025, two qualifying children receive the
   # $2,500 table amount each. TI = 30,000 - 12,750 - 5,000 = 12,250.
   run_case('NC', 2025, list(agi = 30000, n_dep_ctc = 2),
@@ -828,12 +895,12 @@ test_state_calc = function() {
   # and the single phase-out start for every status. 2022 joint, three
   # children, earned income = AGI = 40,000, federal EIC 3,000 (claimed):
   # Indiana recomputes with two children: 6,164 - 0.2106 x (40,000 -
-  # 20,130) = 1,979.38 -> 9% = 178.14
+  # 20,130) = 1,979.38 -> 10% = 197.94 (9% before 2022)
   run_case('IN', 2022,
            list(agi = 40000, filing_status = 2, age2 = 35, wages1 = 40000,
                 ei1 = 40000, n_dep = 3, n_dep_eitc = 3, dep_age1 = 4,
                 dep_age2 = 7, dep_age3 = 10, eitc = 3000),
-           expect = list(st_eitc = 0.09 * (6164 - 0.2106 * (40000 - 20130))),
+           expect = list(st_eitc = 0.10 * (6164 - 0.2106 * (40000 - 20130))),
            label = 'IN-5 decoupled EIC: two children, no joint bonus')
   # IN-6: unified tax credit for the elderly, joint both 65+, line 1 income
   # 5,373 (Table A, $3,000-$9,999 band) -> $80, refundable
@@ -1947,6 +2014,20 @@ test_state_calc = function() {
                          liab_st_iit = -344.50),
            label = 'VA-4 refundable EITC option')
 
+  # VA-4b: the refundable 20% ends after TY2029. Same family in 2029 (std
+  # 9,300): taxable 12,910 -> 120 + 5% x 7,910 = 515.50, less 1,200. In 2030
+  # the credit only offsets tax
+  run_case('VA', 2029,
+           list(filing_status = 4, agi = 25000, n_dep = 2, dep_age1 = 8,
+                dep_age2 = 10, eitc = 6000),
+           expect = list(st_eitc = 1200, liab_st_iit = -684.50),
+           label = 'VA-4b refundable EITC in TY2029')
+  run_case('VA', 2030,
+           list(filing_status = 4, agi = 25000, n_dep = 2, dep_age1 = 8,
+                dep_age2 = 10, eitc = 6000),
+           expect = list(liab_st_iit = 0),
+           label = 'VA-4c nonrefundable EITC from TY2030')
+
   # VA-5: 2022 single, AGI 30,000, 1 dep, federal EITC 1,500. TI = 30,000
   # - 8,000 - 1,860 = 20,140 -> tax 720 + 5.75% x 3,140 = 900.55. Choice:
   # 20% nonref (300) vs 15% refundable (225) -> nonrefundable 300.
@@ -2738,6 +2819,22 @@ test_state_calc = function() {
                 dep_age1 = 21, wages1 = 10000, ei1 = 10000),
            expect = list(st_ctc = 368.8),
            label = 'MN-12g M1CWFC older dependent not younger than the filer')
+
+  # MN-13: 2026 M1CWFC amounts. Joint, two children, earned = AGI = 50,000:
+  # 2 x 1,800 + 4% x 9,690 = 3,987.60, less 12% x (50,000 - 38,770) =
+  # 1,347.60 -> 2,640. Head with a 21-year-old: 1,020 + 387.60, less 9% x
+  # (40,000 - 32,680) = 658.80 -> 748.80
+  run_case('MN', 2026,
+           list(agi = 50000, filing_status = 2, age2 = 40, n_dep = 2,
+                n_dep_ctc = 2, n_dep_eitc = 2, dep_age1 = 5, dep_age2 = 8,
+                wages1 = 30000, wages2 = 20000, ei1 = 30000, ei2 = 20000),
+           expect = list(st_ctc = 2640),
+           label = 'MN-13a 2026 M1CWFC amounts, joint')
+  run_case('MN', 2026,
+           list(agi = 40000, filing_status = 4, age1 = 45, n_dep = 1,
+                dep_age1 = 21, wages1 = 40000, ei1 = 40000),
+           expect = list(st_ctc = 748.80),
+           label = 'MN-13b 2026 M1CWFC amounts, older child')
 
   #--------------------------------------------------------------------------
   # Maryland (Form 502, state lines only) -- 15%-of-AGI std deduction,
@@ -5951,6 +6048,13 @@ run_case('AR', 2024,
   run_case('NJ', 2024,
            list(agi = 20000, filing_status = 4, wages1 = 20000, ei1 = 20000, n_dep = 1, dep_age1 = 3),
            expect = list(st_ctc = 1000), label = 'NJ-1k CTC head of household')
+  # The amounts are a quarter higher for TY2026-2028 (P.L. 2026 c. 26)
+  run_case('NJ', 2026,
+           list(agi = 20000, filing_status = 4, wages1 = 20000, ei1 = 20000, n_dep = 1, dep_age1 = 3),
+           expect = list(st_ctc = 1250), label = 'NJ-1q CTC 2026 amount')
+  run_case('NJ', 2029,
+           list(agi = 20000, filing_status = 4, wages1 = 20000, ei1 = 20000, n_dep = 1, dep_age1 = 3),
+           expect = list(st_ctc = 1000), label = 'NJ-1r CTC 2029 amount')
 
   # NJ-1l/1m/1n: the care credit, a stepped share of the FEDERAL credit on NJ
   # taxable income (Worksheet J). 2019, one child aged 4, AGI 26,000: taxable
@@ -7213,6 +7317,30 @@ run_case('AR', 2024,
                 n_dep_ctc = 2, dep_age1 = 3, dep_age2 = 9),
            expect = list(st_ctc = 665),
            label = 'ME-14 2026 DETC amounts and threshold')
+
+  # ME-15: from TY2020 workers without children aged 18-24 get the credit
+  # (5219-S(5)). 459 x 50% = 229.50 in 2022. The federal maximum age stays
+  run_case('ME', 2022,
+           list(age1 = 20, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 229.50),
+           label = 'ME-15a childless credit at 20')
+  run_case('ME', 2019,
+           list(age1 = 20, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 0),
+           label = 'ME-15b childless credit at 20 barred before 2020')
+  run_case('ME', 2022,
+           list(age1 = 70, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 0),
+           label = 'ME-15c childless credit at 70 barred')
 
   #--------------------------------------------------------------------------
   # GENERIC MACHINERY CASES

@@ -19,3 +19,22 @@ item_credit_flat:
     '2017': 0
     '2024': 300
   reference: '2024 IT-511 booklet (What''s New, and Form 500 line 19 instructions): "you itemized on your returns you are allowed up to $300 per taxpayer as a credit. This amount cannot be greater than your tax liability from Line 16"; 2025 IT-511 booklet p.18; O.C.G.A. 48-7-29.23'
+
+# Georgia child tax credit (O.C.G.A. 48-7-29.27), TY2026+: $250 for each child
+# under 6, limited to the tax, with no carryforward and no income limit.
+ctc_style:
+  value:
+    '2017': 0
+    '2026': 2
+  reference: 'O.C.G.A. 48-7-29.27, added by HB 136 (2025-2026 session) as passed, https://www.legis.ga.gov/legislation/69740, for taxable years beginning on or after January 1, 2026. Style 2 is a flat amount per child. The December 31, 2030 repeal in the act applies to the employer credit in 48-7-29.28, not to this one'
+ctc_young_amount:
+  value:
+    '2017': 0
+    '2026': 250
+  reference: 'O.C.G.A. 48-7-29.27: $250 for each qualifying child'
+ctc_young_age_limit:
+  value: 5
+  reference: 'O.C.G.A. 48-7-29.27: a child who has not reached age 6'
+ctc_refundable:
+  value: 0
+  reference: 'O.C.G.A. 48-7-29.27: the credit cannot exceed the tax and unused amounts are not carried forward'

@@ -67,3 +67,11 @@ HB 4168 (signed June 2026, retroactive to TY2025) put the TY2025 worksheet
 subtractions in statute: A.R.S. 43-1022(31) tips, (32) overtime, (35) senior, none
 with an end date, and (36) vehicle loan interest for **TY2025 only**. Vehicle loan
 interest is now switched off from TY2026. https://www.azleg.gov/ars/43/01022.htm
+
+## Credit corrections, 2026-12-28
+
+- **The dependent credit for a dependent under 17 is $125 from TY2026** (was $100). The $25
+  for other dependents is unchanged. A.R.S. 43-1073.01 as amended by HB 4168,
+  [Laws 2026 ch. 140](https://www.azleg.gov/legtext/57leg/2R/laws/0140.htm) sec. 18, for
+  taxable years beginning after December 31, 2025.
+- Test AZ-X5b.

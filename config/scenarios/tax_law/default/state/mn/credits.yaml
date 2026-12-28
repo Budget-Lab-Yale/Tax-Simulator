@@ -201,7 +201,8 @@ cwfc_ctc_amount:
   value:
     '2017': 0
     '2023': 1750
-  reference: '290.0661: $1,750 per qualifying child under 18, no child limit (dependent slots track up to three -- data limit); not indexed through 2025 (DOR memo: statutory year 2025)'
+    '2026': 1800
+  reference: '290.0661: $1,750 per qualifying child under 18, no child limit (dependent slots track up to three -- data limit); not indexed through 2025 (DOR memo: statutory year 2025). TY2026: $1,800, Minnesota Department of Revenue, Tax Year 2026 inflation-adjusted amounts, https://www.revenue.state.mn.us/sites/default/files/2025-12/inflation-adjusted-amounts-2026.pdf, and 2026 Schedule M1CWFC, https://www.revenue.state.mn.us/sites/default/files/2026-10/m1cwfc-26.pdf'
 
 cwfc_ctc_max_age:
   value: 17
@@ -219,7 +220,8 @@ cwfc_wfc_earned_cap:
     '2023': 8750
     '2024': 9220
     '2025': 9480
-  reference: 'M1CWFC lines 3-4 earned-income caps (max 4% credit 350/369/379)'
+    '2026': 9690
+  reference: 'M1CWFC lines 3-4 earned-income caps (max 4% credit 350/369/379/388). TY2026: 2026 Schedule M1CWFC'
 
 cwfc_older_amounts:
   value:
@@ -227,6 +229,7 @@ cwfc_older_amounts:
     '2023': [925, 2100, 2500]
     '2024': [970, 2210, 2630]
     '2025': [1000, 2270, 2710]
+    '2026': [1020, 2330, 2770]
   reference: 'M1CWFC qualifying-older-child amounts by count (1/2/3+); older children proxied by dependents aged 18-23 [known-difference]'
 
 cwfc_po_rate:
@@ -247,7 +250,8 @@ cwfc_po_thresh_mfj:
     '2023': 35000
     '2024': 36880
     '2025': 37910
-  reference: 'M1CWFC phase-out thresholds, MFJ'
+    '2026': 38770
+  reference: 'M1CWFC phase-out thresholds, MFJ. TY2026: 2026 Schedule M1CWFC'
 
 cwfc_mfs_eligible:
   value:
@@ -277,7 +281,8 @@ cwfc_po_thresh_other:
     '2023': 29500
     '2024': 31090
     '2025': 31950
-  reference: 'M1CWFC phase-out thresholds, all other statuses'
+    '2026': 32680
+  reference: 'M1CWFC phase-out thresholds, all other statuses. TY2026: 2026 Schedule M1CWFC'
 
 ctc_refundable:
   value: 1

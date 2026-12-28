@@ -138,3 +138,19 @@ TAXSIM 2017-2020: 0.996 / 0.988 / 0.984 / 0.983. PolicyEngine 2025: 0.979
   deduction addbacks, retirement subtractions, and refundable credits.
 - Aggregate: reconcile returns, liability, EITC, and CTC/FATC totals to DOR
   data and SOI HT2 after state weights are available.
+
+## Credit corrections, 2026-12-28
+
+- **Expanded family affordability credit from TY2027: PROJECTED amounts.**
+  [HB26-1223](https://leg.colorado.gov/bills/hb26-1223) creates a refundable credit whose
+  amounts Legislative Council Staff sets each year from the revenue available. The
+  [Final Fiscal Note](https://leg.colorado.gov/bill_files/117705/download) of September 3,
+  2026 projects $260 for a child 5 or younger and $195 for a child 6 to 16.
+- The credit falls by 6.875% for each started $5,000 of federal AGI over $16,000, or
+  $27,000 on a joint return.
+- We hold those amounts flat after TY2027. Replace them when each year's amount is
+  published.
+- The act took effect in this form because HB26-1221 and HB26-1222 both failed.
+- The original family affordability credit stays at zero from TY2026. The new credit uses
+  the same `fatc_*` parameters.
+- Tests CO-F2a and CO-F2b.

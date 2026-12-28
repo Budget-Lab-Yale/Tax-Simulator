@@ -620,6 +620,8 @@ scalars:
   st_credits.eitc_childless_min_age_disregard: 0
   # the state's own minimum age for that recomputed childless credit (NM 18; 0 = none, MD)
   st_credits.eitc_childless_min_age: 0
+  # and its own maximum age for it (IL .inf; -1 = the federal maximum)
+  st_credits.eitc_childless_max_age: -1
   # 1 = separate filers get no state EITC match even where the federal EITC
   # reaches them (IRC 32(d)(2), 2021+); 0 = follow the federal credit
   st_credits.eitc_mfs_barred: 0

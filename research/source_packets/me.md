@@ -167,8 +167,8 @@ Military pension full exemption (decision 5); PTFC (property tax/rent --
 Tier 1; PE models it -> expect a one-sided PE divergence at low income
 like the WI homestead); STFC broad-income add-backs; per-person pension
 netting corners + the always-both-caps MFJ approximation; pre-55
-non-SEPP distributions; EITC 18-24 childless extension (2020+) and ITIN
-filers (2021+) [understate ME EITC]; quality-care 50%; adult dependent
+non-SEPP distributions; ITIN
+filers in the EITC (2021+) [understate ME EITC]; quality-care 50%; adult dependent
 care credit; student loan repayment credit (5217-E); 529 subtraction
 (2023+); MainePERS pick-ups; bonus-depreciation add-back (model-wide);
 MFS same-method and no-income-spouse rules; 4-decimal worksheet-ratio
@@ -278,3 +278,12 @@ $1,500 rather than $1,000 under age 65 from TY2026 (Pt. CCCC).
 - Bracket thresholds stay at the TY2026 amounts from TY2027 on, as they do for every
   state with a graduated schedule here. Maine indexes them, so projected tax is
   overstated.
+
+## Credit corrections, 2026-12-28
+
+- **Workers without children aged 18-24 now get the state EITC from TY2020.**
+  [36 M.R.S. 5219-S(5), (6)](https://legislature.maine.gov/statutes/36/title36sec5219-S.html).
+  The credit is 25% of the federal credit computed without its minimum age in TY2020, 20%
+  in TY2021 and 50% from TY2022. The federal maximum age of 64 still applies.
+- Still not modeled: filers with an individual taxpayer identification number (TY2021+).
+- Tests ME-15a to ME-15c.

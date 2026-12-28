@@ -268,3 +268,11 @@ Open, with evidence:
   carries `alimony_exp` (0.1% of misses).
 - **TAXSIM's state AGI sits below ours** on ~17% of misses (median ~$4,400, AGI
   ~$200k, not pensions). Unexplained.
+
+## Credit corrections, 2026-12-28
+
+- **Child tax credit amounts for TY2026-2028 are one quarter higher:** $1,250 / $1,000 /
+  $750 / $500 / $250 by income tier. They return to $1,000 / $800 / $600 / $400 / $200 for
+  TY2029. N.J.S.A. 54A:4-17.1 as amended by
+  [P.L. 2026 c. 26](https://pub.njleg.gov/Bills/2026/PL26/26_.HTM), approved June 30, 2026.
+- Tests NJ-1q and NJ-1r.

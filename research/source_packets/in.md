@@ -34,7 +34,7 @@ and now encoded — only the extra income-tested $500 remains omitted)
   aged/blind amounts; every family with children was overtaxed $32.30/child
   and every senior $32.30.)*
 - `ord.yaml`: 3.23 percent through 2022, 3.15 in 2023, then enacted reductions to 2.90 percent in 2027.
-- `credits.yaml`: refundable EITC at 9 percent through 2022 and 10 percent from 2023.
+- `credits.yaml`: refundable EITC at 9 percent through 2021 and 10 percent from 2022 (corrected 2026-12-28).
 - `filing.yaml`: exemption-linked gross-income proxy.
 
 ## Worksheet tests
@@ -90,3 +90,12 @@ SEA 243 (2026) allows deductions equal to the federal ones for **tips, overtime 
 vehicle loan interest, TY2026 only** (IC 6-3-2-31 to -33; Income Tax Information
 Bulletin 128, June 2026). Nothing for TY2025, TY2027 or TY2028, and no senior
 deduction (inferred: it is absent from the act and the bulletin).
+
+## Credit corrections, 2026-12-28
+
+- **The state EITC is 10% of the federal credit for TY2022, not 9%.** The
+  [2022 Indiana earned income credit publication](https://forms.in.gov/Download.aspx?id=15432)
+  prints "Multiply line 9 by .10 (10%)" in its worksheets.
+- **Conflict.** [Information Bulletin 92](https://www.in.gov/dor/files/ib92.pdf) dates the
+  increase from January 1, 2023. We follow the publication, which is what filers used.
+- TY2022 keeps the two-child limit and single phase-out start. Test IN-5.

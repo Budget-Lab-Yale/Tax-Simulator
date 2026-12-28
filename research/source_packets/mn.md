@@ -213,3 +213,21 @@ credit (2022); NIIT + flat-80% limitation (2024); dependent-care cap
 
 - Blocked on Phase 1 weights; compare with MN DOR income tax statistics.
   Note the renter's credit exclusion (2024+) when reading totals.
+
+## Credit corrections, 2026-12-28
+
+- **2026 amounts for the combined child and working family credit** (Schedule M1CWFC):
+
+  | Item | 2025 | 2026 |
+  |---|---|---|
+  | Per child under 18 | $1,750 | $1,800 |
+  | Earned income cap for the 4% credit | $9,480 | $9,690 |
+  | Older children: one / two / three or more | $1,000 / $2,270 / $2,710 | $1,020 / $2,330 / $2,770 |
+  | Phase-out start, joint | $37,910 | $38,770 |
+  | Phase-out start, other filers | $31,950 | $32,680 |
+
+- Sources: Department of Revenue
+  [2026 inflation-adjusted amounts](https://www.revenue.state.mn.us/sites/default/files/2025-12/inflation-adjusted-amounts-2026.pdf)
+  and [2026 Schedule M1CWFC](https://www.revenue.state.mn.us/sites/default/files/2026-10/m1cwfc-26.pdf).
+- The investment income limit is carried forward from 2025.
+- Tests MN-13a and MN-13b.

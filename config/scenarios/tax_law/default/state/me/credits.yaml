@@ -26,6 +26,19 @@ eitc_refundable:
   value: 1
   reference: '5219-S(4): refundable for residents and part-year residents since TY2016 (the batch survey''s "nonrefundable through 2019" was wrong)'
 
+# From TY2020 a worker without children aged 18-24 gets the credit the federal
+# return would have without its minimum age.
+eitc_childless_min_age_disregard:
+  value:
+    '2017': 0
+    '2020': 1
+  reference: '36 M.R.S. 5219-S(5), (6), https://legislature.maine.gov/statutes/36/title36sec5219-S.html: for tax years beginning on or after January 1, 2020, individuals who are at least 18 and under 25 and otherwise eligible'
+eitc_childless_min_age:
+  value:
+    '2017': 0
+    '2020': 18
+  reference: 'Same source: at least 18 years of age'
+
 # Dependent exemption tax credit (36 M.R.S. 5219-SS; the DETC worksheet):
 # $300 per federal-CTC/ODC dependent from TY2018, nonrefundable through
 # TY2023, REFUNDABLE (residents/PY) and indexed from TY2024. P.L. 2025

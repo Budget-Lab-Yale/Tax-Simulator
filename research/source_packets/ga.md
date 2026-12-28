@@ -80,3 +80,13 @@ income phase-out. Encoded as `own_tip_sub_cap` and `own_ot_sub_cap`.
   worker with imputed overtime qualifies [overstates the subtraction].
 - Nothing for TY2025, and nothing for vehicle loan interest or seniors. "None" for
   seniors is read from the form, which has no such line.
+
+## Credit corrections, 2026-12-28
+
+- **New child tax credit from TY2026: $250 for each child under 6.** O.C.G.A. 48-7-29.27,
+  added by [HB 136](https://www.legis.ga.gov/legislation/69740) as passed. It is limited to
+  the tax, has no carryforward and has no income limit.
+- **It has no end date.** The repeal on December 31, 2030 in the same act applies only to
+  the employer credit in 48-7-29.28.
+- Section 1-1 of the act confirms the 50% care credit from TY2025, already encoded.
+- Tests GA-6a to GA-6c.

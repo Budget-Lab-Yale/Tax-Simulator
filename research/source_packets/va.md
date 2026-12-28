@@ -173,3 +173,12 @@ calc_st_agi outputs `st_age_package_taken`/`st_age_package_forgone`.
 Bug fix ridden along: `sched_tax_at()` in st_tax.R treated a trailing-NA
 bracket column as the top bracket's upper bound (dropped top-bracket tax
 in mixed-bracket-count law slices).
+
+## Credit corrections, 2026-12-28
+
+- **The refundable 20% EITC ends after TY2029.**
+  [Va. Code 58.1-339.8](https://law.lis.virginia.gov/vacode/title58.1/chapter3/article5/section58.1-339.8/)
+  B 3 b applies to taxable years before January 1, 2030; see also the
+  [2026 Legislative Summary](https://www.tax.virginia.gov/sites/default/files/inline-files/2026-legislative-summary.pdf),
+  p. 9. The 20% nonrefundable credit remains.
+- Tests VA-4b and VA-4c.

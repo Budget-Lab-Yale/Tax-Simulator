@@ -22,7 +22,8 @@ dep_credit_young_amount:
   value:
     '2017': 0
     '2019': 100
-  reference: 'Arizona Form 140 Dependent Tax Credit worksheet, 2019-2025 ($100 per qualifying dependent under age 17)'
+    '2026': 125
+  reference: 'Arizona Form 140 Dependent Tax Credit worksheet, 2019-2025 ($100 per qualifying dependent under age 17). TY2026+: $125, A.R.S. 43-1073.01 as amended by HB 4168 (Laws 2026 ch. 140 sec. 18), https://www.azleg.gov/legtext/57leg/2R/laws/0140.htm, for taxable years beginning after December 31, 2025; the $25 for other dependents is unchanged'
 dep_credit_young_max_age:
   value: 17
   reference: 'A.R.S. 43-1073.01(A)(1): $100 for each dependent under seventeen years of age at the end of the taxable year -- an age test, not federal child tax credit eligibility (counted from dependent ages; 2026-10-20)'
