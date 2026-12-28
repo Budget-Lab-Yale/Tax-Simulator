@@ -2,11 +2,11 @@
 
 State: `MT`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-19`
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-10-07`
 
 ## Scope
 
-- Tax years covered: 2017-2025, with enacted rates noted through TY2027
+- Tax years covered: 2017-2027 (TY2026-2027 from HB 337; see the last section)
 - Baseline only
 - Major structural features: two regimes either side of SB 399 (2021),
   effective TY2024; a seven-bracket ladder with STATUS-INVARIANT bounds
@@ -36,8 +36,7 @@ Last updated: `2026-08-19`
   repeated across all four statuses (which is the encoding of the fact, not
   an oversight), the TY2024+ two-bracket schedule by status, and the
   preferential long-term capital gains rates and thresholds
-- Known approximations: TY2026 and TY2027 rates deliberately excluded
-  pending published tables; the TY2017-only Pease limitation
+- Known approximations: the TY2017-only Pease limitation
 
 ### `agi.yaml`
 
@@ -145,6 +144,14 @@ subtraction; MT-11a and MT-11b the earned income credit tripling for TY2024.
   deduction, because that item lived on the itemized schedule and the
   schedule was eliminated wholesale rather than itemized for repeal.
 
+## State EITC cross-check, 2026-10-07
+
+The "separate forms" exclusion from the Montana EITC is printed through TY2023 (Form 2 instructions 2021
+p.10) but not in TY2024, when Montana adopted the federal filing status and the credit became "10 percent of
+the federal EITC claimed on your federal return". Through TY2023 a federal separate filer could still claim
+on a same-form return (status 2a), which is unobservable, so the credit follows the federal one in every
+year. Note clarified; no gate.
+
 ## Known differences
 
 - **Filing status 2a, married filing separately ON THE SAME FORM, is the
@@ -190,8 +197,75 @@ subtraction; MT-11a and MT-11b the earned income credit tripling for TY2024.
   federal tax deduction inside the schedule; and TY2024+ cells with realised
   long-term gains turn on whether it implements the HB 221 stacking.
 
+### Closure 2026-10-21
+
+All eight scored cells clear on the id-keyed sample (TY2021 PolicyEngine fully excluded,
+P5): TAXSIM 2017-20 0.970 / 0.966 / 0.966 / 0.986; PolicyEngine 2022-25 0.975 / 0.971 /
+0.989 / 0.991 (from 0.79-0.95).
+
+- **Our side (TY2024+ itemized deductions).** The Department's revised Worksheet A
+  ("Revision to 2024 Form 2 Instructions for Taxpayers Claiming Itemized Deductions",
+  V1 1/2025, https://revenue.mt.gov/files/Forms/SALT-Cap-Instructions.pdf) starts from the
+  federal itemized total and removes only the state-income-tax share of the CAPPED SALT
+  deduction, not below the federal standard deduction; the worksheet is for federal
+  itemizers only. Encoded as generic `item_component_style` 4 with `item_coupling` 1 from
+  TY2024 (property tax had been carried uncapped and federal standard-deduction filers
+  allowed to itemize). The 2025 instructions keep the same arithmetic as Worksheet B, an
+  addition to federal taxable income. Tests MT-14, MT-14b, MT-14c.
+- **Model-wide fix found here.** The federal calculator zeroes `std_ded` for itemizers;
+  worksheet line 8 needs the itemizer's standard deduction. New `std_ded_potential`
+  (kept by `do_taxes()` before the election, like the itemized `*_potential` copies) now
+  feeds every state path that limits an add-back to the excess over the federal standard
+  deduction (MT style 4, LA `item_less_fed_std`, the SALT add-back limit for CO ID MN NM
+  SC VT). Re-scored 2026-10-21: no cell fell; LA PE 2021 +1.9pp, NM PE 2022-25 +0.6-0.9pp.
+- **External.** P47 (PolicyEngine capital gain credit goes negative on a loss), P48 and
+  T64 (both models omit the partial pension/IRA exemption), P49 (PolicyEngine old-age
+  subtraction for 65+ dependents), P50 (PolicyEngine TY2025 flat $40,000 SALT limit), the
+  HB 222 property tax rebate netted into TY2022-23 (P5 class), and PolicyEngine's Elderly
+  Homeowner/Renter Credit (data gap; harness exports `pe_mt_elderly_hrc`).
+
 ## Aggregate validation notes
 
 - HT2 targets once weights land; the Montana DOR publishes an annual
   Biennial Report with individual income tax statistics for a revenue-agency
   benchmark.
+
+## TY2026 and TY2027 law, 2026-12-26
+
+| Item | TY2026 | TY2027 | Source |
+|---|---|---|---|
+| Rates | 4.7% / 5.65% | 4.7% / 5.4% | HB 337 (Ch. 227, L. 2025) sections 1 and 2 |
+| Bracket, single and separate / head / joint | $47,500 / $71,250 / $95,000 | $65,000 / $97,500 / $130,000 | same |
+| Long-term gain rates | 3.0% / 4.1% | 3.0% / 4.1% | same; the thresholds move with the bracket |
+| EITC match | 20% | 20% | HB 337 section 3 (already encoded) |
+| Age-65 subtraction | $5,810 | $6,020 | **PRELIMINARY**, computed from MCA 15-30-2120(7) |
+
+Sources: https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf and
+https://revenue.mt.gov/news/recent-news/HB-337.
+
+- **Indexing is suspended for both years** and resumes in TY2028 on CPI-U with June
+  2026 as the base. The TY2027 bracket is carried forward from there.
+- **Conflict: the age-65 subtraction.** The statute's formula gives $5,810, and the same
+  formula reproduces the published $5,660 for TY2025. The 2026 and 2027 estimated-tax
+  booklets (Publication 1) still print $5,660, which looks like carried-over text. Confirm
+  against the 2026 Form 2.
+- **Not modeled:** the new $3,000 subtraction for volunteer firefighters and emergency
+  care providers (HB 129).
+- Worksheet cases MT-15a to MT-15d.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+**All four are allowed, TY2025-2028.** Montana starts from federal taxable income by
+statute (MCA 15-30-2101, 15-30-2120), and the 2025 Form 2 instructions (line 2) say the
+four "are included in the calculation of Montana taxable income". Our encoding starts
+from federal AGI and had left them out, overtaxing TY2025 and later. They are now
+subtracted (`sub_fed_*`). TY2026-2028 rest on the statute; no 2026 form was found.
+
+**Montana's own tip exemption, through TY2023**, was also missing: customer tips earned
+in food, beverage or lodging work come off in full (MCA 15-30-2110(2)(f); Form 2
+instructions 2021-2023, Subtractions Schedule line 9), repealed from TY2024. Encoded as
+`own_tip_sub_cap` with `own_tip_sub_lh`. TY2017-2020 rest on the statute. The Tax-Data
+flag covers all leisure and hospitality, slightly wider than the law.

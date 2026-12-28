@@ -62,15 +62,18 @@ sub_state_ref:
 #   (b) federal AGI is at or below the filing-status limit (a CLIFF).
 # The age gate uses the new generic ss_allages_min_age. Year-end age 66 is the
 # closest single-integer fit to the advancing birth-date gate in every year
-# 2017-2025 [documented approximation: admits filers born after the cutoff
+# 2017-2025 (67 in TY2026) [documented approximation: admits filers born after the cutoff
 # month, i.e. slightly overstates eligibility].
 # ----------------------------------------------------------------------------
 ss_full_sub_allages:
   value: 1
   reference: 'R.I.G.L. 44-30-12(c)(8); RI Schedule M line 1u SS worksheet, TY2017-2025: full subtraction of taxable SS at or below the federal-AGI limit'
 ss_allages_min_age:
-  value: 66
-  reference: 'Worksheet question 1 full-retirement-age gate, published as a birth date advancing ~2 months per year (01/01/1952 for TY2017 ... 03/01/1959 for TY2025); year-end age 66 is the closest fit in every year [documented approximation]'
+  value:
+    '2017': 66
+    '2026': 67
+    '2027': -.inf
+  reference: 'Worksheet question 1 full-retirement-age gate, published as a birth date advancing ~2 months per year (01/01/1952 for TY2017 ... 03/01/1959 for TY2025); year-end age 66 is the closest fit in every year [documented approximation]. TY2026: full retirement age is reached by those born before January 1, 1960 (draft 2026 RI-1040 instructions), who are 67 or older at year end. TY2027: the age condition is repealed and only the income limit remains (R.I.G.L. 44-30-12(c)(8)(ii), 2026 H 7127 Substitute A, Article 6 (FY2027 budget act), https://webserver.rilegislature.gov/BillText26/HouseText26/H7127Aaa.htm; ADV 2026-24 note 3)'
 ss_agi_limit_single:
   value:
     '2017': 81575
@@ -82,7 +85,8 @@ ss_agi_limit_single:
     '2023': 101000
     '2024': 104200
     '2025': 107000
-  reference: 'SS Modification Worksheet line 6, single/head of household, TY2017-2025 (2019/2020 also in ADV 2019-30 / ADV 2020-59)'
+    '2026': 110500
+  reference: 'SS Modification Worksheet line 6, single/head of household, TY2017-2025 (2019/2020 also in ADV 2019-30 / ADV 2020-59). TY2026: ADV 2026-24 income-limit table and the draft 2026 RI-1040 instructions. The TY2027 limits are not published; TY2026 carried forward'
 ss_agi_limit_joint:
   value:
     '2017': 101950
@@ -94,7 +98,8 @@ ss_agi_limit_joint:
     '2023': 126250
     '2024': 130250
     '2025': 133750
-  reference: 'SS Modification Worksheet line 6, married filing jointly / qualifying widow(er), TY2017-2025'
+    '2026': 138100
+  reference: 'SS Modification Worksheet line 6, married filing jointly / qualifying widow(er), TY2017-2025. TY2026: ADV 2026-24 income-limit table and the draft 2026 RI-1040 instructions. The TY2027 limits are not published; TY2026 carried forward'
 ss_agi_limit_mfs:
   value:
     '2017': 81575
@@ -106,7 +111,8 @@ ss_agi_limit_mfs:
     '2023': 101025
     '2024': 104225
     '2025': 107000
-  reference: 'SS Modification Worksheet line 6, married filing separately, TY2017-2025 (MFS carries its own $25 rounding in 2020/2021/2023/2024)'
+    '2026': 110500
+  reference: 'SS Modification Worksheet line 6, married filing separately, TY2017-2025 (MFS carries its own $25 rounding in 2020/2021/2023/2024). TY2026: ADV 2026-24 income-limit table and the draft 2026 RI-1040 instructions. The TY2027 limits are not published; TY2026 carried forward'
 
 # ----------------------------------------------------------------------------
 # Pension / 401(k) / 403(b) / annuity modification (44-30-12(c)(9); Schedule M
@@ -121,8 +127,10 @@ ss_agi_limit_mfs:
 # "should NOT include any amounts for IRAs listed on line 4b".
 # ----------------------------------------------------------------------------
 pension_excl_min_age:
-  value: 66
-  reference: 'R.I.G.L. 44-30-12(c)(9) full-retirement-age gate, same advancing birth-date rule as the SS modification; year-end age 66 is the closest fit 2017-2025 [documented approximation]'
+  value:
+    '2017': 66
+    '2026': 67
+  reference: 'R.I.G.L. 44-30-12(c)(9) full-retirement-age gate, same advancing birth-date rule as the SS modification; year-end age 66 is the closest fit 2017-2025 [documented approximation]. TY2026: "born on or before January 1, 1960" (draft 2026 RI-1040 instructions), so year-end age 67; full retirement age is 67 for every later cohort. The TY2027 repeal of the age condition covers Social Security only, not this modification'
 pension_excl_65plus:
   value:
     '2017': 15000
@@ -149,7 +157,8 @@ pension_agi_limit_single:
     '2023': 101000
     '2024': 104200
     '2025': 107000
-  reference: 'RI-1040 instructions Schedule M line 1v/1t AGI table, single/head of household, TY2017-2025 (TY2017 statutory $80,000). NOTE: DISTINCT from the SS limit series through TY2021, identical from TY2022 -- do not cross-contaminate the two series'
+    '2026': 110500
+  reference: 'RI-1040 instructions Schedule M line 1v/1t AGI table, single/head of household, TY2017-2025 (TY2017 statutory $80,000). NOTE: DISTINCT from the SS limit series through TY2021, identical from TY2022 -- do not cross-contaminate the two series. TY2026: ADV 2026-24 income-limit table and the draft 2026 RI-1040 instructions. The TY2027 limits are not published; TY2026 carried forward'
 pension_agi_limit_joint:
   value:
     '2017': 100000
@@ -161,7 +170,8 @@ pension_agi_limit_joint:
     '2023': 126250
     '2024': 130250
     '2025': 133750
-  reference: 'RI-1040 instructions Schedule M line 1v/1t AGI table, married filing jointly / qualifying widow(er), TY2017-2025'
+    '2026': 138100
+  reference: 'RI-1040 instructions Schedule M line 1v/1t AGI table, married filing jointly / qualifying widow(er), TY2017-2025. TY2026: ADV 2026-24 income-limit table and the draft 2026 RI-1040 instructions. The TY2027 limits are not published; TY2026 carried forward'
 pension_agi_limit_mfs:
   value:
     '2017': 80000
@@ -173,7 +183,8 @@ pension_agi_limit_mfs:
     '2023': 101025
     '2024': 104225
     '2025': 107000
-  reference: 'RI-1040 instructions Schedule M line 1v/1t AGI table, married filing separately, TY2017-2025'
+    '2026': 110500
+  reference: 'RI-1040 instructions Schedule M line 1v/1t AGI table, married filing separately, TY2017-2025. TY2026: ADV 2026-24 income-limit table and the draft 2026 RI-1040 instructions. The TY2027 limits are not published; TY2026 carried forward'
 
 # RI taxes capital gains and dividends as ordinary income -- no exclusion or
 # preferential rate in 2017-2025 (the pre-2010 special capital-gains rates

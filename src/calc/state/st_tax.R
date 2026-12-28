@@ -6,6 +6,7 @@
 
 # Set return variables for function
 return_vars$calc_st_tax = c('st_tax_pre_credit')
+return_vars$calc_st_alt_table = c('st_alt_table_used', 'st_alt_table_blocked')
 
 
 calc_st_tax = function(tax_unit, fill_missings = F) {
@@ -15,17 +16,22 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
   # state taxable income, plus the NY-style tax-benefit recapture
   # (supplemental tax) where st_ord.recapture_agi_start is finite.
   #
-  # Recapture implements the IT-201 worksheet identity (verified against the
-  # published 2017-2025 worksheets; see plan research notes): with B the
-  # lower bound of the taxpayer's taxable-income bracket, m its rate, m_prev
-  # the rate below, T() the schedule tax, and S0 the recapture AGI trigger:
+  # Recapture follows the IT-201-I tax computation worksheets (read for each of
+  # 2017-2025). With S0 the state AGI at which recapture starts and T() the
+  # schedule tax, a filer is in the bracket their taxable income falls in, or in
+  # the bracket that contains S0 if that is higher. B is the bracket's lower
+  # bound, m its rate and m_prev the rate of the bracket below:
   #   RB  = m_prev*B - T(B)                    if B > S0, else 0
   #   phi = clamp((st_agi - max(B, S0)) / width, 0, 1)
   #   tax = T(TI) + RB + (m*TI - T(TI) - RB) * phi
   # Once st_agi >= B + width, tax = m*TI (all lower-bracket benefit
-  # recaptured). Units with st_agi above the top bracket (the 25M rule,
-  # 2022+) pay the top rate flat with no phase-in; the 2021-only $50k
-  # phase above $25M is approximated by the same flat rule (negligible).
+  # recaptured). Where st_agi is above the lower bound of the TOP bracket, m
+  # and B are the top bracket's even if taxable income is below it, and RB is
+  # the full recapture of the filer's own bracket (worksheets 4, 7 and 10 of
+  # 2019). Units with st_agi above $25 million (2022+) pay the top rate flat
+  # with no phase-in; the 2021-only $50k phase above $25M is approximated by
+  # the same flat rule (negligible). A schedule may repeat its top bracket to
+  # keep one length over the years, so the bracket below is found by its bound.
   #
   # Independently, CT-style STEPPED recapture segments (CT-1040 TCS phase-out
   # add-back and tax recapture tables) add, for each encoded segment s with
@@ -49,7 +55,7 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
     'st_txbl_inc',               # (dbl) state taxable income
     'st_bus_excess',             # (dbl) business income above the carve-out cap
     'kg_pref',                   # (dbl) net capital gain (alternative-rate base)
-    'kg_st',                     # (dbl) short-term capital gains (separate-rate base)
+    'st_st_gains',               # (dbl) short-term capital gains taxed at the separate rate (from calc_st_agi)
     'wages1',                    # (dbl) primary wages (spouse tax adjustment)
     'wages2',                    # (dbl) secondary wages (spouse tax adjustment)
     'filing_status',             # (int) 1 single, 2 MFJ, 3 MFS, 4 HoH
@@ -68,6 +74,7 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
     'st_ord.combined_sep_std_share', # (dbl) share of the mapped std deduction per column (1 = per-person std, KY; 0.5 = joint is twice the column amount, DE)
     'st_ord.combined_sep_std_amount', # (dbl) per-column std stated outright (IA); 0 = use the share
     'st_ord.combined_split',     # (int) pooled deductions, taxable income split by income share (MO)
+    'st_ord.combined_pool',      # (int) two single-schedule columns, deductions allocated freely (MS)
     'st_ord.combined_split_round', # (dbl) rounding increment for the income shares (MO 0.01)
     'st_ord.bus_rate',           # (dbl) flat rate on carve-out excess (OH 3%)
     'st_ord.st_gains_rate',      # (dbl) separate rate on short-term capital gains (MA)
@@ -169,7 +176,31 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
   j  = st_band_index_lower(ti, br)             # taxpayer's bracket index
   m      = st_pick_slot(rt, j)
   B      = st_pick_slot(br, j)
-  m_prev = st_pick_slot(rt, pmax(1, j - 1))
+
+  # The bracket recapture works from, and the recapture of the brackets below
+  # it that is complete before its own phase-in starts (see the header)
+  recap_S0  = tax_unit$st_ord.recapture_agi_start
+  recap_j   = pmax(j, st_band_index_lower(recap_S0, br))
+  recap_B   = st_pick_slot(br, recap_j)
+  recap_m   = st_pick_slot(rt, recap_j)
+  j_below   = pmax(1, rowSums(br < recap_B, na.rm = T))
+  recap_RB  = if_else(recap_B > recap_S0,
+                      pmax(0, st_pick_slot(rt, j_below) * recap_B -
+                                sched_tax_at(recap_B)),
+                      0)
+
+  # State AGI above the top bracket's lower bound brings in the top rate for a
+  # filer whose taxable income is below it. The recapture already complete is
+  # then their own bracket's, a constant within the bracket
+  top_B     = do.call(pmax, c(as.data.frame(br), na.rm = T))
+  top_m     = st_pick_slot(rt, st_band_index_lower(top_B, br))
+  recap_top = is.finite(recap_S0) & top_B > recap_S0 &
+              tax_unit$st_agi > top_B & recap_B < top_B
+  recap_RB  = if_else(recap_top,
+                      pmax(0, recap_m * recap_B - sched_tax_at(recap_B)),
+                      recap_RB)
+  recap_m   = if_else(recap_top, top_m, recap_m)
+  recap_B   = if_else(recap_top, top_B, recap_B)
 
   # Apply the published base-amount schedule to taxable income itself. Kept
   # as an explicit override of the integrate_rates_brackets result (rather
@@ -248,12 +279,10 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
 
   tax_unit %>%
     mutate(
-      recap_S0  = st_ord.recapture_agi_start,
       recap_on  = is.finite(recap_S0) & st_agi > recap_S0,
-      recap_RB  = if_else(B > recap_S0, pmax(0, m_prev * B - sched_tax_at(B)), 0),
-      recap_phi = pmin(1, pmax(0, (st_agi - pmax(B, recap_S0)) /
+      recap_phi = pmin(1, pmax(0, (st_agi - pmax(recap_B, recap_S0)) /
                                    st_ord.recapture_width)),
-      flat_top  = recap_on & st_agi > br[, n_br] & br[, n_br] >= 5e6,
+      flat_top  = recap_on & st_agi > top_B & top_B >= 5e6,
 
       # Spouse tax adjustment (VA Form 760 Line 17 worksheet): MFJ couples
       # recompute the schedule tax as if each spouse's share of taxable
@@ -286,9 +315,9 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
       ),
 
       st_tax_pre_credit = case_when(
-        flat_top ~ rt[, n_br] * st_txbl_nonbus,
+        flat_top ~ top_m * st_txbl_nonbus,
         recap_on ~ st_tax_sched + recap_RB +
-                   pmax(0, m * st_txbl_nonbus - st_tax_sched - recap_RB) * recap_phi,
+                   pmax(0, recap_m * st_txbl_nonbus - st_tax_sched - recap_RB) * recap_phi,
         TRUE     ~ st_tax_sched
       ) + step_recap - st_sta +
 
@@ -298,9 +327,9 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
         # Separate rate on SHORT-TERM capital gains (MA Part A: 12% through
         # TY2022, 8.5% from TY2023). Those gains are held out of the ordinary
         # base by st_agi.ob_st_gains_share, so this is the whole tax on them,
-        # not a supplement. Losses give no relief here -- Massachusetts nets
-        # them under its own regime, which is a documented known difference
-        st_ord.st_gains_rate * pmax(0, kg_st),
+        # not a supplement. st_st_gains is net of a long-term loss where the
+        # state nets the classes (st_agi.ob_cg_class_net)
+        st_ord.st_gains_rate * st_st_gains,
 
       # Married filing separately on a combined return (KY Form 740 filing
       # status 2): each spouse's column applies the schedule to own income
@@ -336,8 +365,15 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
                 cs_extra * cs_item_shr1,
       cs_ded2 = if_else(st_itemizing, st_item_ded * (1 - cs_item_shr1), cs_std_col) +
                 cs_extra * (1 - cs_item_shr1),
-      cs_tax  = sched_tax_at(pmax(0, cs_share1 - cs_ded1 - sta_pe1)) +
-                sched_tax_at(pmax(0, cs_share2 - cs_ded2 - sta_pe2)),
+      # Column exemptions: each spouse's own personal (and aged/blind)
+      # amount plus half of everything else the return claims -- above all
+      # the dependents' exemptions, which the couple allocates between the
+      # columns (DC Calculation J). The two columns sum to st_exempt exactly,
+      # so a phase-out that has trimmed the joint total is shared evenly.
+      # Zero remainder where st_exempt is just the two personal amounts
+      cs_ex_rem = st_exempt - sta_pe1 - sta_pe2,
+      cs_tax  = sched_tax_at(pmax(0, cs_share1 - cs_ded1 - sta_pe1 - cs_ex_rem / 2)) +
+                sched_tax_at(pmax(0, cs_share2 - cs_ded2 - sta_pe2 - cs_ex_rem / 2)),
       st_tax_pre_credit = if_else(
         st_ord.combined_sep == 1 & filing_status == 2,
         pmin(st_tax_pre_credit, cs_tax),
@@ -377,8 +413,96 @@ calc_st_tax = function(tax_unit, fill_missings = F) {
         st_ord.combined_split == 1 & filing_status == 2,
         csp_tax,
         st_tax_pre_credit
+      ),
+
+      # Combined return with FREELY allocated deductions (MS Form 80-105
+      # married filing joint or combined: two columns, each on the single
+      # schedule, and the exemption and standard or itemized deduction "may
+      # be divided between spouses in any manner"). Column income is the
+      # combined_sep convention (own wages plus half of non-wage state AGI).
+      # With a rising schedule the cheapest allocation evens the columns'
+      # taxable income out as far as the pooled deductions allow, and
+      # otherwise gives all of them to the larger column
+      cp_ded  = pmax(0, st_agi - st_txbl_inc),
+      cp_hi   = pmax(cs_share1, cs_share2),
+      cp_lo   = pmin(cs_share1, cs_share2),
+      cp_even = cp_hi - cp_lo <= cp_ded,
+      cp_t_hi = if_else(cp_even, (cp_hi + cp_lo - cp_ded) / 2, cp_hi - cp_ded),
+      cp_t_lo = if_else(cp_even, (cp_hi + cp_lo - cp_ded) / 2, cp_lo),
+      cp_tax  = sched_tax_at(pmax(0, cp_t_hi)) + sched_tax_at(pmax(0, cp_t_lo)),
+      st_tax_pre_credit = if_else(
+        st_ord.combined_pool == 1 & filing_status == 2,
+        pmin(st_tax_pre_credit, cp_tax),
+        st_tax_pre_credit
       )
     ) %>%
     select(all_of(return_vars$calc_st_tax)) %>%
+    return()
+}
+
+
+
+calc_st_alt_table = function(tax_unit, credit_tables = NULL) {
+
+  #----------------------------------------------------------------------------
+  # The ALTERNATIVE TAX TABLE election: a published whole-income table used
+  # INSTEAD of the rate schedule and INSTEAD of any deduction, taken when it
+  # gives less tax. Arkansas's five Low Income Tax Tables are the case
+  # (AR1000F line 26-29 instructions): looked up on Arkansas AGI by filing
+  # status and dependents (0-1 or 2+), joint filers only among married
+  # couples, and zero below an indexed threshold (Ark. Code Ann. 26-51-301).
+  #
+  # A filer who takes the employer-pension or IRA exemption does not
+  # qualify, but "may elect NOT TO USE the exclusion" -- so the table is
+  # looked up on AGI with that exemption added back. Qualification is on
+  # "total income from all sources (regardless of whether the income is
+  # taxable to Arkansas)": the add-back plus exempt Social Security and the
+  # excluded half of long-term gains is tested against the table's ceiling.
+  # Military pay and military retirement exemptions also disqualify but are
+  # not model inputs. Where the table is used, net taxable income equals AGI
+  # (line 27 is zero), which the Inflationary Relief worksheet reads.
+  #
+  # Unlike the split election this is a different computation, not a split
+  # unit, so it runs on whatever unit it is given: the per-spouse columns of
+  # st_split.R are filing status 3, which has no table and never elects.
+  #
+  # Parameters:
+  #   - tax_unit (df)      : tibble after calc_st_tax
+  #   - credit_tables (df) : dense schedules (low_income_tax_table[_max])
+  #
+  # Returns: tax_unit with st_tax_pre_credit and st_txbl_inc replaced where
+  #          the table is taken, plus st_alt_table_used and
+  #          st_alt_table_blocked (cheaper table refused only by the
+  #          total-income test, which neither TAXSIM nor PolicyEngine
+  #          applies) (df).
+  #----------------------------------------------------------------------------
+
+  tax_unit$st_alt_table_used    = FALSE
+  tax_unit$st_alt_table_blocked = FALSE
+  electing = tax_unit$st_ord.alt_table_election == 1
+  if (!any(electing)) {
+    return(tax_unit)
+  }
+
+  table_key   = if_else(tax_unit$n_dep >= 2, 2L, 0L)
+  table_agi   = round(tax_unit$st_agi + tax_unit$st_sub_pens)
+  table_total = table_agi + tax_unit$gross_ss + tax_unit$st_sub_capgain
+  table_tax = lookup_state_credit_table(table_agi, table_key, credit_tables,
+                                        'low_income_tax_table',
+                                        tax_unit$filing_status)
+  table_max = lookup_state_credit_table(table_agi, table_key, credit_tables,
+                                        'low_income_tax_table_max',
+                                        tax_unit$filing_status)
+
+  cheaper = electing & table_max > 0 & table_agi <= table_max &
+            table_tax < tax_unit$st_tax_pre_credit
+  use = cheaper & table_total <= table_max
+  tax_unit %>%
+    mutate(
+      st_tax_pre_credit = if_else(use, table_tax, st_tax_pre_credit),
+      st_txbl_inc       = if_else(use, table_agi, st_txbl_inc),
+      st_alt_table_used    = use,
+      st_alt_table_blocked = cheaper & !use
+    ) %>%
     return()
 }

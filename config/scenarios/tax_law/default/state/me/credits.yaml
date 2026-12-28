@@ -26,6 +26,19 @@ eitc_refundable:
   value: 1
   reference: '5219-S(4): refundable for residents and part-year residents since TY2016 (the batch survey''s "nonrefundable through 2019" was wrong)'
 
+# From TY2020 a worker without children aged 18-24 gets the credit the federal
+# return would have without its minimum age.
+eitc_childless_min_age_disregard:
+  value:
+    '2017': 0
+    '2020': 1
+  reference: '36 M.R.S. 5219-S(5), (6), https://legislature.maine.gov/statutes/36/title36sec5219-S.html: for tax years beginning on or after January 1, 2020, individuals who are at least 18 and under 25 and otherwise eligible'
+eitc_childless_min_age:
+  value:
+    '2017': 0
+    '2020': 18
+  reference: 'Same source: at least 18 years of age'
+
 # Dependent exemption tax credit (36 M.R.S. 5219-SS; the DETC worksheet):
 # $300 per federal-CTC/ODC dependent from TY2018, nonrefundable through
 # TY2023, REFUNDABLE (residents/PY) and indexed from TY2024. P.L. 2025
@@ -43,20 +56,36 @@ ctc_young_age_limit:
   value: 5
   reference: 'The 2025 doubled amount reaches children under 6 at year-end; before 2025 both tiers carry the same amount so the split is inert'
 ctc_max_child_age:
-  value: 23
-  reference: 'Qualifying children AND dependents claimed for the federal CTC or credit for other dependents (1040ME line 13a). Tracked dependent ages run to 23 in the data; older adult dependents are missed [understates the credit for units with elderly dependents]'
+  value: 150
+  reference: '36 M.R.S. 5219-SS(1): the credit is for each dependent for whom the federal child tax credit OR credit for other dependents is claimed (1040ME line 13a) -- no age limit; an adult dependent parent qualifies through the ODC. 150 = no limit over the three tracked age slots (fixed 2026-10-13: the previous cap of 23 dropped dependents aged 24+, the whole PE 2024 +300 class; dependents beyond the third slot remain uncounted)'
 ctc_young_amount:
   value:
     '2017': 0
     '2018': 300
     '2025': 610
-  reference: '$300 per dependent 2018-2024 (2018 booklet p.22 worksheet; 2024 general instructions p.10); $610 per under-6 child TY2025 (2025 DETC worksheet line 4). Indexed after 2024/2025 -- carried flat pending published values'
+    '2026': 630
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 10
+  reference: '$300 per dependent 2018-2024 (2018 booklet p.22 worksheet; 2024 general instructions p.10); $610 per under-6 child TY2025 (2025 DETC worksheet line 4). 2026: $630, twice the $315 credit (5219-SS(5))'
 ctc_old_amount:
   value:
     '2017': 0
     '2018': 300
     '2025': 305
-  reference: '$305 per dependent aged 6+ in TY2025 (2025 DETC worksheet line 2)'
+    '2026': 315
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 5
+  reference: '$305 per dependent aged 6+ in TY2025 (2025 DETC worksheet line 2). 2026: $315. Computed from 5403(9), not read from a worksheet: $300 times the chained price index for the year to June 2025 over the year to June 2023 (about 1.053), rounded down to $5'
 ctc_po_base:
   value: 2
   reference: 'The worksheet subtracts the threshold from Maine adjusted gross income (Form 1040ME line 16; 2025 DETC worksheet line 6, same base 2018-2024)'
@@ -97,25 +126,57 @@ detc_thresh_single:
     '2017': .inf
     '2018': 200000
     '2025': 100000
-  reference: 'DETC worksheet: $200,000 for all non-joint statuses 2018-2024; $100,000 single from TY2025 (P.L. 2025 c. 388 Pt. Q; thresholds indexed after 2025, carried flat)'
+    '2026': 102300
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 50
+  reference: 'DETC worksheet: $200,000 for all non-joint statuses 2018-2024; $100,000 single from TY2025 (P.L. 2025 c. 388 Pt. Q; indexed after 2025). 2026 computed from 5403(10), not read from a worksheet: the 2025 threshold times about 1.0232, rounded down to $50'
 detc_thresh_joint:
   value:
     '2017': .inf
     '2018': 400000
     '2025': 150000
-  reference: '$400,000 MFJ/QSS 2018-2024; $150,000 from TY2025'
+    '2026': 153450
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 50
+  reference: '$400,000 MFJ/QSS 2018-2024; $150,000 from TY2025. 2026 computed the same way'
 detc_thresh_mfs:
   value:
     '2017': .inf
     '2018': 200000
     '2025': 75000
-  reference: '$200,000 (non-joint) 2018-2024; $75,000 MFS from TY2025'
+    '2026': 76725
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 25
+  reference: '$200,000 (non-joint) 2018-2024; $75,000 MFS from TY2025. 2026: half the joint threshold'
 detc_thresh_head:
   value:
     '2017': .inf
     '2018': 200000
     '2025': 125000
-  reference: '$200,000 (non-joint) 2018-2024; $125,000 HoH from TY2025'
+    '2026': 127900
+  i_measure:
+    '2017': chained_cpi
+  i_base_year:
+    '2017': .na
+    '2027': 2025
+  i_direction: -1
+  i_increment: 50
+  reference: '$200,000 (non-joint) 2018-2024; $125,000 HoH from TY2025. 2026 computed the same way; rounding leaves it uncertain by $50'
 
 # Child care credit (36 M.R.S. 5218): 25% of the federal child and
 # dependent care credit, refundable up to $500 (remainder nonrefundable),
@@ -147,21 +208,22 @@ stfc_add_nontax_ss:
 stfc_add_exempt_int:
   value: 1
   reference: 'Total income includes non-taxable interest'
+stfc_unnet_losses:
+  value: 1
+  reference: 'Schedule PTFC/STFC total income (36 M.R.S. 5213-A(1)(B), 5219-KK(1)(D)): net business, capital, rental and farm losses and the federal above-the-line deductions (educator, HSA, SE tax, SEP/SIMPLE, SE health, alimony, IRA, student loan interest) are added back. Encoded 2026-10-13 (was documented-not-modeled): the 2022-2024 PolicyEngine residual paid us the credit on negative-AGI records that total income disqualifies'
 stfc_refundable:
   value: 1
   reference: '5213-A: the credit is refundable, all years'
 
 documented_not_modeled:
-  stfc_loss_and_deduction_addbacks:
-    reference: 'The Schedule PTFC/STFC "total income" concept also adds back net losses (business/capital/rental/farm) and most federal above-the-line deductions (educator, HSA, SE tax, SEP/SIMPLE, SE health, alimony, IRA, student loan interest). These add-backs are not applied [overstates the STFC for units with losses or large above-the-line deductions]'
-  detc_indexation:
-    reference: 'The DETC amount is indexed for tax years after 2024 and its 2025 thresholds after 2025; published values are carried flat pending each year''s worksheet'
+  detc_2026_amounts:
+    reference: 'The 2026 credit amounts and thresholds are computed from the statute; no 2026 worksheet was available. Replace them with the printed amounts when the 2026 return is published'
   quality_child_care_50pct:
     reference: '5218(2): expenses at a Step 4 quality-certificate center earn 50% instead of 25%. Certificate status is unobservable [understates the credit for quality-care users]'
   adult_dependent_care_credit:
     reference: '5218-A: a parallel 25% credit for adult day-care/hospice/respite expenses, refundable up to $500. Adult-care expenses are unobservable'
   property_tax_fairness_credit:
-    reference: '5219-KK: refundable credit on property taxes paid or 15%-of-rent over 4-6% of total income (era-dependent), capped $600-$2,000 ($4,000 senior/disabled-veteran combinations). Property tax paid by non-itemizers and rent are unobservable (imputation plan Tier 1) [understates ME refunds at low income; PolicyEngine models it -- expect a one-sided PE divergence like the WI homestead credit]'
+    reference: '5219-KK: refundable credit on property taxes paid or 15%-of-rent over 4-6% of total income (era-dependent), capped $600-$2,000 ($4,000 senior/disabled-veteran combinations; the cap for claimants under 65 rises from $1,000 to $1,500 from TY2026, P.L. 2025 c. 650 Pt. CCCC). Property tax paid by non-itemizers and rent are unobservable (imputation plan Tier 1) [understates ME refunds at low income; PolicyEngine models it -- expect a one-sided PE divergence like the WI homestead credit]'
   eitc_18_to_24_childless_extension:
     reference: '5219-S(6), TY2020+: Maine extends the childless credit to 18-24-year-olds who would qualify but for the federal age floor, computing a notional federal EITC for them; 5219-S(7) extends eligibility to ITIN filers from 2021. Neither group has a federal EITC on the record to match [understates the ME EITC for both groups]'
   student_loan_repayment_credit:

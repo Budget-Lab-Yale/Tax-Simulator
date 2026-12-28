@@ -93,12 +93,27 @@ Last updated: `2026-08-12`
 - KS-4/KS-4b: 2021 HoH 17% EITC + SS $75k cliff pair (granted/denied).
 - KS-5: 2018 itemized component phase-in (50% mortgage/property).
 
+## Cross-model status (2026-10-13)
+
+CLOSED. With the food sales tax credit encoded (ordered after the EITC per
+K-40 lines 17-19) and two TAXSIM deviations excluded -- T44 (TAXSIM pays
+nothing on the age-55 prong) and T45 (TAXSIM applies the credit before the
+EITC) -- every canonical-window cell clears the 0.95 bar on the clean
+subset: TAXSIM 2017-2020 0.985 / 0.980 / 0.987 / 0.984; PolicyEngine
+2021-2025 0.986 / 0.975 / 0.973 / 0.973 / 0.992 (from 0.900-0.941 before the
+credit was encoded).
+
 ## Known differences
 
-- Food sales tax credit omitted (2017-2024): overstates liability for
-  eligible low-AGI units by <= $125 x exemptions (capped at remaining
-  liability); ~O($10M)/yr statewide. TAXSIM and PE both model it ->
-  expected cross-model point masses at $125 multiples. Gone TY2025.
+- Food sales tax credit ENCODED 2026-10-13 (was omitted): $125 per qualified
+  exemption on the generic per-person credit with its eligibility gate (55+
+  / dependent child under 18 / disabled), AGI <= $30,615, nonrefundable,
+  gone TY2025. Data limitations: the disabled prong reads the `disabled1/2`
+  optional data flag (S43; zero until published), so disabled-only claimants
+  under 55 without a child are missed; "55 all year" and "child resided all
+  year" are year-end-age and dependent-status proxies; dependents beyond the
+  three age slots do not count. See `tax_data_gaps.csv` (KS, food sales tax
+  credit).
 - KPERS: retiree benefit subtraction (A13) and employee contribution
   ADDBACK (A2) both unobservable; omitted in offsetting directions.
 - US-obligation interest subtraction flagged, not subtracted (model-wide).

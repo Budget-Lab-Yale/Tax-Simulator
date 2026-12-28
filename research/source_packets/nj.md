@@ -2,7 +2,7 @@
 
 State: `NJ`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-18`
+Last updated: `2026-10-08` (high-income pass); previous: `2026-10-07` (State EITC cross-check); previous: `2026-08-18`
 
 ## Scope
 
@@ -100,6 +100,24 @@ NJ-7 the Child Tax Credit tier; NJ-8 the earned income credit at 40%.
   Table at band boundaries, found by comparing all 10,015 table rows.
 - Only the top bracket ever moved (TY2018 and TY2020); nothing is indexed.
 
+## High-income pass, 2026-10-08
+
+After the October 1 close the remaining misses sat above $500,000. Three causes:
+
+- **Ours, fixed: business, partnership and S-corporation income are separate categories.** Schedule NJ-BUS-1 Part I (NJ-1040 line 18), Part II (line 21) and Part III (line 22) are each summed with "If loss, make no entry", and the instructions say "You cannot apply a net loss in one category of income against income or gains in a different category." The model had one floored business class, so partnership losses erased sole-proprietorship profit (record 434680, 2024: $512,451 dropped). New generic `st_agi.ob_bus_split`; test NJ-6b.
+- **TAXSIM never applies the 10.75% bracket (T28, widened).** Its marginal rate above $5 million is 8.97% in every year 2017-2020, so 2018-2019 tax above $5 million is understated by 1.78% as well as 2020's $1 million-$5 million band.
+- **Form 4797 gains and losses (crosswalk).** New Jersey nets them with capital gains in the disposition-of-property category, floored at zero; both crosswalks hand them over as generic other/pass-through income. Input-coverage row on both legs.
+
+## State EITC cross-check, 2026-10-07
+
+The separate-filer bar (TY2018-TY2021 booklets) had been documented but not encoded, on the ground that a
+separate filer rarely holds a federal credit. That stopped holding in TY2021, when IRC 32(d)(2) gave
+separated spouses with a qualifying child a federal credit (`22c259749`). Now encoded through the generic
+`st_credits.eitc_mfs_barred`: 1 for TY2018-TY2021, then 0 (from TY2023 the booklet's separated-spouse rule
+is the federal one; TY2022 is undocumented and follows the federal credit). Tests NJ-1o/1p. The shared
+childless recomputation that the age band uses moved to `childless_fed_credit_no_age` (Maryland uses it too);
+NJ values are unchanged.
+
 ## Known differences
 
 - **The child and dependent care credit is not modeled** -- a percentage of
@@ -140,3 +158,121 @@ NJ-7 the Child Tax Credit tier; NJ-8 the earned income credit at 40%.
 
 - HT2 targets once weights land; the New Jersey Division of Taxation publishes
   statistics of income for a revenue-agency benchmark.
+
+## Cross-model triage, 2026-10-01
+
+Two causes found and fixed, both ours:
+
+- **Losses were not netted within a category.** The own-base build used the
+  PUF's gross positive fields (`part_active`, `part_passive`, `rent`), whose
+  losses sit in separate fields, and floored short-term gains apart from
+  long-term ones. The NJ-1040 nets within a category (net gains from the
+  disposition of property is one category; partnership and rental income are
+  net). Fixed model-wide in `st_agi.R` for all six own-base states; tests NJ-1b
+  and PA-2b. NJ cells +2 to +3pp.
+- **No tax at or below the filing threshold** (N.J.S.A. 54A:2-4: New Jersey gross
+  income, line 29, at or below $10,000 single/separate or $20,000 otherwise) was
+  missing. This was the "decile 3" pocket: we charged ~$220-250 just under
+  $20,000. Encoded with the VA-style `st_filing.no_tax_below_thresh`; tests
+  NJ-1c/1d/1e. TAXSIM cells +5 to +8pp, PolicyEngine +4 to +13pp. The statute
+  text was not retrieved directly; TAXSIM and PolicyEngine both apply the rule,
+  and the booklet's "Do You Have to File" page confirms its effect.
+
+Result: TAXSIM 0.916 / 0.846 / 0.849 / 0.826 (2017-2020), PolicyEngine 0.818 /
+0.924 / 0.928 / 0.911 / 0.924 (2021-2025).
+
+Second pass (same day), all three external-model bugs, probe-verified:
+
+- **T24 (TAXSIM):** `nonprop` (other income and alimony received) dropped from NJ
+  state AGI. On the misses the AGI gap equalled positive `other_inc` to the dollar.
+- **T25 (TAXSIM):** net capital losses (less the federal $3,000) reduce NJ state
+  AGI, though the property-disposition category is floored at zero; the source of
+  the very negative TAXSIM NJ AGIs. Pennsylvania's equivalent is right.
+- **P11 (PolicyEngine):** the NJ child tax credit paid in 2020-2021, before the
+  TY2022 start (parameters begin 2022-01-01); still present in 2.18.2.
+
+After both passes: TAXSIM 0.942 / 0.923 / 0.927 / 0.908 (2017-2020), PolicyEngine
+0.942 / 0.924 / 0.928 / 0.911 / 0.924 (2021-2025). The NOL records match far
+better than they looked because TAXSIM drops negative `nonprop` too (T24), which
+mimics our floor.
+
+Third pass (same day), three of ours, each from the TY2018-2025 booklets:
+
+- **Child tax credit paid to separate filers.** Line 65: "If your filing status is
+  married filing separately, you are not eligible." New generic
+  `st_credits.ctc_mfs_eligible` (default 1), NJ 0. Tests NJ-1j/1k.
+- **The NJEITC for childless filers outside the federal age band.** Line 58: ages
+  21-24 in TY2020; from TY2021 "at least 18 ... The maximum age limit has been
+  eliminated", for a filer meeting every federal EIC test except age. The amount is
+  flat, 40% of the federal childless maximum ($215, $601, $224, $240, $253, $260).
+  New generic `st_credits.eitc_ageband_*` component (age band, share of the federal
+  childless maximum; the other federal tests applied by recomputing the federal
+  childless credit without the age test). Tests NJ-1f..1i. The earlier note that
+  this was a *minimum* where the percentage match was smaller was wrong: the
+  booklet pays the flat amount outright.
+- **The child and dependent care credit,** formerly the top follow-up. Worksheet J:
+  a stepped share of the FEDERAL credit on NJ taxable income. TY2018-2020: 50/40/30/
+  20/10% across $20k-$60k, capped at $500 / $1,000, nonrefundable. TY2021+: 50% down
+  to 10% across $30k-$150k, no cap, refundable. Built on the existing NY share-table
+  style with flat bands. Tests NJ-1l/1m/1n.
+- **T26 (TAXSIM):** v38 is zero on every NJ record in 2018-2020, so TAXSIM does not
+  model the care credit; excluded where ours exceeds $100.
+
+After the third pass: TAXSIM 0.942 / 0.923 / 0.927 / 0.907, PolicyEngine 0.958 /
+0.968 / 0.971 / 0.946 / 0.941. PolicyEngine 2021-2023 clear 95%.
+
+Fourth pass (same day):
+
+- **Ours: estate and trust income was missing.** The booklet puts the NJK-1 total
+  on the Other income line; it entered no own-base category. Now its own floored
+  class (`st_agi.ob_estate_share`, default 0, NJ 1), so a disallowed NOL cannot
+  offset it. Test NJ-1b2. On the misses where we were below TAXSIM, the shortfall
+  equalled estate income one-for-one.
+- **T27 (TAXSIM):** the pension exclusion starts at 65 (the form says 62) and tests
+  the $100,000 cliff on federal AGI (the form tests line 27, NJ total income, which
+  excludes Social Security). Confirmed in the TY2017 and TY2019 booklets.
+
+After the fourth pass: TAXSIM 0.952 / 0.934 / 0.940 / 0.921, PolicyEngine 0.958 /
+0.968 / 0.971 / 0.946 / 0.941. Four of nine cells clear 95%.
+
+Harness fix (same day): **the TAXSIM crosswalk folded a negative `nonprop` (a
+federal NOL deduction) into `otherprop`**, on the belief that TAXSIM rejects
+negative `nonprop`. It does not (probe: -$20,000 gives the right federal AGI). Folded
+into `otherprop`, the NOL netted against rent and other Schedule E income inside
+TAXSIM's New Jersey category and floored it away, which was most of the remaining
+NJ TAXSIM misses. Passed as is (`src/tests/test_taxsim.R`), NJ TAXSIM went to 0.969
+/ 0.968 / 0.969 / 0.946; six of nine NJ cells now clear 95%.
+
+Final pass (same day): **T28 (TAXSIM)**, the 2019 rate schedule applied in 2020 (the
+10.75% bracket still from $5,000,000 instead of the TY2020 $1,000,000), and a
+PolicyEngine assumption row for separate filers with care expenses (federal IRC
+21(e)(4) living-apart condition: assumed met by us, not by PolicyEngine).
+
+**NJ cross-model CLOSED for 2017-2024:** TAXSIM 0.969 / 0.968 / 0.969 / 0.975,
+PolicyEngine 0.968 / 0.972 / 0.975 / 0.955. 2025 (0.941, 7 misses on 119 records)
+sits outside the canonical window and is still under review.
+
+Open, with evidence:
+
+- **Net operating loss carryforwards.** Tax-Data carries them as negative
+  `other_inc`; New Jersey allows no carryforwards, so our flooring of the other
+  category is right, but neither outside model has an NOL input. Records with an
+  NOL of $2,000 or more match at 0.68-0.72 in TAXSIM against 0.85-0.95 for the
+  rest; about 70% still match, so no clean exclusion predicate yet. Also, 17% of
+  sampled records carry such a loss, which looks high (a Tax-Data question).
+- **Business categories lumped.** `ob_bus_share` pools net business profits,
+  partnership and S corporation income (NJ-1040 lines 18, 21, 22), which the form
+  keeps separate. This nets more than New Jersey allows (understates).
+- **Estate and trust income** enters no own-base category (understates).
+- **Alimony paid** is listed as not separable, but the federal calculation now
+  carries `alimony_exp` (0.1% of misses).
+- **TAXSIM's state AGI sits below ours** on ~17% of misses (median ~$4,400, AGI
+  ~$200k, not pensions). Unexplained.
+
+## Credit corrections, 2026-12-28
+
+- **Child tax credit amounts for TY2026-2028 are one quarter higher:** $1,250 / $1,000 /
+  $750 / $500 / $250 by income tier. They return to $1,000 / $800 / $600 / $400 / $200 for
+  TY2029. N.J.S.A. 54A:4-17.1 as amended by
+  [P.L. 2026 c. 26](https://pub.njleg.gov/Bills/2026/PL26/26_.HTM), approved June 30, 2026.
+- Tests NJ-1q and NJ-1r.

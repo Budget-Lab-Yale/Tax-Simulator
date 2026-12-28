@@ -2,7 +2,7 @@
 
 State: `MA`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-21`
+Last updated: `2026-10-07` (State EITC cross-check); previous: `2026-08-21`
 
 ## Scope
 
@@ -55,10 +55,14 @@ Last updated: `2026-08-21`
   `care_ded_mfs_ineligible` barring both to married filing separately. Every
   one of these goes to zero in 2021
 - Known approximations: public-retirement contributions are not a model input;
-  the rental deduction and the TY2021-TY2022 dependent-care *credits* are
-  documented but not modelled; line 13 members qualifying by age 65-plus or by
-  disability are not counted (the same unobserved-qualifier limit the Virginia
-  care deduction carries)
+  the rental deduction is documented but not modelled; line 13 members
+  qualifying by age 65-plus or by disability are not counted in the
+  2017-2020 deductions (the same unobserved-qualifier limit the Virginia
+  care deduction carries). The TY2021-TY2022 dependent-care and household
+  dependent CREDITS are encoded since 2026-10-13 on the generic care credit
+  (`credits.yaml` care_credit_*; tests MA-14..MA-19): 65+ dependents are
+  counted from the age slots, disabled qualifying individuals read the
+  `dep_disabled_n` optional data column (S43; zero until published)
 
 ### `exempt.yaml`
 
@@ -142,6 +146,14 @@ MA-13 the regime gone from TY2021.
 - From TY2024 a federal joint return forces a Massachusetts joint return
   (TIR 24-4), which removes any need for a separate-return election.
 
+## State EITC cross-check, 2026-10-07
+
+The known-difference note said separate filers were barred from the earned income credit. Form 1
+instructions TY2021 and TY2024: "Massachusetts adopts the expansion of the federal EIC in calculating the
+Massachusetts EIC", plus a domestic-abuse exception (unobservable). So the credit follows the federal one,
+which reaches separated spouses with a qualifying child from TY2021; the note is corrected. The CFTC
+separate-filer bar stands as documented.
+
 ## Known differences
 
 - **Government contributory pension exclusion not modeled**: U.S. and
@@ -154,8 +166,12 @@ MA-13 the regime gone from TY2021.
   data-blocked Massachusetts item.
 - **The rental deduction is not modeled** (50% of rent, capped at $3,000 rising
   to $4,000), a Tier 1 target reaching roughly a third of Massachusetts filers.
-- **The TY2017-2022 dependent-care deductions and credits are not modeled**,
-  the largest year-specific gap.
+- **The TY2017-2020 dependent-care deductions and the TY2021-2022 credits
+  are modeled** (the deductions since the first encoding; the credits since
+  2026-10-13 -- DCTC $240/$480 on expenses capped by earned income, HDTC
+  $180/$360 flat, exclusive per return, MFS barred, refundable; St. 2021
+  c. 24 s. 29, struck by St. 2023 c. 50 s. 21). Disabled qualifying
+  individuals remain a data gap (`dep_disabled_n` overlay).
 - Massachusetts' own capital-loss netting, its shared $2,000 cap against
   interest and dividends, and its indefinite carryforward are not reproduced;
   the model carries federally capped net gains.
@@ -323,6 +339,33 @@ payroll deduction, so 2,159 of the 2018 records carry a $2,000 taxable-income
 in that table decompose exactly as 2,000 (payroll, definitional) plus 3,600 or
 7,200 (dependent care, the real gap). Trust `siitax`, per the harness README
 caveat.
+
+### Closure 2026-10-21
+
+All nine cells clear on the id-keyed sample: TAXSIM 2017-20 0.982 / 0.956 / 0.957 / 0.960;
+PolicyEngine 2021-25 0.997 / 0.983 / 0.979 / 0.976 / 0.971 (from 0.82-0.88).
+
+**Our side** (generic switches, default off elsewhere):
+- Child and Family Tax Credit also for dependents 65+ and barred to separate filers.
+- Partnership and S-corporation income as allowed federally (TIR 89-2; Schedule E-2
+  line 1): suspended passive losses had wiped out tax on large gains. Changed
+  2026-12-26 (decision S51): the base now takes the net loss, as federal AGI does.
+- Limited Income Credit capped at the 1.75x band; the 4% surtax base includes
+  short-term gains.
+- Schedule B netting in form order (lines 20, 22, 25, 32; $2,000 against interest and
+  dividends) and class separation: a Part B loss no longer reaches Part A or C income.
+- TY2023+ charitable deduction (Schedule Y 9c, federal amount, itemizing or not, Part B
+  only).
+- Schedule Y lines 2, 3, 7, 8, 9a and 10 taken from the federal adjustments (penalty,
+  alimony, self-employed health insurance, HSA, educator expenses, student loan interest).
+
+**External.** PolicyEngine: P53 (charity deduction before its TY2023 reinstatement), P54
+(a short-term loss used twice), P55 (Form 4797 gains treated as ordinary), senior circuit
+breaker (data gap). TAXSIM: T67 (no line 11 deduction when only the spouse earns), T68
+(a dependent aged 0 not counted for the under-12 deduction), T69 (a 12-year-old counted),
+T70 (ordinary losses absorb gains), the head-of-household inference, and three
+crosswalk input-coverage rows (federal adjustments Massachusetts disallows, Form 4797
+gains, the medical/dental exemption). Report: `results/reports/ma.md`.
 
 ## Aggregate validation notes
 

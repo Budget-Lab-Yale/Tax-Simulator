@@ -44,7 +44,7 @@ calc_st_liab = function(tax_unit, fill_missings = F) {
     'kg_lt',              # (dbl)  long-term capital gains
     'kg_st',              # (dbl)  short-term capital gains
     'other_gains',        # (dbl)  other gains (Form 4797)
-    'rent',               # (dbl)  rental/royalty income
+    'net_rent',           # (dbl)  net rental/royalty income (rent - rent_loss)
     'st_agi',             # (dbl)  state income base
     'st_exempt',          # (dbl)  state exemption allowance
     'st_txbl_inc',        # (dbl)  state taxable income
@@ -62,6 +62,8 @@ calc_st_liab = function(tax_unit, fill_missings = F) {
     'st_surtax.taxable_income_threshold', # (dbl) taxable-income surtax trigger
     'st_surtax.taxable_income_rate', # (dbl) taxable-income surtax rate
     'st_surtax.taxable_income_round', # (int) whether to round the base to dollars
+    'st_surtax.base_add_st_gains',   # (int) separately taxed short-term gains join the surtax base (MA)
+    'st_st_gains',                   # (dbl) short-term gains taxed at the separate rate (from calc_st_agi)
     'st_surtax.per_return_amount',   # (dbl) flat per-return excise on required filers
     'st_surtax.per_return_blind_exempt', # (int) blind filers exempt from the excise
     'st_surtax.inv_income_rate',     # (dbl) net-investment-income add-on rate (MN 1%)
@@ -99,8 +101,11 @@ calc_st_liab = function(tax_unit, fill_missings = F) {
         0, st_tax_pre_credit
       ),
 
+      # MA's 4% surtax is on total taxable income -- Part A short-term gains,
+      # taxed at their own rate outside st_txbl_inc, included
+      st_surtax_base = st_txbl_inc + st_surtax.base_add_st_gains * st_st_gains,
       st_surtax_taxable_income = if_else(st_surtax.taxable_income_round == 1,
-                                          round(st_txbl_inc), st_txbl_inc),
+                                          round(st_surtax_base), st_surtax_base),
       st_taxable_income_surtax = pmax(
         0,
         st_surtax_taxable_income - st_surtax.taxable_income_threshold
@@ -125,7 +130,7 @@ calc_st_liab = function(tax_unit, fill_missings = F) {
       # detail and the agricultural-land carve-out are unobserved;
       # known-difference)
       st_nii = txbl_int + div_ord + div_pref +
-               pmax(0, kg_lt + kg_st + other_gains) + pmax(0, rent),
+               pmax(0, kg_lt + kg_st + other_gains) + pmax(0, net_rent),
       st_inv_income_tax = st_surtax.inv_income_rate *
         pmax(0, st_nii - st_surtax.inv_income_thresh),
 

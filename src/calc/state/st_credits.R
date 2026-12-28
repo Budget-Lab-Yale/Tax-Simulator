@@ -7,12 +7,15 @@ return_vars$calc_st_credits = c('st_hh_credit', 'st_eitc', 'st_ctc',
                                 'st_dep_credit', 'st_cdctc', 'st_family_credit',
                                 'st_exempt_credit', 'st_earned_credit', 'st_yctc',
                                 'st_pct_credit', 'st_cli', 'st_ded_credit',
-                                'st_lic', 'st_kg_credit',
+                                'st_lic', 'st_kg_credit', 'st_step_credit',
+                                'st_pov_credit', 'st_elderly_credit',
                                 'st_age_credit', 'st_retire_credit',
                                 'st_senior_credit', 'st_jfc',
                                 'st_forgive_credit', 'st_percap_credit',
+                                'st_care_credit', 'st_lictr',
                                 'st_marriage_credit', 'st_twoearner_credit',
                                 'st_item_credit', 'st_char_credit', 'st_stfc',
+                                'st_care_home_credit',
                                 'st_credits_nonref', 'st_credits_ref')
 
 
@@ -84,6 +87,7 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
   #   - st_twoearner_credit (dbl): married couple credit (WI)
   #   - st_item_credit (dbl)    : itemized-deduction credit (WI)
   #   - st_char_credit (dbl)    : charitable contribution credit (VT)
+  #   - st_care_home_credit (dbl): licensed family child care home credit (CT)
   #   - st_credits_nonref (dbl) : total nonrefundable credits
   #   - st_credits_ref (dbl)    : total refundable credits
   #----------------------------------------------------------------------------
@@ -95,6 +99,7 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'exempt_int',        # (dbl)  tax-exempt interest (PA forgiveness income)
     'alimony',           # (dbl)  alimony received (PA forgiveness income)
     'st_agi',            # (dbl)  state income base
+    'st_ptet_credit',    # (dbl)  owner credit for a pass-through entity tax (calc_st_ptet)
     'st_txbl_inc',       # (dbl)  state taxable income (MN marriage credit)
     'st_additions',      # (dbl)  additions to the federal AGI base
     'st_bid',            # (dbl)  business carve-out deduction (OH MAGI addback)
@@ -106,6 +111,15 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'ctc_ref',           # (dbl)  federal CTC, refundable portion
     'cdctc_nonref',      # (dbl)  federal CDCTC, nonrefundable portion
     'cdctc_ref',         # (dbl)  federal CDCTC, refundable portion
+    'cdctc_potential',   # (dbl)  federal CDCTC before the tax-liability limit
+    'cdctc_takeup',      # (int)  federal CDCTC take-up draw (own-computation credits share it)
+    'liab_bc',           # (dbl)  federal tax before credits (KY 2441-K liability limit)
+    'ftc',               # (dbl)  federal foreign tax credit (same limit)
+    'ed_nonref',         # (dbl)  federal education credits, nonrefundable (NY IT-213 Wks A line 8)
+    'savers_nonref',     # (dbl)  federal saver's credit, nonrefundable (same)
+    'ei',                # (dbl)  federal earned income (NY IT-213 Wks C line 4a)
+    'liab_pr_ee',        # (dbl)  employee payroll + SE tax (Sch. 8812 3+-child alternative)
+    'liab_add_med',      # (dbl)  Additional Medicare Tax (same)
     'care_exp',          # (dbl)  eligible dependent care expenses
     'kg_lt',             # (dbl)  net long-term capital gain (MT capital gains credit)
     'kg_st',             # (dbl)  net short-term capital gain (MT capital gains credit)
@@ -117,6 +131,7 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'itemizing',         # (bool) whether unit itemizes federally
     'gross_ss',          # (dbl)  gross Social Security benefits (ME STFC income)
     'txbl_ss',           # (dbl)  taxable Social Security benefits (UT SS credit)
+    'st_sub_ss',         # (dbl)  state Social Security subtraction (ND marriage credit)
     'txbl_pens_dist',    # (dbl)  taxable pension distributions (OH retirement credit)
     'txbl_ira_dist',     # (dbl)  taxable IRA distributions (OH retirement credit)
     'dep_age1',          # (int)  age of youngest dependent (NA if none)
@@ -128,6 +143,15 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'filing_status',     # (int)  filing status (1 single, 2 MFJ, 3 MFS, 4 HoH)
     'dep_status',        # (bool) whether filer is a dependent
     'age1',              # (int)  age of primary filer
+    'disabled1',         # (lgl)  optional data; schema default FALSE (percap eligibility)
+    'disabled2',         # (lgl)  optional data; schema default FALSE
+    'hh_resources_inc',  # (dbl)  optional data; schema default 0 (nontaxable household income)
+    'child_care_homes_owned', # (int) optional data; schema default 0 (CT child care home credit)
+    'dep_disabled_n',    # (int)  optional data; schema default 0 (disabled dependents, care credit)
+    'spouse_agi_mfs',    # (dbl)  optional data; schema default 0 (KY family size, HI N-311, PA SP)
+    'has_spouse_agi_mfs',# (lgl)  whether spouse_agi_mfs was published for the record
+    'living_apart',      # (lgl)  optional data; schema default FALSE
+    'nontax_support_inc',# (dbl)  optional data; schema default 0 (PA Schedule SP nontaxable support)
     'age2',              # (int)  age of secondary filer (NA if none)
     'blind1',            # (bool) whether primary filer is blind
     'blind2',            # (bool) whether secondary filer is blind
@@ -135,7 +159,17 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'ei2',               # (dbl)  secondary earned income for independent EITCs
     'wages1',            # (dbl)  primary wages for zero-income child credits
     'wages2',            # (dbl)  secondary wages for zero-income child credits
+    'sole_prop1',        # (dbl)  primary Schedule C income/loss (earned income net of losses)
+    'sole_prop2',        # (dbl)  secondary Schedule C income/loss
+    'farm1',             # (dbl)  primary Schedule F income/loss
+    'farm2',             # (dbl)  secondary Schedule F income/loss
+    'part_se1',          # (dbl)  primary partnership SE income/loss
+    'part_se2',          # (dbl)  secondary partnership SE income/loss
     'sole_prop',         # (dbl)  Schedule C income/loss
+    'other_inc',         # (dbl)  other income; negative = NOL carried in (NM LICTR add-back)
+    'rent_loss',         # (dbl)  rental loss component (NM LICTR modified gross income)
+    'part_active_loss',  # (dbl)  active partnership loss component (NM LICTR)
+    'part_passive_loss', # (dbl)  passive partnership loss component (NM LICTR)
     'sch_e',             # (dbl)  Schedule E income/loss
     'farm',              # (dbl)  Schedule F income/loss
     'txbl_int',          # (dbl)  taxable interest (earned-credit investment test)
@@ -161,12 +195,27 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'st_credits.lic_income_base',
     'st_credits.lic_thresh_aged',      # (dbl) higher threshold where either filer meets the age test (IA)
     'st_credits.lic_aged_min_age',     # (dbl) that age test (IA 65)
+    'st_credits.lic_band_mult',        # (dbl) no credit above this multiple of the threshold (MA 1.75; Inf = none)
     'st_credits.kg_credit_rate',       # (dbl) nonrefundable credit as a share of net capital gain (MT 0.02)
+    'st_credits.elderly_credit_style', # (int) 1 = banded refundable elderly credit from the elderly_credit table (IN)
+    'st_credits.elderly_credit_min_age', # (dbl) age for that credit
+    'st_credits.elderly_credit_income_base', # (int) st_income_base enum for its income bands
+    'st_credits.stepcred1_amount',      # (dbl) stepped flat credit 1: maximum per return (AR)
+    'st_credits.stepcred1_thresh',      # (dbl) state taxable income up to which the maximum applies
+    'st_credits.stepcred1_step',        # (dbl) income step above the threshold
+    'st_credits.stepcred1_reduction',   # (dbl) reduction per step (or part of a step)
+    'st_credits.stepcred1_joint_mode',  # (int) 1 = joint table (all four doubled); 2 = single table at joint income, doubled
+    'st_credits.stepcred2_amount',      # (dbl) stepped flat credit 2: maximum per return (AR)
+    'st_credits.stepcred2_thresh',      # (dbl) state taxable income up to which the maximum applies
+    'st_credits.stepcred2_step',        # (dbl) income step above the threshold
+    'st_credits.stepcred2_reduction',   # (dbl) reduction per step (or part of a step)
+    'st_credits.stepcred2_joint_mode',  # (int) 1 = joint table (all four doubled); 2 = single table at joint income, doubled
     'st_credits.jfc_cap',
     'st_credits.jfc_min_each_income',
     'st_credits.jfc_income_base',
     'st_credits.jfc_magi_limit',
     'st_credits.jfc_magi_limit_base',
+    'st_credits.child_care_home_credit', # (dbl) refundable amount per licensed child care home owned (CT)
     'st_credits.eitc_liab_cap_thresh',
     'st_credits.eitc_liab_cap_share',
     'st_credits.eitc_liab_cap_base',
@@ -174,16 +223,22 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     'st_credits.ctc_cdctc_greater_of', # (0/1) child and care credits are alternatives
     'st_credits.cdctc_ref_cap',        # (dbl) cap on the refundable care-credit portion (ME $500)
     'st_credits.cdctc_ref_agi_limit',  # (dbl) federal AGI at or below which it is refundable (LA $25,000)
+    'st_credits.cdctc_ref_excess_only', # (0/1) only the excess over pre-credit state tax is refundable (MD 21B)
     'st_credits.percap_refundable',
+    'st_credits.percap_max',        # (dbl) per-return cap on the per-person credit (AZ $100; Inf = none)
+    'st_credits.lictr_refundable',
     'st_credits.stfc_refundable',
     'st_credits.mc_style',
     'st_credits.mc_min_lesser_income',
     'st_credits.mc_min_joint_txbl',
     'st_credits.mc_max',
     'st_credits.mc_share_offset',
+    'st_credits.mc_retirement_split_share',
+    'st_credits.mc_retirement_net_ss_sub',
     'st_credits.twoearner_rate',
     'st_credits.twoearner_max',
     'st_credits.item_credit_rate',
+    'st_credits.item_credit_flat',   # (dbl) flat credit per taxpayer for a state itemizer (GA Form 500 line 19)
     'st_credits.char_credit_rate',     # (dbl) rate on capped charitable contributions (VT 0.05)
     'st_credits.char_credit_base_cap', # (dbl) contribution base cap (VT $20,000)
     'char_cash',         # (dbl) cash charitable contributions (char credit base)
@@ -209,9 +264,10 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
 
   # Credit-family modules (cross-family inputs passed explicitly)
   hh     = st_credits_household(tax_unit, credit_tables)
-  earn   = st_credits_earned(tax_unit, hh$st_hh_credit, credit_tables)
+  earn   = st_credits_earned(tax_unit, hh$st_hh_credit, credit_tables,
+                             st_exempt_credit = hh$st_exempt_credit)
   child  = st_credits_child(tax_unit, earn$st_eitc)
-  care   = st_credits_care(tax_unit)
+  care   = st_credits_care(tax_unit, credit_tables)
   senior = st_credits_senior(tax_unit)
 
   # Where the child credit and the care credit are alternatives rather than
@@ -242,9 +298,27 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
   # remainder nonrefundable; .inf keeps the all-or-nothing split. Louisiana
   # instead makes refundability turn on income -- the credit is refundable at
   # or below $25,000 of federal AGI and nonrefundable above it (R.S. 47:297.4)
-  cdctc_ref_part = tax_unit$st_credits.cdctc_refundable *
-                   (tax_unit$agi <= tax_unit$st_credits.cdctc_ref_agi_limit) *
-                   pmin(care$st_cdctc, tax_unit$st_credits.cdctc_ref_cap)
+  # Arkansas makes the same credit refundable only for care at an approved
+  # early-childhood facility (AR1000F payments line 43), which is unobserved:
+  # cdctc_ref_qual_share is the assumed qualifying share. A unit taking a
+  # low-income alternative (VT) has it wholly refundable. Maryland refunds
+  # only the excess of the credit over the Maryland tax BEFORE credits
+  # (Worksheet 21B: Part B line 4 less Form 502 lines 21-21a); the rest is
+  # an ordinary nonrefundable credit, so it is lost where other credits
+  # (the 50% EIC on line 22) have already absorbed the tax
+  cdctc_ref_amt = if_else(
+    tax_unit$st_credits.cdctc_ref_excess_only == 1,
+    pmax(0, care$st_cdctc - pmax(0, tax_unit$st_tax_pre_credit)),
+    care$st_cdctc
+  )
+  cdctc_ref_part = if_else(
+    care$st_cdctc_lowinc,
+    care$st_cdctc,
+    tax_unit$st_credits.cdctc_refundable *
+      tax_unit$st_credits.cdctc_ref_qual_share *
+      (tax_unit$agi <= tax_unit$st_credits.cdctc_ref_agi_limit) *
+      pmin(cdctc_ref_amt, tax_unit$st_credits.cdctc_ref_cap)
+  )
 
   # Remaining tax after the credits that precede the JFC/EITC in the OH
   # ordering (5747.98: retirement -> senior -> CDCTC -> exemption credit)
@@ -283,11 +357,15 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
   # earned income less the share offset (half the MFJ standard deduction;
   # plus one exemption pre-2019), remainder to the other spouse. Both
   # eligibility floors must be met; result floored at zero and capped at
-  # the published maximum. Earned income proxies the M1MA lines 1-5
-  # concept (taxable pension/SS elements unobserved; known-difference).
-  # The single-schedule brackets come in as the mc_single_brackets family
-  # (the unit's own st_ord.brackets are its filing-status-mapped MFJ
-  # schedule); rates are shared across statuses. Nonrefundable
+  # the published maximum. Each spouse's income is earned income (M1MA
+  # lines 1-2) plus mc_retirement_split_share of the unit's taxable
+  # pensions, IRA distributions and Social Security (lines 3-4): whose
+  # they are is unobserved, so a state counting them divides them evenly
+  # (0.5), the ST_SPLIT_HALVE convention; the default 0 counts earned
+  # income only. The single-schedule brackets come in as the
+  # mc_single_brackets family (the unit's own st_ord.brackets are its
+  # filing-status-mapped MFJ schedule); rates are shared across statuses.
+  # Nonrefundable
   st_marriage_credit = rep(0, nrow(tax_unit))
   mc_br = st_family_matrix(tax_unit, 'st_credits.mc_single_brackets')
   if (!is.null(mc_br)) {
@@ -300,7 +378,14 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
       upper[is.na(upper)] = Inf
       rowSums(mc_rt * pmax(0, pmin(y, upper) - br), na.rm = TRUE)
     }
-    mc_ei_lo  = pmin(pmax(0, tax_unit$ei1), pmax(0, tax_unit$ei2))
+    # ND qualified income drops the Social Security the state itself
+    # subtracts (ND-1 line 15; mc_retirement_net_ss_sub = 1)
+    mc_retire = tax_unit$st_credits.mc_retirement_split_share *
+                pmax(0, tax_unit$txbl_pens_dist + tax_unit$txbl_ira_dist +
+                        tax_unit$txbl_ss -
+                        tax_unit$st_credits.mc_retirement_net_ss_sub *
+                          tax_unit$st_sub_ss)
+    mc_ei_lo  = pmin(pmax(0, tax_unit$ei1), pmax(0, tax_unit$ei2)) + mc_retire
     mc_share1 = pmax(0, pmin(mc_ei_lo - tax_unit$st_credits.mc_share_offset,
                              tax_unit$st_txbl_inc))
     mc_share2 = tax_unit$st_txbl_inc - mc_share1
@@ -345,7 +430,12 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
       tax_unit$st_credits.item_credit_incl_casualty *
         tax_unit$casualty_item_ded_potential -
       tax_unit$st_std_ded
-  )
+  ) +
+    # Flat itemizer credit (GA Resident Itemizer Tax Credit, Form 500 line
+    # 19, TY2024+: "up to $300 per taxpayer" for residents who itemize;
+    # nonrefundable, so the cap at tax comes with the nonrefundable total)
+    tax_unit$st_credits.item_credit_flat * (tax_unit$st_itemizing == 1) *
+      (1 + (tax_unit$filing_status == 2))
 
   # Charitable contribution CREDIT (VT 32 V.S.A. 5822(d)(3)): a rate on the
   # first char_credit_base_cap of contributions, available to EVERY filer
@@ -396,8 +486,14 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
   lic_thresh = if_else(lic_aged, tax_unit$st_credits.lic_thresh_aged,
                        tax_unit$st_credits.lic_thresh) +
                tax_unit$st_credits.lic_per_dep * coalesce(tax_unit$n_dep, 0L)
+  # The phase-in alone ends the credit only while tax is at most lic_rate of
+  # the income measure; where some income is taxed outside that measure at a
+  # higher rate (MA short-term gains at 8.5-12%), the published band ceiling
+  # (MA: 1.75 x the No Tax Status threshold, 2024 booklet p.12) has to be
+  # applied explicitly
   st_lic = if_else(
-    tax_unit$st_credits.lic_rate > 0,
+    tax_unit$st_credits.lic_rate > 0 &
+      lic_income <= tax_unit$st_credits.lic_band_mult * lic_thresh,
     pmax(0, pmax(0, tax_unit$st_tax_pre_credit) -
             tax_unit$st_credits.lic_rate * pmax(0, lic_income - lic_thresh)),
     0
@@ -413,12 +509,52 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
   st_kg_credit = tax_unit$st_credits.kg_credit_rate *
                  pmax(0, tax_unit$kg_lt + tax_unit$kg_st)
 
+  # Stepped flat credits (AR Inflationary Relief TY2022-23; AR Additional Tax
+  # Credit for Qualified Individuals TY2022+): a maximum up to a threshold of
+  # state net taxable income (AR1000F line 28), reduced by a fixed amount for
+  # each step, or part of a step, above it, to zero. Joint returns either use
+  # their own table with every figure doubled (mode 1) or read the single
+  # table at joint income and double the result (mode 2). Nonrefundable
+  stepcred = function(i) {
+    p = function(x) tax_unit[[paste0('st_credits.stepcred', i, '_', x)]]
+    joint = tax_unit$filing_status == 2
+    scale = if_else(joint & p('joint_mode') == 1, 2, 1)
+    v = pmax(0, scale * p('amount') - scale * p('reduction') *
+                  ceiling(pmax(0, tax_unit$st_txbl_inc - scale * p('thresh')) /
+                          (scale * p('step'))))
+    v = if_else(joint & p('joint_mode') == 2, 2 * v, v)
+    if_else(p('amount') > 0, v, 0)
+  }
+  st_step_credit = stepcred(1) + stepcred(2)
+
+  # Banded elderly credit (IN unified tax credit for the elderly, IC 6-3-3-9;
+  # IT-40 Schedule 5 line 5): a refundable amount from the state's
+  # elderly_credit table, keyed by the number of filers at or over the age
+  # (key 2 = joint return with both, Table A; key 1 = one, Table B) and banded
+  # on the income base (IT-40 line 1, federal AGI; zero at $10,000 or more)
+  n_elderly = (tax_unit$age1 >= tax_unit$st_credits.elderly_credit_min_age) +
+              (tax_unit$filing_status == 2 & !is.na(tax_unit$age2) &
+                 tax_unit$age2 >= tax_unit$st_credits.elderly_credit_min_age)
+  st_elderly_credit = if_else(
+    tax_unit$st_credits.elderly_credit_style == 1 & n_elderly > 0 &
+      tax_unit$dep_status != 1,
+    lookup_state_credit_table(
+      floor(st_income_base(tax_unit, tax_unit$st_credits.elderly_credit_income_base)),
+      pmin(n_elderly, 2L), credit_tables, 'elderly_credit'),
+    0
+  )
+
+  # Licensed family child care home credit (CT PA 25-168 sec. 372, line 20e)
+  st_care_home_credit = tax_unit$st_credits.child_care_home_credit *
+                        tax_unit$child_care_homes_owned
+
   tibble(
     st_hh_credit     = hh$st_hh_credit,
     st_eitc          = st_eitc,
     st_ctc           = child$st_ctc,
     st_dep_credit    = child$st_dep_credit,
     st_cdctc         = care$st_cdctc,
+    st_care_credit   = care$st_care_credit,
     st_family_credit = st_family_credit,
     st_exempt_credit = hh$st_exempt_credit,
     st_earned_credit = earn$st_earned_credit,
@@ -437,35 +573,65 @@ calc_st_credits = function(tax_unit, fill_missings = F, credit_tables = NULL) {
     st_item_credit    = st_item_credit,
     st_char_credit    = st_char_credit,
     st_stfc           = hh$st_stfc,
+    st_lictr          = hh$st_lictr,
+    st_care_home_credit = st_care_home_credit,
     st_lic            = st_lic,
     st_kg_credit      = st_kg_credit,
+    st_step_credit    = st_step_credit,
+    st_pov_credit     = earn$st_pov_credit,
+    st_elderly_credit = st_elderly_credit,
 
-    st_credits_nonref = hh$st_hh_credit + hh$prop_credit + child$st_dep_credit +
+    # Nonrefundable credits other than the per-person credit, which may be
+    # ordered AFTER the EITC (percap_after_eitc; KS K-40 lines 17-19): it then
+    # takes only the tax left after every other nonrefundable credit and the
+    # EITC, so a refundable EITC that already covers the tax leaves it nothing
+    st_credits_nonref_other =
+                        hh$st_hh_credit + hh$prop_credit + child$st_dep_credit +
                         st_family_credit + hh$st_exempt_credit + st_pct_credit +
                         earn$st_cli + hh$st_ded_credit + senior$st_age_credit +
                         senior$st_retire_credit + senior$st_senior_credit +
                         st_jfc + earn$st_forgive_credit + st_marriage_credit +
                         st_twoearner_credit + st_item_credit +
-                        st_char_credit + st_lic + st_kg_credit +
-                        hh$st_percap_credit *
-                          (1 - tax_unit$st_credits.percap_refundable) +
+                        st_char_credit + st_lic + st_kg_credit + st_step_credit +
+                        earn$st_pov_credit +
+                        tax_unit$st_ptet_credit *
+                          (1 - tax_unit$st_ptet.credit_refundable) +
                         hh$st_stfc *
                           (1 - tax_unit$st_credits.stfc_refundable) +
+                        care$st_care_credit *
+                          (1 - tax_unit$st_credits.care_credit_refundable) +
+                        hh$st_lictr * (1 - tax_unit$st_credits.lictr_refundable) +
                         st_eitc * (1 - earn$st_eitc_ref_share) +
                         child$st_ctc *
                           (1 - tax_unit$st_credits.ctc_refundable) +
                         earn$st_earned_credit *
                           (1 - tax_unit$st_credits.earned_credit_refundable) +
                         cdctc_nonref_part,
+    st_percap_nonref  = if_else(
+                          tax_unit$st_credits.percap_after_eitc == 1,
+                          pmin(hh$st_percap_credit *
+                                 (1 - tax_unit$st_credits.percap_refundable),
+                               # the nonrefundable EITC share is already in
+                               # st_credits_nonref_other; add only the rest
+                               pmax(0, tax_unit$st_tax_pre_credit -
+                                       st_credits_nonref_other -
+                                       st_eitc * earn$st_eitc_ref_share)),
+                          hh$st_percap_credit *
+                            (1 - tax_unit$st_credits.percap_refundable)),
+    st_credits_nonref = st_credits_nonref_other + st_percap_nonref,
     st_credits_ref    = st_eitc * earn$st_eitc_ref_share +
                         child$st_ctc * tax_unit$st_credits.ctc_refundable +
                         earn$st_earned_credit *
                           tax_unit$st_credits.earned_credit_refundable +
                         earn$st_yctc +
-                        cdctc_ref_part +
+                        cdctc_ref_part + st_elderly_credit + st_care_home_credit +
                         hh$st_percap_credit *
                           tax_unit$st_credits.percap_refundable +
-                        hh$st_stfc * tax_unit$st_credits.stfc_refundable
+                        hh$st_stfc * tax_unit$st_credits.stfc_refundable +
+                        care$st_care_credit * tax_unit$st_credits.care_credit_refundable +
+                        hh$st_lictr * tax_unit$st_credits.lictr_refundable +
+                        tax_unit$st_ptet_credit *
+                          tax_unit$st_ptet.credit_refundable
   ) %>%
     select(all_of(return_vars$calc_st_credits)) %>%
     return()

@@ -38,7 +38,7 @@ If the policy description is ambiguous or you're not sure which parameters to mo
 
 Before writing ANY reform YAML, you MUST read the baseline files you're overriding:
 ```
-config/scenarios/tax_law/baseline/{parameter}.yaml
+config/scenarios/tax_law/default/{parameter}.yaml
 ```
 
 This is critical because:
@@ -156,7 +156,7 @@ Immediately after showing the created files (do NOT wait for user confirmation),
 Use the Agent tool to spawn both agents simultaneously in a **single message** (two Agent tool calls):
 
 **Agent A -- Round-trip (`policy-roundtrip`):**
-Prompt: "Read the reform YAML files at `config/scenarios/tax_law/{reform_path}/` and describe the policy change in plain English. Compare each reform file against the corresponding baseline file at `config/scenarios/tax_law/baseline/`. Do NOT reference any original policy description -- describe only what the YAML files contain."
+Prompt: "Read the reform YAML files at `config/scenarios/tax_law/{reform_path}/` and describe the policy change in plain English. Compare each reform file against the corresponding baseline file at `config/scenarios/tax_law/default/`. Do NOT reference any original policy description -- describe only what the YAML files contain."
 
 - This agent reads the YAML you just created and describes what policy it represents
 - It must NOT see the original policy description -- that's the whole point

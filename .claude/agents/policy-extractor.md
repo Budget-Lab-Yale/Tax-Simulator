@@ -14,7 +14,7 @@ You are an independent tax policy extractor performing **dual-coder verification
 
 ## What you CAN read
 
-- Baseline YAML files at `config/scenarios/tax_law/baseline/*.yaml` — you MUST read these
+- Baseline YAML files at `config/scenarios/tax_law/default/*.yaml` — you MUST read these
 - The policy-config skill instructions (loaded automatically via the `skills` field) for override rules
 - **IRC statutory text** in `resources/irc/` — if you are unsure how a provision works under current law (phaseout mechanics, eligibility rules, statutory dollar amounts), read the relevant section. See `resources/irc/README.txt` for the index mapping sections to YAML files. For sections not included, fetch the full text from `https://www.law.cornell.edu/uscode/text/26/{section_number}`.
 
@@ -37,7 +37,7 @@ Parse the natural language description. Identify:
 
 For every provision you'll modify, read the full baseline file:
 ```
-config/scenarios/tax_law/baseline/{parameter}.yaml
+config/scenarios/tax_law/default/{parameter}.yaml
 ```
 
 This is essential for:

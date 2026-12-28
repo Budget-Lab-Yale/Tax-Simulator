@@ -37,6 +37,7 @@ RUNSCRIPT_RETIRED = c(
   'states'                 = paste0(ALT_HINT, 'states.yaml -> jurisdictions)'),
   'state_weights_method'   = paste0(ALT_HINT, 'states.yaml -> weights_method)'),
   'state_detail'           = paste0(ALT_HINT, 'states.yaml -> detail)'),
+  'supplemental_inputs'    = paste0(ALT_HINT, 'states.yaml -> supplemental_inputs)'),
   'state_tax_law'          = 'the tax_law column: state law lives under each tax law layer\'s state/ folder',
   'first_year'             = 'the years column ({start}:{end})',
   'last_year'              = 'the years column ({start}:{end})'
@@ -364,7 +365,19 @@ parse_globals = function(runscript_name, scenario_id, local, vintage,
         vintage   = as.character(
           scenario_configs[[.x]]$economy$values$interfaces$tax_data_vintage))) %>%
       bind_rows(),
-    interface_paths = interface_paths
+    interface_paths = interface_paths,
+    years_by_id     = runscript_years_by_id(runscript)
+  )
+
+  # The same rule for a producer of optional state inputs (decision S43), and
+  # every requested variable must be published by exactly one pinned producer
+  supplemental_rows = supplemental_settings(scenario_configs, runscript)
+  validate_runscript_supplemental(supplemental_rows)
+  validate_supplemental_pins(
+    dependencies    = supplemental_rows %>%
+      transmute(ID, interface = 'Tax-Data', vintage = tax_data_vintage),
+    interface_paths = interface_paths,
+    runscript       = supplemental_rows
   )
 
   # A reused baseline must have computed state taxes under the State-Weights
@@ -372,6 +385,8 @@ parse_globals = function(runscript_name, scenario_id, local, vintage,
   # policy
   if (!is.null(baseline_vintage)) {
     validate_reused_baseline_state_weights(baseline_root, scenario_configs)
+    validate_supplemental_stored_baseline(
+      supplemental_rows %>% filter(ID != 'baseline'), baseline_root)
   }
 
   # Write the run manifest
@@ -399,21 +414,12 @@ parse_globals = function(runscript_name, scenario_id, local, vintage,
     sample_frac(size = pct_sample) %>%
     get_vector('id')
 
-  # Draw the random numbers up front so they are the same across scenarios. Keyed
-  # by ID and joined to tax units each year: the set of IDs varies by year, so
-  # binding them by position would misalign the draws.
-  random_numbers = tibble(
-    id                = sample_ids,
-    r.bus_loss        = runif(length(sample_ids)),             # Excess business loss limitation eligibility rate
-    r.cdctc_takeup    = runif(length(sample_ids)),             # CDCTC takeup rate
-    r.salt_workaround = runif(length(sample_ids)),             # SALT workaround participation rate
-    r.oasdi_exp       = round(rexp(length(sample_ids), 1/4)),  # For OASDI claiming year imputation in do_ss_cola()
-    r.new_car         = runif(length(sample_ids)),             # For imputation of p(new car | car loan interest) for auto loan deduction
-    r.behavior1       = runif(length(sample_ids)),             # Spare random number for use in behavioral modules
-    r.behavior2       = runif(length(sample_ids)),             # Spare random number for use in behavioral modules
-    r.behavior3       = runif(length(sample_ids)),             # Spare random number for use in behavioral modules
-    r.eitc_precert    = runif(length(sample_ids))              # For EITC pre-certification check
-  )
+  # Draw the random numbers up front so they are the same across scenarios. Each
+  # depends on the record's ID alone (decision S23, src/misc/rng.R), so it does not
+  # move when the vintage, the sample or the years do. Joined to tax units by ID
+  # each year.
+  random_numbers = build_random_numbers(sample_ids) %>%
+    mutate(id = sample_ids, .before = 1)
 
   # Specifiy microdata output variable
   detail_vars = c(
@@ -505,6 +511,16 @@ resolve_all_scenarios = function(runscript, economy_defaults, behavior_defaults,
     # federal-only run neither depends on nor needs a State-Weights vintage
     if (length(config_states(economy)) == 0) {
       interface_paths[['State-Weights']] = NULL
+    }
+
+    # Likewise a producer of optional state inputs, which defaults to no vintage:
+    # it is a dependency only of a scenario that names variables to read
+    if (length(config_supplemental_inputs(economy)) == 0) {
+      interface_paths[supplemental_input_interfaces()] = NULL
+    } else {
+      for (p in supplemental_input_interfaces()) {
+        if (basename(dirname(interface_paths[[p]])) == 'none') interface_paths[[p]] = NULL
+      }
     }
 
     interface_vintages = config_interface_vintages(economy)
@@ -712,6 +728,8 @@ get_scenario_info = function(id, g = globals) {
   if (length(states) == 0) states = NULL
   state_weights_method = as.character(config$economy$values$states$weights_method)
   state_detail         = as.integer(config$economy$values$states$detail)
+  supplemental_inputs  = config_supplemental_inputs(config$economy)
+  if (length(supplemental_inputs) == 0) supplemental_inputs = NULL
 
   # Return as named list
   return(list(ID                       = id,
@@ -727,7 +745,8 @@ get_scenario_info = function(id, g = globals) {
               resolved_behavior        = config$behavior,
               states                   = states,
               state_weights_method     = state_weights_method,
-              state_detail             = state_detail))
+              state_detail             = state_detail,
+              supplemental_inputs      = supplemental_inputs))
 }
 
 
@@ -750,6 +769,73 @@ config_states = function(resolved_economy) {
     return(character(0))
   }
   parse_states_value(x)
+}
+
+
+
+config_supplemental_inputs = function(resolved_economy) {
+
+  #----------------------------------------------------------------------------
+  # Returns the optional data variables a scenario's state calculator reads
+  # (decision S43), from its economy leg's states channel.
+  #
+  # Parameters:
+  #   - resolved_economy (list) : a resolved economy leg; see config_resolve()
+  #
+  # Returns: vector of names from supplemental_inputs_schema.yaml, empty for none
+  #          (str[]).
+  #----------------------------------------------------------------------------
+
+  x = resolved_economy$values$states$supplemental_inputs
+  if (is.null(x) || is.na(x) || tolower(str_trim(as.character(x))) == 'none') {
+    return(character(0))
+  }
+  parse_supplemental_value(x)
+}
+
+
+
+supplemental_settings = function(scenario_configs, runscript) {
+
+  #----------------------------------------------------------------------------
+  # Lays out each scenario's optional state input settings as one row, the form
+  # the checks in src/data/supplemental_inputs.R read.
+  #
+  # Parameters:
+  #   - scenario_configs (list) : resolved configurations by scenario ID
+  #   - runscript (df)          : the runscript, for each scenario's years
+  #
+  # Returns: tibble with ID, years, tax_data_vintage, states and
+  #          supplemental_inputs (NA where unset), and dep.{producer}.vintage and
+  #          dep.{producer}.ID for each producer (df).
+  #----------------------------------------------------------------------------
+
+  or_na = function(x) if (length(x) == 0) NA_character_ else paste(x, collapse = ' ')
+  key   = function(p) str_to_lower(str_replace_all(p, '[ -]', '_'))
+
+  rows = names(scenario_configs) %>%
+    map(.f = function(id) {
+      eco = scenario_configs[[id]]$economy
+      row = tibble(ID                  = id,
+                   tax_data_vintage    = as.character(eco$values$interfaces$tax_data_vintage),
+                   states              = or_na(config_states(eco)),
+                   supplemental_inputs = or_na(config_supplemental_inputs(eco)))
+      for (p in supplemental_input_interfaces()) {
+        vintage = as.character(eco$values$interfaces[[paste0(key(p), '_vintage')]])
+        if (vintage != 'none') {
+          row[[paste0('dep.', p, '.vintage')]] = vintage
+          row[[paste0('dep.', p, '.ID')]] =
+            as.character(eco$values$interfaces[[paste0(key(p), '_id')]])
+        }
+      }
+      row
+    }) %>%
+    bind_rows() %>%
+    left_join(runscript %>% select(ID, years), by = 'ID')
+
+  # A scenario that asks for nothing depends on no producer; one that asks must
+  # pin one
+  blank_supplemental_pins(rows)
 }
 
 

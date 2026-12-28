@@ -857,7 +857,8 @@ add_kg_bathtub_mtrs = function(taxed, pre_injection, scenario_info, tax_law,
 
 
 
-collect_totals = function(taxed, year, state_ctx = NULL, rung = NULL) {
+collect_totals = function(taxed, year, state_ctx = NULL, rung = NULL,
+                          ptet = NULL) {
 
   #----------------------------------------------------------------------------
   # Builds the level aggregations written to a pass's totals directory and fed to
@@ -870,6 +871,8 @@ collect_totals = function(taxed, year, state_ctx = NULL, rung = NULL) {
   #                        run_one_year(); NULL for a federal-only run
   #   - rung (str)       : output subfolder of this pass, where the state detail
   #                        matrix is written when the scenario asks for it
+  #   - ptet (list)      : pass-through entity tax elections from
+  #                        do_taxes_ptet(); NULL where they cannot change
   #
   # Returns: named list of totals tibbles.
   #----------------------------------------------------------------------------
@@ -882,10 +885,14 @@ collect_totals = function(taxed, year, state_ctx = NULL, rung = NULL) {
 
   if (!is.null(state_ctx)) {
     si = state_ctx$scenario_info
-    detail_path = NULL
-    if (si$state_detail == 1) {
-      detail_path = file.path(si$output_path, rung, 'detail', 'state',
-                              paste0(year, '.csv'))
+    state_dir = file.path(si$output_path, rung, 'detail', 'state')
+    detail_path     = NULL
+    components_path = NULL
+    if (si$state_detail >= 1) {
+      detail_path = file.path(state_dir, paste0(year, '.csv'))
+    }
+    if (si$state_detail == 2) {
+      components_path = file.path(state_dir, 'components', paste0(year, '.csv.gz'))
     }
     contexts = build_state_reference_contexts(
       tax_units_calc     = taxed,
@@ -895,7 +902,10 @@ collect_totals = function(taxed, year, state_ctx = NULL, rung = NULL) {
     )
     totals$state = get_state_totals(taxed, state_ctx$tax_law, state_ctx$weights,
                                     year, detail_path, contexts,
-                                    state_ctx$conformity_groups)
+                                    state_ctx$conformity_groups,
+                                    supplemental    = state_ctx$supplemental,
+                                    components_path = components_path,
+                                    ptet            = ptet)
   }
 
   totals
@@ -1049,6 +1059,8 @@ run_sim = function(scenario_info, tax_law, baseline_mtrs,
         tax_law_id  = scenario_info$tax_law_id,
         output_path = scenario_info$output_path
       )
+      write_supplemental_coverage(output,
+                                  file.path(scenario_info$output_path, 'static'))
     }
   }
 
@@ -1294,8 +1306,9 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
     # Join tax law
     left_join(tax_law, by = c('year', 'filing_status')) %>%
 
-    # Account for tax law changes manifesting as reporting changes
-    do_salt_workaround_baseline() %>%
+    # Pass-through entity taxes on the federal side (ptet.mode 0: the legacy
+    # SALT workaround; 1: none, the microdata are reported amounts)
+    calc_ptet() %>%
 
     # Adjust Social Security benefits for VAT-driven price level increase
     do_ss_cola(year, vat_price_offset) %>%
@@ -1365,6 +1378,14 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
     validate_state_federal_conformity(
       state_tax_law, scenario_info$tax_law_id, state_conformity_groups
     )
+    state_weights = build_state_weights(
+      tax_units  = tax_units,
+      year       = year,
+      method     = scenario_info$state_weights_method,
+      states     = scenario_info$states,
+      root       = scenario_info$interface_paths$`State-Weights`,
+      pct_sample = globals$pct_sample
+    )
     state_ctx = list(
       scenario_info      = scenario_info,
       tax_law            = state_tax_law,
@@ -1372,18 +1393,31 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
       reference_tax_laws = build_state_reference_tax_laws(
         state_tax_law, indexes, state_conformity_groups
       ),
-      weights            = build_state_weights(
-        tax_units  = tax_units,
-        year       = year,
-        method     = scenario_info$state_weights_method,
-        states     = scenario_info$states,
-        root       = scenario_info$interface_paths$`State-Weights`,
-        pct_sample = globals$pct_sample
-      ),
+      weights            = state_weights,
       federal_tax_law    = tax_law,
-      vars_1040          = vars_1040
+      vars_1040          = vars_1040,
+
+      # Optional data columns for the state calculator (decision S43): read once
+      # per year, joined per state inside get_state_totals(). NULL when the
+      # scenario asked for none, so the federal pass never sees them
+      supplemental       = build_supplemental_inputs(
+        tax_units     = tax_units,
+        year          = year,
+        variables     = scenario_info$supplemental_inputs,
+        roots         = scenario_info$interface_paths[intersect(supplemental_input_interfaces(),
+                                                                names(scenario_info$interface_paths))],
+        states        = scenario_info$states,
+        state_weights = state_weights,
+        pct_sample    = globals$pct_sample
+      )
     )
   }
+
+  # Pass-through entity tax elections that change under a counterfactual are
+  # recalculated on stacked rows (do_taxes_ptet()). With no context -- a baseline
+  # run, a federal-only run or ptet.mode 0 -- that is exactly do_taxes()
+  ptet_ctx = ptet_counterfactual_context(tax_units, year, scenario_info, indexes,
+                                         state_ctx$tax_law, state_ctx$weights)
 
 
   #-------------
@@ -1424,10 +1458,12 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
                                                   year)
     }
 
-    tax_units_static = static_input %>%
-      do_taxes(baseline_pr_er = static_pr_er,
-               vars_1040      = vars_1040,
-               vars_payroll   = return_vars$calc_pr)
+    static_calc = static_input %>%
+      do_taxes_ptet(baseline_pr_er = static_pr_er,
+                    vars_1040      = vars_1040,
+                    vars_payroll   = return_vars$calc_pr,
+                    ptet_ctx       = ptet_ctx)
+    tax_units_static = static_calc$tax_units
 
     # Calculate expected tax on deemed death gains. The main frame's kg_lt holds
     # no deemed gain, so MTRs and tau price the inter-vivos margin alone, and
@@ -1476,12 +1512,25 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
       tax_units_static = fold_deemed(tax_units_static)
     }
 
+    # Totals read the calculated rows, which are one per record unless PTET
+    # elections changed; everything else reads one row per record
+    tax_units_static_rows = tax_units_static
+    tax_units_static      = ptet_collapse(tax_units_static_rows)
+    if (!is.null(static_mtrs_year) && 'id_record' %in% names(tax_units_static_rows)) {
+      static_mtrs_year = tax_units_static %>%
+        select(id, all_of(setdiff(names(static_mtrs_year), c('id', 'year')))) %>%
+        mutate(year = year) %>%
+        relocate(id, year)
+    }
+
     write_detail(tax_units_static,
                  file.path(scenario_info$output_path, 'static', 'detail',
                            paste0(year, '.csv')),
                  optional = DETAIL_COLS_OPTIONAL_STATIC)
 
-    static_totals = collect_totals(tax_units_static, year, state_ctx, 'static')
+    static_totals = collect_totals(tax_units_static_rows, year, state_ctx,
+                                   'static', ptet = static_calc$ptet)
+    static_totals$supplemental_coverage = state_ctx$supplemental$coverage
   }
 
 
@@ -1617,18 +1666,23 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
           conv_input, corp_get_paths(scenario_info), year)
       }
 
-      tax_units_conv = conv_input %>%
-        do_taxes(baseline_pr_er = baseline_pr_er,
-                 vars_1040      = vars_1040,
-                 vars_payroll   = return_vars$calc_pr)
+      conv_calc = conv_input %>%
+        do_taxes_ptet(baseline_pr_er = baseline_pr_er,
+                      vars_1040      = vars_1040,
+                      vars_payroll   = return_vars$calc_pr,
+                      ptet_ctx       = ptet_ctx)
+      tax_units_conv = conv_calc$tax_units
 
       # Record the wage change the employer payroll adjustment produced, which the
       # wealth forcing reads as a change in income from outside the tax system,
       # alongside the corporate channel's dividend cut. do_taxes rescales wages in
       # place, so the change is the difference against the frame it was handed.
       # Cash wages only: the fringe share of the adjustment is in kind and the
-      # forcing is a cash flow.
-      tax_units_conv$pr_dY_exog = tax_units_conv$wages - conv_input$wages
+      # forcing is a cash flow. Matched on the record, since a record whose PTET
+      # election changed has several rows
+      record_id = tax_units_conv[[if ('id_record' %in% names(tax_units_conv)) 'id_record' else 'id']]
+      tax_units_conv$pr_dY_exog = tax_units_conv$wages -
+                                  conv_input$wages[match(record_id, conv_input$id)]
 
       # Calculate expected tax on deemed death gains, as on the static pass, and
       # fold it into liability after the MTR block below
@@ -1737,15 +1791,16 @@ run_one_year = function(year, scenario_info, tax_law, baseline_mtrs,
         tax_units_conv = fold_deemed(tax_units_conv, conv_liab_deemed)
       }
 
-      # Write detail. Each pass has its own output tree, so an intermediate pass
-      # never overwrites the final conventional detail
-      write_detail(tax_units_conv, conv_detail_path,
+      # Write detail, one row per record. Each pass has its own output tree, so an
+      # intermediate pass never overwrites the final conventional detail
+      write_detail(ptet_collapse(tax_units_conv), conv_detail_path,
                    optional = spec$detail_optional)
 
       # Collect totals. An intermediate pass has none
       if (!is.na(spec$totals_slot)) {
         pass_totals[[spec$totals_slot]] = collect_totals(tax_units_conv, year,
-                                                         state_ctx, spec$root)
+                                                         state_ctx, spec$root,
+                                                         ptet = conv_calc$ptet)
       }
 
     } else if (scenario_info$ID != 'baseline') {

@@ -35,7 +35,9 @@ rates:
     '2017': [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.069]
     '2022': [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.0675]
     '2024': [0.047, 0.059, 0.059, 0.059, 0.059, 0.059, 0.059]
-  reference: 'DOR rate sheets and Form 2 instructions. The seven-bracket ladder ran 1% to 6.9% through TY2021; SB 159 (2021) cut the top to 6.75% for TY2022-TY2023; SB 399 (2021) replaced the ladder with two brackets from TY2024 at 4.7% and a top rate SB 121 (2023) then reduced from 6.5% to 5.9% before it applied. HB 337 (2025) enacts 5.65% for TY2026 and 5.4% for TY2027 -- not encoded here pending the published TY2026 tables'
+    '2026': [0.047, 0.0565, 0.0565, 0.0565, 0.0565, 0.0565, 0.0565]
+    '2027': [0.047, 0.054, 0.054, 0.054, 0.054, 0.054, 0.054]
+  reference: 'DOR rate sheets and Form 2 instructions. The seven-bracket ladder ran 1% to 6.9% through TY2021; SB 159 (2021) cut the top to 6.75% for TY2022-TY2023; SB 399 (2021) replaced the ladder with two brackets from TY2024 at 4.7% and a top rate SB 121 (2023) then reduced from 6.5% to 5.9% before it applied. HB 337 (Ch. 227, L. 2025), https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf sections 1 (TY2026: 4.7% / 5.65%) and 2 (TY2027+: 4.7% / 5.4%); same rates at https://revenue.mt.gov/news/recent-news/HB-337'
 brackets_single:
   value:
     '2017': [0.0, 2900.0, 5200.0, 7900.0, 10600.0, 13600.0, 17600.0]
@@ -47,7 +49,9 @@ brackets_single:
     '2023': [0.0, 3600.0, 6300.0, 9700.0, 13000.0, 16800.0, 21600.0]
     '2024': [0.0, 20500.0, 20500.0, 20500.0, 20500.0, 20500.0, 20500.0]
     '2025': [0.0, 21100.0, 21100.0, 21100.0, 21100.0, 21100.0, 21100.0]
-  reference: 'DOR rate sheets, one per year. Through TY2023 these bounds applied to EVERY filing status, which is why the joint and head-of-household series below repeat them. Indexed annually from a statutory base and rounded to the nearest $100 (MCA 15-30-2103). From TY2024 the single and married-filing-separately bracket is $20,500, indexed to $21,100 for TY2025 (Form 2 page 2 line 5; 2025 rate sheet)'
+    '2026': [0.0, 47500.0, 47500.0, 47500.0, 47500.0, 47500.0, 47500.0]
+    '2027': [0.0, 65000.0, 65000.0, 65000.0, 65000.0, 65000.0, 65000.0]
+  reference: 'DOR rate sheets, one per year. Through TY2023 these bounds applied to EVERY filing status, which is why the joint and head-of-household series below repeat them. Indexed annually from a statutory base and rounded to the nearest $100 (MCA 15-30-2103). From TY2024 the single and married-filing-separately bracket is $20,500, indexed to $21,100 for TY2025 (Form 2 page 2 line 5; 2025 rate sheet). HB 337 (Ch. 227, L. 2025), https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf sections 1 (TY2026) and 2 (TY2027). Section 4 suspends indexing until TY2028, when CPI-U indexing resumes with June 2026 as the base; the TY2027 bound is carried forward from there'
 brackets_joint:
   value:
     '2017': [0.0, 2900.0, 5200.0, 7900.0, 10600.0, 13600.0, 17600.0]
@@ -59,7 +63,9 @@ brackets_joint:
     '2023': [0.0, 3600.0, 6300.0, 9700.0, 13000.0, 16800.0, 21600.0]
     '2024': [0.0, 41000.0, 41000.0, 41000.0, 41000.0, 41000.0, 41000.0]
     '2025': [0.0, 42200.0, 42200.0, 42200.0, 42200.0, 42200.0, 42200.0]
-  reference: 'Identical to the single ladder through TY2023 -- Montana had no separate joint schedule at all, and this repetition is the encoding of that fact rather than an oversight. From TY2024 the joint bracket is exactly twice the single one: $41,000, indexed to $42,200'
+    '2026': [0.0, 95000.0, 95000.0, 95000.0, 95000.0, 95000.0, 95000.0]
+    '2027': [0.0, 130000.0, 130000.0, 130000.0, 130000.0, 130000.0, 130000.0]
+  reference: 'Identical to the single ladder through TY2023 -- Montana had no separate joint schedule at all, and this repetition is the encoding of that fact rather than an oversight. From TY2024 the joint bracket is exactly twice the single one: $41,000, indexed to $42,200. HB 337 (Ch. 227, L. 2025), https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf sections 1 (TY2026) and 2 (TY2027). Section 4 suspends indexing until TY2028, when CPI-U indexing resumes with June 2026 as the base; the TY2027 bound is carried forward from there'
 brackets_head:
   value:
     '2017': [0.0, 2900.0, 5200.0, 7900.0, 10600.0, 13600.0, 17600.0]
@@ -71,7 +77,9 @@ brackets_head:
     '2023': [0.0, 3600.0, 6300.0, 9700.0, 13000.0, 16800.0, 21600.0]
     '2024': [0.0, 30750.0, 30750.0, 30750.0, 30750.0, 30750.0, 30750.0]
     '2025': [0.0, 31700.0, 31700.0, 31700.0, 31700.0, 31700.0, 31700.0]
-  reference: 'Identical to the single ladder through TY2023. From TY2024 head of household is exactly 1.5x the single bracket: $30,750, indexed to $31,700'
+    '2026': [0.0, 71250.0, 71250.0, 71250.0, 71250.0, 71250.0, 71250.0]
+    '2027': [0.0, 97500.0, 97500.0, 97500.0, 97500.0, 97500.0, 97500.0]
+  reference: 'Identical to the single ladder through TY2023. From TY2024 head of household is exactly 1.5x the single bracket: $30,750, indexed to $31,700. HB 337 (Ch. 227, L. 2025), https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf sections 1 (TY2026) and 2 (TY2027). Section 4 suspends indexing until TY2028, when CPI-U indexing resumes with June 2026 as the base; the TY2027 bound is carried forward from there'
 
 # Married filing SEPARATELY ON THE SAME FORM, Montana filing status 2a.
 split_election:
@@ -96,23 +104,27 @@ kg_thresh_single:
     '2017': 0.0
     '2024': 20500
     '2025': 21100
-  reference: 'Form 2 page 2 line 5: the stacking threshold is the taxpayer''s own ordinary-income bracket bound, so it equals brackets_single above. Stated separately here rather than inferred from the ladder'
+    '2026': 47500
+    '2027': 65000
+  reference: 'Form 2 page 2 line 5: the stacking threshold is the taxpayer''s own ordinary-income bracket bound, so it equals brackets_single above. Stated separately here rather than inferred from the ladder. HB 337 (Ch. 227, L. 2025), https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf sections 1(2) and 2: the capital-gains bounds move with the ordinary bracket while the 3.0% / 4.1% rates do not change'
 kg_thresh_joint:
   value:
     '2017': 0.0
     '2024': 41000
     '2025': 42200
-  reference: 'Same line, married filing jointly and qualifying surviving spouse'
+    '2026': 95000
+    '2027': 130000
+  reference: 'Same line, married filing jointly and qualifying surviving spouse. HB 337 (Ch. 227, L. 2025), https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf sections 1(2) and 2: the capital-gains bounds move with the ordinary bracket while the 3.0% / 4.1% rates do not change'
 kg_thresh_head:
   value:
     '2017': 0.0
     '2024': 30750
     '2025': 31700
-  reference: 'Same line, head of household'
+    '2026': 71250
+    '2027': 97500
+  reference: 'Same line, head of household. HB 337 (Ch. 227, L. 2025), https://archive.legmt.gov/content/Sessions/69th/Contractor_index/CH0227.pdf sections 1(2) and 2: the capital-gains bounds move with the ordinary bracket while the 3.0% / 4.1% rates do not change'
 
 documented_not_modeled:
-  ty2026_and_ty2027_rates:
-    reference: 'HB 337 (2025) enacts a 5.65% top rate for TY2026 and 5.4% for TY2027, with the low bracket widening to $47,500/$71,250/$95,000 and then $65,000/$97,500/$130,000. Not encoded pending the published TY2026 tables -- note that 5.65% is a TY2026 figure, NOT a TY2024 or TY2025 one, which secondary summaries have got wrong'
   ty2017_pease_limitation:
     reference: 'TY2017 alone carried a Pease-style limitation on Montana itemized deductions. Not encoded [overstates TY2017 itemized deductions for high-income filers]'
   collectibles_and_other_gain_types:

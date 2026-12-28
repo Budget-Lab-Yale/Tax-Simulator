@@ -271,3 +271,18 @@ base amounts 13,978/27,956 (not 13,805/27,610); $1,750 exemption = SB 153 2021
 2022 (HB 307 failed; no IGP restriction); SS credit = HB 86 2021 (SB 11 2021 =
 military retirement credit); CTC phase-out = $0.10/$1; 2025 SS MFS threshold
 $45,000.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+None of the four is deductible, and the taxpayer tax credit uses only the federal
+standard or itemized deduction. The senior amount does enter one place: the "qualified
+exempt taxpayer" test (2025 TC-40 line 21) sets tax to zero when federal AGI is at or
+below the federal standard deduction, without the age addition, plus the senior amount.
+
+It is still not modeled, because the taxpayer credit already gets there. At the limit in
+TY2025: a single filer aged 65 at $21,750 owes 4.5% = $979 against a credit of about
+$1,019; a couple both 65 at $43,500 owes $1,958 against about $1,990. The exception is a
+filer with income Utah taxes outside federal AGI, such as other states' bond interest.

@@ -1,0 +1,16 @@
+---
+# Rhode Island: high-income surtax, TY2027+ (R.I.G.L. 44-30-2.6(c)(3)(A)(I)(2)).
+#
+# One threshold for every filing status, on Rhode Island taxable income. The
+# rate phases in over three years.
+
+taxable_income_rate:
+  value:
+    '2017': 0.0
+    '2027': 0.01
+    '2028': 0.02
+    '2029': 0.03
+  reference: 'R.I.G.L. 44-30-2.6(c)(3)(A)(I)(2)(i)-(iii), added by 2026 H 7127 Substitute A, Article 6 (FY2027 budget act), https://webserver.rilegislature.gov/BillText26/HouseText26/H7127Aaa.htm: one percent for tax year 2027, two percent for 2028, three percent from 2029, of Rhode Island taxable income over $1,000,000. TY2027 rate and threshold also printed in ADV 2026-24'
+taxable_income_threshold:
+  value: 1000000
+  reference: 'Same section. Indexed from TY2028 with base year 2026 (44-30-2.6(c)(3)); no indexed amount is published, so $1,000,000 is carried forward [overstates the surtax slightly from TY2028]'

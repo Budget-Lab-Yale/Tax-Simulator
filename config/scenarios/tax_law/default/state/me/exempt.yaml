@@ -40,15 +40,15 @@ personal_amount:
     '2023': 4700
     '2024': 5000
     '2025': 5150
+    '2026': 5300
   i_measure:
-    '2017': .na
-    '2025': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2025': 2025
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 50
-  reference: '2017: federal exemption amount as claimed ($4,050; 2017 booklet p.2 quick facts and line 18 instruction). 2018-2025: 5126-A amounts from each booklet''s p.4 chart ($4,150 -> $5,150; $4,300 published for both 2020 and 2021). Indexed per 5403(8)'
+  reference: '2017: federal exemption amount as claimed ($4,050; 2017 booklet p.2 quick facts and line 18 instruction). 2018-2025: 5126-A amounts from each booklet''s p.4 chart ($4,150 -> $5,150; $4,300 published for both 2020 and 2021). Indexed per 5403(7). 2026: MRS 2026 rate release and withholding instructions ($5,300)'
 dep_amount:
   value:
     '2017': 4050
@@ -74,15 +74,15 @@ po_thresh_single:
     '2023': 305150
     '2024': 323900
     '2025': 333450
+    '2026': 341000
   i_measure:
-    '2017': .na
-    '2025': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2025': 2025
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 50
-  reference: '2017: federal PEP threshold for single filers. 2018-2025: booklet p.4 chart thresholds (statutory $266,700 base indexed per 5403(8))'
+  reference: '2017: federal PEP threshold for single filers. 2018-2025: booklet p.4 chart thresholds (statutory $266,700 base indexed per 5403(8)). 2026: 2026 1040ES-ME deduction and exemption worksheets, as reproduced at https://quantcalc.app/docs/state-tax/states/me/ (maine.gov refuses automated retrieval), and equal to the 5403 computation on the published price index'
 po_thresh_joint:
   value:
     '2017': 313800
@@ -94,15 +94,15 @@ po_thresh_joint:
     '2023': 366100
     '2024': 388650
     '2025': 400100
+    '2026': 409150
   i_measure:
-    '2017': .na
-    '2025': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2025': 2025
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 50
-  reference: '2017: federal PEP threshold, MFJ/QW. 2018-2025: booklet thresholds (statutory $320,000 base)'
+  reference: '2017: federal PEP threshold, MFJ/QW. 2018-2025: booklet thresholds (statutory $320,000 base). 2026: same sources'
 po_thresh_mfs:
   value:
     '2017': 156900
@@ -114,15 +114,15 @@ po_thresh_mfs:
     '2023': 183050
     '2024': 194325
     '2025': 200050
+    '2026': 204575
   i_measure:
-    '2017': .na
-    '2025': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2025': 2025
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 25
-  reference: '2017: federal PEP threshold, MFS. 2018-2025: half the joint threshold (booklet charts)'
+  reference: '2017: federal PEP threshold, MFS. 2018-2025: half the joint threshold (booklet charts). 2026: half the joint threshold'
 po_thresh_head:
   value:
     '2017': 287650
@@ -134,15 +134,15 @@ po_thresh_head:
     '2023': 335650
     '2024': 356300
     '2025': 366750
+    '2026': 375050
   i_measure:
-    '2017': .na
-    '2025': cpi
+    '2017': chained_cpi
   i_base_year:
     '2017': .na
-    '2025': 2025
-  i_direction: 0
+    '2027': 2025
+  i_direction: -1
   i_increment: 50
-  reference: '2017: federal PEP threshold, HoH. 2018-2025: booklet thresholds (statutory $293,350 base)'
+  reference: '2017: federal PEP threshold, HoH. 2018-2025: booklet thresholds (statutory $293,350 base). 2026: same sources'
 po_step_full:
   value:
     '2017': 2500

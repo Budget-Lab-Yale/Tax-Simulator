@@ -75,7 +75,9 @@ pease_thresh maps HoH separately.
   more", calculator tests strict greater-than).
 - **Conformity:** group 3 (fixed-date annual) 2017–2022; group 0 (rolling)
   2023–2025; group 4 (fixed Dec 31, 2025 + extenders; new group) 2026+.
-  enabled:false in jurisdictions.yaml (no reference-law bridge), like SC/CA.
+  Groups 3 and 4 are ready since 2026-10-13 (S44) with the enacted federal
+  baseline as reference law: a federal-reform scenario flows into VA only in
+  the rolling years 2023–2025. enabled:true; in `states=all`.
 
 ## Triage 2026-08-22 — closed; two TAXSIM-side causes
 
@@ -171,3 +173,12 @@ calc_st_agi outputs `st_age_package_taken`/`st_age_package_forgone`.
 Bug fix ridden along: `sched_tax_at()` in st_tax.R treated a trailing-NA
 bracket column as the top bracket's upper bound (dropped top-bracket tax
 in mixed-bracket-count law slices).
+
+## Credit corrections, 2026-12-28
+
+- **The refundable 20% EITC ends after TY2029.**
+  [Va. Code 58.1-339.8](https://law.lis.virginia.gov/vacode/title58.1/chapter3/article5/section58.1-339.8/)
+  B 3 b applies to taxable years before January 1, 2030; see also the
+  [2026 Legislative Summary](https://www.tax.virginia.gov/sites/default/files/inline-files/2026-legislative-summary.pdf),
+  p. 9. The 20% nonrefundable credit remains.
+- Tests VA-4b and VA-4c.

@@ -9,6 +9,8 @@ st_credits_household_req_vars = c(
   'st_credits.hh_mfs_half',
   'st_credits.family_credit_style',
   'st_credits.family_credit_income_base',
+  'st_credits.family_credit_child_max_age',
+  'st_credits.family_credit_mfs_combined',
   'st_credits.exempt_credit_style',
   'st_credits.exempt_credit_personal',
   'st_credits.exempt_credit_aged',
@@ -37,9 +39,32 @@ st_credits_household_req_vars = c(
   'st_credits.percap_amount',
   'st_credits.percap_aged_addl',
   'st_credits.percap_table_income_base',
+  'st_credits.percap_income_limit',
+  'st_credits.percap_income_limit_elig',
+  'st_credits.percap_elig_age',
+  'st_credits.percap_elig_child_age',
+  'st_credits.percap_elig_disabled',
+  'st_credits.percap_dep_max_age',
+  'st_credits.percap_add_nontax_ss',
+  'st_credits.percap_add_exempt_int',
+  'st_credits.percap_add_hh_resources',
+  'st_credits.percap_after_eitc',
+  'st_credits.percap_add_spouse_mfs',
+  'st_credits.percap_unnet_losses',
+  'st_credits.lictr',
+  'st_credits.lictr_income_base',
+  'st_credits.lictr_add_nontax_ss',
+  'st_credits.lictr_add_exempt_int',
+  'st_credits.lictr_add_hh_resources',
+  'st_credits.lictr_unnet_losses',
+  'st_credits.lictr_add_nol',
+  'st_credits.lictr_aged_exemptions',
+  'st_credits.lictr_blind_exemptions',
+  'st_credits.lictr_mfs_share',
   'st_credits.stfc_income_base',
   'st_credits.stfc_add_nontax_ss',
-  'st_credits.stfc_add_exempt_int'
+  'st_credits.stfc_add_exempt_int',
+  'st_credits.stfc_unnet_losses'
 )
 
 
@@ -69,10 +94,28 @@ st_credits_household = function(tax_unit, credit_tables = NULL) {
   # Family-size credit rate (KY Schedule ITC Table C): dense table keyed by
   # family size (one through four-or-more), income rounded to whole dollars
   # per the form before the lookup. States without the table get zero
-  family_size = pmin(4L, 1L + (tax_unit$filing_status == 2) + tax_unit$n_dep)
-  family_income = st_income_base(
+  # Dependents counted by age from the three observed slots (shared by the
+  # family-size and per-person credits); Inf = every dependent
+  dep_ages = cbind(tax_unit$dep_age1, tax_unit$dep_age2, tax_unit$dep_age3)
+  n_dep_under = function(max_age) {
+    if_else(is.infinite(max_age), as.numeric(tax_unit$n_dep),
+            rowSums(dep_ages < max_age, na.rm = TRUE))
+  }
+  # KRS 141.066(1)(b),(e): family size counts qualifying CHILDREN (under 19,
+  # or under 24 if a student -> KY 24), not every dependent; (1)(c),(4): a
+  # married-separate filer living with the spouse counts the spouse and
+  # adds the spouse's federal AGI -- read from the spouse_agi_mfs optional
+  # data column, gated on has_spouse_agi_mfs because zero is a real value,
+  # and switched off by living_apart (S43). Own income floors at zero (MGI
+  # worksheet line (a))
+  mfs_combined = tax_unit$st_credits.family_credit_mfs_combined == 1 &
+                 tax_unit$filing_status == 3 & tax_unit$has_spouse_agi_mfs &
+                 !coalesce(tax_unit$living_apart, FALSE)
+  family_size = pmin(4L, 1L + (tax_unit$filing_status == 2 | mfs_combined) +
+                       n_dep_under(tax_unit$st_credits.family_credit_child_max_age))
+  family_income = pmax(0, st_income_base(
     tax_unit, tax_unit$st_credits.family_credit_income_base
-  )
+  )) + mfs_combined * pmax(0, tax_unit$spouse_agi_mfs)
   family_credit_rate = lookup_state_credit_table(
     floor(family_income + 0.5), family_size, credit_tables,
     'family_size_tax_credit'
@@ -227,16 +270,65 @@ st_credits_household = function(tax_unit, credit_tables = NULL) {
   # rows. The banded amount counts PERSONS -- self, spouse, dependents --
   # so the aged add-on does not multiply it (HI counts people, not
   # exemptions; the flat percap_aged_addl remains ID-only)
+  #
+  # Eligibility gate and income ceilings (KS food sales tax credit, OK sales
+  # tax relief credit; params_schema.yaml percap_* comment). The income
+  # concept adds nontaxable Social Security, exempt interest and the
+  # hh_resources_inc optional data column to the enum base where a state
+  # says so (OK's "gross household income"); dependents count only under
+  # percap_dep_max_age, from the observed age slots
+  # Losses and above-the-line adjustments that a "total income" concept adds
+  # back to federal AGI (ME 5213-A/5219-KK total income; NM 7-2-2(L)
+  # "undiminished by losses"): each loss (the capital loss only to the $3,000
+  # federal AGI actually nets) and the above-the-line deductions. S-corp
+  # losses and above_ded are read optionally so synthetic test units without
+  # them still compute
+  opt_col = function(name) {
+    if (name %in% colnames(tax_unit)) coalesce(tax_unit[[name]], 0) else rep(0, n)
+  }
+  unnetted_losses = pmax(0, -tax_unit$sole_prop) + pmax(0, -tax_unit$farm) +
+    pmin(3000, pmax(0, -(tax_unit$kg_lt + tax_unit$kg_st))) +
+    pmax(0, tax_unit$rent_loss) + pmax(0, tax_unit$part_active_loss) +
+    pmax(0, tax_unit$part_passive_loss) +
+    pmax(0, opt_col('scorp_active_loss')) +
+    pmax(0, opt_col('scorp_passive_loss')) +
+    pmax(0, opt_col('above_ded'))
+
   percap_table_income = st_income_base(
     tax_unit, tax_unit$st_credits.percap_table_income_base
   )
+  percap_income = percap_table_income +
+    (tax_unit$filing_status == 3) * tax_unit$st_credits.percap_add_spouse_mfs *
+      pmax(0, tax_unit$spouse_agi_mfs) +
+    tax_unit$st_credits.percap_add_nontax_ss *
+      pmax(0, tax_unit$gross_ss - tax_unit$txbl_ss) +
+    tax_unit$st_credits.percap_add_exempt_int * tax_unit$exempt_int +
+    tax_unit$st_credits.percap_add_hh_resources * tax_unit$hh_resources_inc +
+    # OK 538-S "gross household income" prohibits negative amounts, so a loss
+    # cannot pull a household under the ceiling: un-net them, Form 4797
+    # ordinary losses included as for the NM LICTR below
+    tax_unit$st_credits.percap_unnet_losses *
+      (unnetted_losses + pmax(0, -opt_col('other_gains')))
   percap_table_amt = lookup_state_credit_table(
     floor(percap_table_income + 0.5), rep(0L, n), credit_tables,
     'percap_credit', filing_status = tax_unit$filing_status
   )
-  st_percap_credit = (tax_unit$dep_status != 1) * (
+  percap_dep_count = n_dep_under(tax_unit$st_credits.percap_dep_max_age)
+  percap_elig =
+    tax_unit$age1 >= tax_unit$st_credits.percap_elig_age |
+    (tax_unit$filing_status == 2 & !is.na(tax_unit$age2) &
+       tax_unit$age2 >= tax_unit$st_credits.percap_elig_age) |
+    n_dep_under(tax_unit$st_credits.percap_elig_child_age) > 0 |
+    (tax_unit$st_credits.percap_elig_disabled == 1 &
+       (coalesce(tax_unit$disabled1, FALSE) | coalesce(tax_unit$disabled2, FALSE)))
+  percap_limit = if_else(percap_elig, tax_unit$st_credits.percap_income_limit_elig,
+                                      tax_unit$st_credits.percap_income_limit)
+  # Capped per return at percap_max (AZ increased excise tax credit: $100
+  # per household, Form 140 line 56 worksheet line 5); Inf = no cap
+  st_percap_credit = (tax_unit$dep_status != 1) * (percap_income <= percap_limit) * pmin(
+    tax_unit$st_credits.percap_max,
     (tax_unit$st_credits.percap_amount + percap_table_amt) *
-      (n_taxpayers + tax_unit$n_dep) +
+      (n_taxpayers + percap_dep_count) +
     tax_unit$st_credits.percap_aged_addl * n_aged
   )
 
@@ -256,11 +348,48 @@ st_credits_household = function(tax_unit, credit_tables = NULL) {
   stfc_income = st_income_base(tax_unit, tax_unit$st_credits.stfc_income_base) +
     tax_unit$st_credits.stfc_add_nontax_ss *
       pmax(0, tax_unit$gross_ss - tax_unit$txbl_ss) +
-    tax_unit$st_credits.stfc_add_exempt_int * tax_unit$exempt_int
+    tax_unit$st_credits.stfc_add_exempt_int * tax_unit$exempt_int +
+    tax_unit$st_credits.stfc_unnet_losses * unnetted_losses
   st_stfc = (tax_unit$dep_status != 1) * lookup_state_credit_table(
     floor(stfc_income + 0.5), pmin(tax_unit$n_dep, 3L), credit_tables,
     'stfc', filing_status = tax_unit$filing_status
   )
+
+  #--------------------------------------------------------------------
+  # Low income comprehensive tax rebate from a dense table (NM PIT-RC
+  # Table 1, NMSA 7-2-14; params_schema.yaml lictr_* comment)
+  #--------------------------------------------------------------------
+
+  # Modified gross income: every household member's income from whatever
+  # source, undiminished by losses, taxable or not. The observable part is
+  # the enum base plus nontaxable Social Security, exempt interest and the
+  # positive part of each loss; public assistance, child support, gifts
+  # and the like come from the hh_resources_inc optional data column (S43;
+  # zero until published, which OVERSTATES eligibility for transfer
+  # recipients -- documented per state). The exemption key counts
+  # taxpayers, dependents and the per-65+/per-blind add-ons; the lookup
+  # caps the key at the table's "6 or more" column and returns zero above
+  # the top band. Negative MGI uses the first row (7-2-14(E))
+  lictr_income = st_income_base(tax_unit, tax_unit$st_credits.lictr_income_base) +
+    tax_unit$st_credits.lictr_add_nontax_ss *
+      pmax(0, tax_unit$gross_ss - tax_unit$txbl_ss) +
+    tax_unit$st_credits.lictr_add_exempt_int * tax_unit$exempt_int +
+    tax_unit$st_credits.lictr_add_hh_resources * tax_unit$hh_resources_inc +
+    # "undiminished by losses" and with no deductions (shared add-back above);
+    # a net operating loss carried into the year (negative other income in
+    # the PUF) is a deduction, not income, so it is added back too. Form 4797
+    # ordinary losses (other_gains) are un-netted here, outside the shared
+    # helper, so the ME STFC income (validated without them) is unchanged
+    tax_unit$st_credits.lictr_unnet_losses *
+      (unnetted_losses + pmax(0, -opt_col('other_gains'))) +
+    tax_unit$st_credits.lictr_add_nol * pmax(0, -tax_unit$other_inc)
+  lictr_key = as.integer(n_taxpayers + tax_unit$n_dep +
+                         tax_unit$st_credits.lictr_aged_exemptions * n_aged +
+                         tax_unit$st_credits.lictr_blind_exemptions * n_blind)
+  st_lictr = tax_unit$st_credits.lictr * (tax_unit$dep_status != 1) *
+    if_else(tax_unit$filing_status == 3, tax_unit$st_credits.lictr_mfs_share, 1) *
+    lookup_state_credit_table(floor(pmax(0, lictr_income) + 0.5), lictr_key,
+                              credit_tables, 'lictr')
 
   list(
     st_hh_credit       = st_hh_credit,
@@ -270,6 +399,7 @@ st_credits_household = function(tax_unit, credit_tables = NULL) {
     pct_credit_rate    = pct_credit_rate,
     prop_credit        = prop_credit,
     st_percap_credit   = st_percap_credit,
-    st_stfc            = st_stfc
+    st_stfc            = st_stfc,
+    st_lictr           = st_lictr
   )
 }

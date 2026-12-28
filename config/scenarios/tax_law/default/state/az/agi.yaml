@@ -23,3 +23,56 @@ sub_us_int:
 ss_sub_share:
   value: 1
   reference: 'Arizona Form 140, subtraction for federally taxable Social Security benefits, 2017-2025'
+
+# 25% net long-term capital gain subtraction for assets acquired after
+# December 31, 2011 (Form 140 lines 22-24 / 23-24; A.R.S. 43-1022(22); 10%
+# TY2013, 20% TY2014, 25% TY2015+). ASSUMPTION: the acquisition date is
+# unobserved, so every long-term gain is treated as qualifying (PolicyEngine's
+# convention) -- an upper bound, since pre-2012 assets and undated fund
+# distributions do not qualify (Worksheet for Net Long-Term Capital Gain
+# Subtraction). The worksheet excludes short-term items ("Do not include any
+# short-term capital gains or (losses)"), so the base is net long-term gain
+# alone on a return with a net capital gain (cap_gains_base_lt_only).
+# Added 2026-10-20 (cross-model triage: explained the PolicyEngine 2021-25
+# residual, ratio of our excess to the predicted subtraction value median
+# 1.000).
+cap_gains_excl_share:
+  value: 0.25
+  reference: 'A.R.S. 43-1022(22); Arizona Form 140 lines 22-24 (2019, 2023 booklets: "Multiply line 23 by 25% (.25)"); 2023 Form 140 instructions p.12 and Worksheet for Net Long-Term Capital Gain Subtraction for Assets Acquired After December 31, 2011 (p.31); https://azdor.gov/sites/default/files/2023-12/FORMS_INDIVIDUAL_2023_140Booklet.pdf'
+
+cap_gains_base_lt_only:
+  value: 1
+  reference: '2023 Arizona Form 140 booklet p.31, Worksheet for Net Long-Term Capital Gain Subtraction line 1 (net long-term gain or loss from post-2011 assets) and note "Do not include any short-term capital gains or (losses) in this worksheet"'
+
+# TY2025 Middle Class Tax Cuts Package (MCTCP) worksheet: Form 140 filers
+# subtract the federal Schedule 1-A tips (line 13), overtime (line 21),
+# vehicle-loan interest (line 30) and enhanced senior (line 37) deductions on
+# page 6 item V. Vehicle-loan interest is below the federal line (taxable
+# income, not AGI) since the 2026-10-22 federal fix (PR #132), so it is
+# subtracted here like the others. Tips and
+# overtime read the Tax-Data tips1/2 and ot1/2 imputations through the federal
+# calculator (JI approved first state use 2026-10-21). HB 4168 (2026, retroactive to TY2025) put the package in A.R.S.
+# 43-1022(31), (32), (35) and (36): tips, overtime and senior continue while the
+# federal deductions last; vehicle-loan interest is TY2025 only.
+sub_fed_senior_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'ADOR Middle Class Tax Cuts Package (MCTCP) Worksheet 2025, line 5 (IRS Schedule 1-A line 37, enhanced deduction for seniors) -> Form 140 page 6 item V; https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2025_MCTCP.pdf'
+sub_fed_tip_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'ADOR MCTCP Worksheet 2025, line 2 (IRS Schedule 1-A line 13, qualified tips deduction) -> Form 140 page 6 item V'
+sub_fed_ot_ded:
+  value:
+    '2017': 0
+    '2025': 1
+  reference: 'ADOR MCTCP Worksheet 2025, line 3 (IRS Schedule 1-A line 21, qualified overtime compensation deduction) -> Form 140 page 6 item V'
+sub_fed_auto_int_ded:
+  value:
+    '2017': 0
+    '2025': 1
+    '2026': 0
+  reference: 'ADOR MCTCP Worksheet 2025, line 4 (IRS Schedule 1-A line 30, qualified passenger vehicle loan interest deduction) -> Form 140 page 6 item V; separate federal filers who file jointly in Arizona combine both returns'' amounts. TY2025 only: A.R.S. 43-1022(36), HB 4168 (2026), "from and after December 31, 2024 through December 31, 2025"; the tips, overtime and senior subtractions (items 31, 32, 35) carry no end date'
+

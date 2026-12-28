@@ -13,7 +13,7 @@ eitc_refundable:
     '2022': 1
   reference: 'Refundability was removed for TY2017-2021 and restored from TY2022 by HB 2962 (2021), which also froze the federal base (see documented_not_modeled)'
 
-# Child care / child tax credit (68 O.S. 2357.43(B)): the GREATER of 20% of
+# Child care / child tax credit (68 O.S. 2357(B)(2); cite corrected 2026-10-07 from 2357.43, the EITC section): the GREATER of 20% of
 # the federal child and dependent care credit and 5% of the federal child tax
 # credit, denied outright above $100,000 of federal AGI. Both are
 # nonrefundable.
@@ -26,7 +26,7 @@ eitc_refundable:
 # so both columns report what was actually claimed.
 ctc_cdctc_greater_of:
   value: 1
-  reference: '68 O.S. 2357.43(B): "a credit equal to the GREATER of twenty percent (20%) of the credit for child care expenses or five percent (5%) of the child tax credit allowed on the federal return"'
+  reference: '68 O.S. 2357(B)(2): "a credit equal to the GREATER of twenty percent (20%) of the credit for child care expenses or five percent (5%) of the child tax credit allowed on the federal return"'
 
 # 5%-of-federal-CTC leg. Encoded through the tiered-share style with a SINGLE
 # tier whose bound is the $100,000 cliff: a return at or under the bound takes
@@ -36,40 +36,87 @@ ctc_cdctc_greater_of:
 # of the federal credit claimed rather than a share of it.
 ctc_style:
   value: 1
-  reference: '68 O.S. 2357.43(B); Schedule 511-G. Style 1 = share of the federal child tax credit actually claimed'
+  reference: '68 O.S. 2357(B)(2); Schedule 511-G. Style 1 = share of the federal child tax credit actually claimed'
 ctc_tier1_bound:
   value: 100000
-  reference: '68 O.S. 2357.43(C): no credit is allowed where federal adjusted gross income exceeds $100,000. A single-tier ladder reproduces the cliff -- above the last bound the tier selector returns ineligible'
+  reference: '68 O.S. 2357(B)(2): no credit is allowed where federal adjusted gross income exceeds $100,000. A single-tier ladder reproduces the cliff -- above the last bound the tier selector returns ineligible'
 ctc_tier_shares:
   value: [0.05, 0.0, 0.0]
-  reference: '68 O.S. 2357.43(B): five percent of the federal child tax credit. Only the FIRST element is reachable -- one tier bound is declared, so an eligible return is always in tier 1 and an ineligible one is out of the ladder entirely. The trailing zeros exist because vector families are addressed by numbered element (shares1, shares2, ...), and a bare scalar would land in a suffix-less column the family reader cannot see'
+  reference: '68 O.S. 2357(B)(2): five percent of the federal child tax credit. Only the FIRST element is reachable -- one tier bound is declared, so an eligible return is always in tier 1 and an ineligible one is out of the ladder entirely. The trailing zeros exist because vector families are addressed by numbered element (shares1, shares2, ...), and a bare scalar would land in a suffix-less column the family reader cannot see'
 ctc_max_child_age:
   value: 16
   reference: 'Matches the federal CTC qualifying-child age, so every CTC-qualifying child counts in both the numerator and the denominator of the style''s age ratio and the credit is exactly 5% of the federal amount'
 ctc_refundable:
   value: 0
-  reference: '68 O.S. 2357.43: the credit may not exceed the tax, in every year'
+  reference: '68 O.S. 2357(B)(2): the credit may not exceed the tax, in every year'
 
 # 20%-of-federal-CDCC leg, under the same $100,000 cliff. The cap machinery
 # with a zero amount and a zero phase-out rate zeroes the credit above the
 # threshold, which is the cliff.
 cdctc_match:
   value: 0.20
-  reference: '68 O.S. 2357.43(B): twenty percent of the federal credit for child care expenses'
+  reference: '68 O.S. 2357(B)(2): twenty percent of the federal credit for child care expenses'
 cdctc_refundable:
   value: 0
-  reference: '68 O.S. 2357.43: nonrefundable in every year'
+  reference: '68 O.S. 2357(B)(2): nonrefundable in every year'
 cdctc_cap_thresh:
   value: 100000
-  reference: '68 O.S. 2357.43(C), the same $100,000 federal-AGI cliff that applies to the child-credit leg'
+  reference: '68 O.S. 2357(B)(2), the same $100,000 federal-AGI cliff that applies to the child-credit leg'
 cdctc_cap_amount:
   value: 0
   reference: 'Zero above the threshold -- with cdctc_cap_po_rate also zero this is a cliff, not a phase-out, matching the statute'
 
+# SALES TAX RELIEF CREDIT (68 O.S. 5010-5012; Form 538-S; Form 511
+# "Oklahoma sales tax relief credit"): $40 REFUNDABLE per household member
+# (taxpayer, spouse, dependents) when gross HOUSEHOLD income is $20,000 or
+# less, or $50,000 or less for a household with a dependent, a member 65 or
+# older, or a disabled member. Encoded 2026-10-13 on the generic per-person
+# credit (decision S43). The income measure -- "the total amount of gross
+# income received by ALL persons living in the same household whether the
+# income was taxable or not", including public assistance, child support,
+# workers' comp, VA disability, gross Social Security and dependents' income
+# -- is approximated by federal AGI plus nontaxable Social Security plus
+# exempt interest plus the hh_resources_inc optional data column (SSI/TANF/
+# VA/child support; zero until a producer publishes it), so eligibility is
+# OVERSTATED for households with nontaxable income and with non-unit
+# household members [data-proxy; the crosswalk row carries it]. TANF
+# receipt in any month disqualifies (unobserved). The disabled prong reads
+# the disabled1/2 optional flag. Both external models grant the credit.
+percap_amount:
+  value: 40
+  reference: '68 O.S. 5011: "Forty Dollars ($40.00) per exemption"; Form 538-S'
+percap_refundable:
+  value: 1
+  reference: '68 O.S. 5011: refundable; Form 511 refundable-credits section'
+percap_income_limit:
+  value: 20000
+  reference: '68 O.S. 5011: gross household income of $20,000 or less'
+percap_income_limit_elig:
+  value: 50000
+  reference: '68 O.S. 5011: $50,000 or less if the taxpayer can claim a dependent, or is 65 or older, or is disabled'
+percap_elig_age:
+  value: 65
+  reference: '68 O.S. 5011: "sixty-five (65) years of age or older"'
+percap_elig_child_age:
+  value: .inf
+  reference: '68 O.S. 5011: any dependent qualifies for the $50,000 ceiling (no age limit)'
+percap_elig_disabled:
+  value: 1
+  reference: '68 O.S. 5011: "disabled" -- reads the disabled1/2 optional data flag (S43)'
+percap_add_nontax_ss:
+  value: 1
+  reference: 'Form 538-S instructions, gross household income includes Social Security payments (total including Medicare); the taxable part is already in AGI'
+percap_add_exempt_int:
+  value: 1
+  reference: 'Form 538-S instructions: interest income whether taxable or not'
+percap_unnet_losses:
+  value: 1
+  reference: 'Form 538-S instructions: gross household income is "the total amount of gross income received by all persons living in the same household", with negative amounts prohibited (source packet, Uncertainties 3), so a business, rental or capital loss cannot reduce it. Each loss is added back to federal AGI (shared unnetted_losses helper, Form 4797 ordinary losses included). PolicyEngine''s ok_gross_income likewise sums positive sources only. Encoded 2026-10-16 (cross-model triage, OK PE 2025: 12 loss records paid $40/person)'
+percap_add_hh_resources:
+  value: 1
+  reference: 'Form 538-S instructions: public assistance, child support, workers compensation, VA disability -- the hh_resources_inc optional data column (S43)'
+
 documented_not_modeled:
-  sales_tax_relief_credit_538s:
-    value: 40
-    reference: '68 O.S. 5010-5012; Form 538-S. A $40 refundable credit per household member. THREE blockers: (a) st_credits.percap_* has no income test at all; (b) the measure is gross HOUSEHOLD income -- "the total amount of gross income received by ALL persons living in the same household whether the income was taxable or not", explicitly including public assistance, child support, workers'' compensation, scholarships, VA disability, gross Social Security including Medicare, dependents'' income and the EIC received, with negative amounts prohibited -- which matches no st_income_base enum and is not a tax-unit concept; (c) the $50,000 tier needs a dependent / 65+ / disability gate and TANF receipt in any month disqualifies. Encoding percap_amount = 40 without the test would pay roughly $95M/yr against about $36M actual [understates Oklahoma refunds by up to $40 x (filers + dependents), roughly $30-40M/yr; BOTH external models grant it, so expect point masses at $40 multiples on low-income units in every year]. The Kansas food-sales-tax-credit precedent'
   property_tax_relief_credit_538h:
     value: 200
     reference: '68 O.S. 2904-2911; Form 538-H. Refundable, up to $200, for filers 65 or older or disabled with gross household income of $12,000 or less. Same household-gross-income measure as 538-S [understates Oklahoma refunds for low-income seniors; PolicyEngine models it]'

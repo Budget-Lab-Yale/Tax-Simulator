@@ -41,7 +41,7 @@ ob_div_share:
   reference: 'Schedule B line 2 takes TOTAL ordinary dividends from federal 1040 line 3b. Massachusetts has no preferential rate for qualified dividends, so both ordinary and qualified dividends are taxed at the headline rate'
 ob_bus_share:
   value: 1
-  reference: 'Form 1 lines 6-8: Schedule C business or profession, Schedule F farm, and rents/royalties/partnership/S-corporation/trust income from Schedule E'
+  reference: 'Form 1 lines 6-8: Schedule C business or profession, Schedule F farm, and rents/royalties/partnership/S-corporation/trust income from Schedule E. Partnership and S-corporation income or loss enters as allowed federally (after the IRC 469 passive-activity limits): DOR TIR 89-2; Schedule E-2 (2019-2024) line 1 "passive loss allowed" from federal Form 8582'
 ob_rent_share:
   value: 1
   reference: 'Form 1 line 8, rents, royalties and REMIC income (Schedule E)'
@@ -51,6 +51,39 @@ ob_gains_share:
 ob_st_gains_share:
   value: 0
   reference: 'Short-term capital gains are Part A and taxed at their OWN rate (Schedule B lines 10 and 16; 12% through TY2022, 8.5% from TY2023 per the 2023 booklet p.3), so they are held out of the ordinary base and taxed by st_ord.st_gains_rate'
+ob_cg_class_net:
+  value: 1
+  reference: 'Schedule B (2023) Part 2: line 20 short-term losses applied against interest and dividends ("Not more than $2,000"), line 22 short-term losses applied against long-term gains, line 25 long-term losses applied against short-term gain, line 32 long-term losses applied against interest and dividends ("Not more than $2,000"); Schedule D carries the netted long-term gain. Encoded 2026-10-21 (generic st_agi.ob_cg_class_net): records with a short-term loss and a long-term gain matched PolicyEngine at 0.24, our excess about 5% of the unused short-term loss'
+ob_cap_loss_limit:
+  value: 2000
+  reference: 'Schedule B (2023) lines 20 and 32: capital losses applied against interest and dividends, not more than $2,000 in total (M.G.L. c. 62 s. 3(B)(a)(19)); applies only through the class-netting path (ob_cg_class_net)'
+# Schedule Y deductions that carry a federal Schedule 1 adjustment straight
+# across (2023 Form 1 instructions, Schedule Y): line 2 penalty on early
+# savings withdrawal, line 3 deductible alimony paid, line 7 self-employed
+# health insurance (U.S. Schedule 1 line 17), line 8 health savings accounts
+# (Schedule 1 line 13), line 9a educator expenses (Schedule 1 line 11), line
+# 10 student loan interest ("the amount from U.S. Form 1040, Schedule 1, line
+# 21, not to exceed $2,500"). Massachusetts has no IRA, Keogh/SEP or
+# half-SECA deduction. Encoded 2026-10-21 (the YAML had called these
+# inseparable from the federal amounts; lines 2, 3, 7, 8, 9a and 10 are not)
+ob_adj_penalty:
+  value: 1
+  reference: '2023 Form 1 instructions, Schedule Y line 2 (Penalty on Early Savings Withdrawal)'
+ob_adj_alimony:
+  value: 1
+  reference: '2023 Form 1 instructions, Schedule Y line 3 (Deductible Alimony Paid)'
+ob_adj_se_health:
+  value: 1
+  reference: '2023 Form 1 instructions, Schedule Y line 7 (Self-Employed Health Insurance: "the amount from U.S. Form 1040, Schedule 1, line 17")'
+ob_adj_hsa:
+  value: 1
+  reference: '2023 Form 1 instructions, Schedule Y line 8 (Health Savings Accounts: "the amount from U.S. Form 1040, Schedule 1, line 13")'
+ob_adj_educator:
+  value: 1
+  reference: '2023 Form 1 instructions, Schedule Y line 9a (U.S. Form 1040, Schedule 1, line 11, educator expenses)'
+ob_adj_sl_int:
+  value: 1
+  reference: '2023 Form 1 instructions, Schedule Y line 10 (Student Loan Interest Deduction: "Enter the amount from U.S. Form 1040, Schedule 1, line 21, not to exceed $2,500"; the separate undergraduate deduction on line 12 is not modeled)'
 ob_retirement_share:
   value: 1
   reference: 'Form 1 line 4, taxable pensions and annuities, and line 4 also carries taxable IRA, Keogh and Roth distributions. Contributory pensions of the U.S. government and of Massachusetts and its political subdivisions are EXEMPT and are not separable in the microdata -- see documented_not_modeled'
@@ -74,7 +107,7 @@ documented_not_modeled:
   government_contributory_pension_exclusion:
     reference: 'Pension income from a CONTRIBUTORY annuity, pension, endowment or retirement fund of the U.S. government or of the Commonwealth of Massachusetts and its political subdivisions is entirely EXCLUDED from Massachusetts gross income (2025 booklet p.5), while another state''s public pension is INCLUDED at gross. Federal 1040 line 4b/5b does not identify the payer, so the whole pool is taxed [overstates Massachusetts tax for federal and Massachusetts public retirees, who are numerous. The same PUF limit that leaves the New York government-pension exclusion, the Missouri public pension exemption and the Alabama defined-benefit exclusion unmodeled; clears with the Tier 1 pension-source imputation]'
   own_capital_loss_regime:
-    reference: 'Massachusetts runs its own netting across Schedule B and Schedule D: short-term gains, collectibles gains and business-property gains net first, a remaining short-term loss offsets up to $2,000 of interest and dividends and then long-term gains, a long-term loss offsets short-term gains and then interest and dividends against the SAME shared $2,000 cap, and any leftover short-term loss carries forward INDEFINITELY with no annual usage cap. The model carries the federally capped net gain figures and tracks no state carryforward [misstates tax for filers with realized losses in either direction; the carryforward is the larger gap because it is a stock the model cannot see]'
+    reference: 'Massachusetts runs its own netting across Schedule B and Schedule D: short-term gains, collectibles gains and business-property gains net first, a remaining short-term loss offsets up to $2,000 of interest and dividends and then long-term gains, a long-term loss offsets short-term gains and then interest and dividends against the SAME shared $2,000 cap, and any leftover short-term loss carries forward INDEFINITELY with no annual usage cap. The model tracks no state carryforward, and (corrected 2026-10-01) it does NOT carry federally capped figures: the gain fields are uncapped, so a net long-term loss enters the ordinary base in full, where Massachusetts would cap it (st_agi.ob_cap_loss_limit stays at its no-limit default here because the Part A/Part C netting needs more than one cap) [misstates tax for filers with realized losses in either direction, understating it for large long-term losses; the carryforward is the larger gap because it is a stock the model cannot see]'
   collectibles_gains:
     reference: 'Long-term gains on collectibles are taxed at 12% after a 50% deduction, and that deduction is itself reduced by 50% of any excess short-term or carryover losses (2025 booklet p.25 worksheet). Collectibles are not separable from other long-term gains in the microdata, so they are taxed at the ordinary rate instead [understates tax on the affected gains]'
   us_obligation_and_muni_interest:

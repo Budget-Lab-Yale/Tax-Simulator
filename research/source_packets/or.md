@@ -2,7 +2,7 @@
 
 State: `OR`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-21`
+Last updated: `2026-12-26`
 
 ## Scope
 
@@ -83,9 +83,10 @@ Last updated: `2026-08-21`
 - Encoded: the exemption credit with its hard AGI cliff; the earned income
   credit with the new young-child rate; the Oregon Kids Credit via the
   style-3 child credit machinery
-- Documented: the kicker, the working family household and dependent care
-  credit, the retirement income credit, the political contribution credit, the
-  ITIN-filer earned income credit
+- Encoded 2026-10-21: the working family household and dependent care credit
+  (generic `care_fpg_*`; tables in `credit_tables.csv`)
+- Documented: the kicker, the political contribution credit, the ITIN-filer
+  earned income credit
 
 ### `filing.yaml`
 
@@ -149,6 +150,25 @@ Last updated: `2026-08-21`
   because Schedule OR-A removes state and local income tax, many Oregon filers
   itemize for Oregon while taking the federal standard deduction.
 
+## Data-gap batch (2026-10-13)
+
+- Retirement income credit (ORS 316.157; OR-17 2025 pp.106-107, code 811)
+  ENCODED -- law, not data: 9% of the lesser of the eligible (62+) spouses'
+  pension and IRA income and the $7,500 / $15,000 base less gross Social
+  Security and household income over $15,000 / $30,000; household income is
+  federal AGI without Social Security plus exempt interest and the
+  `hh_resources_inc` overlay. Tests OR-11a..c. PolicyEngine models it on
+  the same inputs; TAXSIM unknown (annotate row to be measured).
+- Other states' bond interest addition (ORS 316.680(2)(a), code 158)
+  encoded at the 0.75 own-state convention (`add_exempt_int`,
+  `own_state_exempt`); exclude row with a materiality bound, since neither
+  external model adds it. Test OR-12.
+- The `sub_us_int` strings were wrong: the calculator DOES subtract 15% of
+  taxable interest (the `interest_us_share` overlay default); corrected.
+- Kicker: DEFERRED by decision S46(c) (prior-year liability); PolicyEngine
+  guard row added (`pe_or_kicker`, pays zero today).
+- Spec: `research/state_tax/notes/datagap_spec_mi_mo_or.md` §4.
+
 ## Known differences
 
 - **The kicker is not modeled, and it is Oregon's largest gap.** The surplus
@@ -160,10 +180,22 @@ Last updated: `2026-08-21`
   needs either a lagged panel or a same-year approximation of prior-year
   liability, and the decision to do neither was deliberate rather than an
   oversight.
-- **The working family household and dependent care credit is not modeled** --
-  refundable, and a percentage of care expenses keyed jointly to household
-  income as a share of the federal poverty guideline and to child age. The most
-  valuable remaining Oregon item after the kicker.
+- **Working family household and dependent care credit (encoded 2026-10-21).**
+  Rate from Publication OR-WFHDC-TB Part B (identical in the 2019, 2020, 2021,
+  2023 and 2025 editions; 2017-18 percentages came from an online calculator and
+  are assumed equal, corroborated by TAXSIM's 2017 rates in the last column),
+  rows A-Y as 10-point bands of income over the same-year HHS poverty guideline
+  (verified against Part A in five editions), columns by the youngest child's
+  age on January 1. Not modeled: disabled qualifying individuals (columns 4-5),
+  household members who are not dependents, spouse earned-income deeming, and
+  prior-year expenses. Income is the greater of federal and Oregon AGI from
+  TY2019, federal AGI in TY2017 (TY2018 not retrieved).
+- **Schedule OR-A taxes are capped at the federal SALT limit** (line 9; $10,000 /
+  $5,000 through 2024, $40,000 / $20,000 in 2025). Encoded 2026-10-21 by reading
+  the federal effective cap, so the TY2025 high-income reduction carries through
+  per the 2025 instructions ("the same limit that applies to your federal
+  deduction"); the final form's line 9 prints only $40,000 / $20,000, so this is a
+  reading, confirmed by JI 2026-10-21 (P46: PolicyEngine uses the flat amount).
 - **The retirement income credit (ORS 316.157) is not modeled.** Its 9% rate is
   known but the eligible base, the household-income measure and the Social
   Security offset limits were not transcribed from a primary source in this
@@ -301,3 +333,83 @@ its flag is off by default, which should be checked when Alabama is triaged.
   annual personal income tax statistics for a revenue-agency benchmark, and the
   Legislative Revenue Office publishes kicker forecasts that would help size
   that known difference.
+
+### Closure 2026-10-21
+
+All nine cells clear on the id-keyed sample: TAXSIM 2017-20 0.989 / 0.987 / 1.000 /
+0.990, PolicyEngine 2021-25 0.997 / 0.992 / 0.992 / 0.991 / 0.998 (from 0.904-0.953).
+Our side: the OR-A SALT cap and the WFHDC (above). External rows: T62 (TAXSIM never
+applies the young-child EITC rate), T63 (TAXSIM's WFHDC always uses the disabled-18+
+column), the TAXSIM head-of-household inference, education credits keyed at
+Oregon's 9% rate, the PolicyEngine crosswalk itemized class, and P46. Report:
+`research/state_tax/cross_model/results/reports/or.md`.
+
+## Completeness review, TY2021-2025 (2026-12-26)
+
+Checked against the Department of Revenue (DOR) TY2023 *Personal Income Tax
+Statistics*, the 2025-27 *Tax Expenditure Report*, Publication OR-17 for 2021,
+2023 and 2025, and ORS chapter 316. Items 1 and 4 were encoded the same day (next
+section); items 2 and 3 are not.
+
+**Encoding gaps found (law, or law plus a target)**
+
+1. **New federal deductions, TY2025.** Oregon allows the federal deductions for
+   tips, overtime and passenger vehicle loan interest (ORS 316.048; OR-17 2025
+   subtraction codes 390, 391, 392). Ours are off (`sub_fed_tip_ded`,
+   `sub_fed_ot_ded`, `sub_fed_auto_int_ded` default 0), so TY2025 is overtaxed.
+   The senior deduction does NOT carry through (Legislative Revenue Office,
+   *HR 1 Title VII Revenue Impact Estimates*). That office puts the 2025-27 cost
+   at $223m (overtime), $79m (tips) and $68m (vehicle loans).
+2. **Reduced rate on qualified business income** (ORS 316.043, Schedule OR-PTE):
+   7% to $500,000, 7.5% to $1m, 8% to $2.5m, 9% to $5m, then 9.9%, on the
+   nonpassive income of an owner who employs workers in Oregon. DOR Exhibit 33:
+   $122.6m (TY2021), $118.0m (2022), $114.1m (2023). Not recorded anywhere here
+   before this review.
+3. **The kicker** (deferred, S46). Totals: $1,898m on TY2021 returns, $5,619m on
+   TY2023 (Legislative Revenue Office, *Basic Facts 2025*) and $1.41bn on TY2025
+   (DOR). `research/state_tax/notes/or_kicker_design_note.md`.
+4. **TY2026, SB 1507 (Or Laws 2026 ch. 142):** the earned income credit match
+   rises from 9% to 14% (12% to 17% with a child under 3), and the vehicle loan
+   deduction, the section 1202 stock exclusion and bonus depreciation are added
+   back. Our TY2026 row still carries 9% / 12%. A referendum was attempted; a
+   secondary source says it failed, not confirmed officially.
+
+**Blocked by data:** federal pension subtraction ($891.9m subtracted in TY2023),
+special medical subtraction ($439.3m), military pay ($318.7m), credits for taxes
+paid to other states ($82.7m of credit used). Rows are in `tax_data_gaps.csv`.
+
+**Other taxes on individuals, outside the income tax return**
+
+- Statewide transit tax (ORS 320.550): 0.1% of wages, no floor or cap, from July
+  2018. $110m FY2021, $121m FY2022, $127m FY2023, about $136m FY2024. Voters
+  rejected the increase to 0.2% (Measure 120, May 2026). Computable from wages.
+- Metro Supportive Housing Services tax: 1% over $125,000 / $200,000 from TY2021.
+  $332.2m in FY2024, which includes the companion business tax.
+- Multnomah County Preschool for All tax: 1.5% over $125,000 / $200,000 plus 1.5%
+  over $250,000 / $400,000 from TY2021. $180.1m in FY2024.
+- Paid Leave Oregon contributions from 2023 (employee share 60% of the 1% rate, to
+  the Social Security wage base), and the Portland Arts Tax ($12.3m in FY2024).
+
+**Level check.** Modeled TY2023 liability is $11.95bn against $10.93bn on DOR's
+full-year resident returns (Exhibit 17), 9% high; TY2021 is $12.51bn against
+$11.03bn, 13% high; TY2022 $11.62bn against $10.61bn, 10% high. For TY2023, items
+2 and the data-blocked list come to roughly $0.3bn of the $1.0bn. The Census
+comparison looked closer to 1, probably in part because collections include
+part-year residents and nonresidents (not tested).
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+Items 1 and 4 of the review above are now encoded.
+
+- **TY2025:** tips, overtime and vehicle loan interest (OR-17 codes 390, 391, 392).
+- **TY2026 on:** tips and overtime continue; vehicle loan interest ends (Or Laws 2026
+  ch. 142, SB 1507, section 2). Continuing tips and overtime is our reading of ORS
+  316.048 and of the act's list of disconnects; no 2026 form says so yet.
+- **Senior deduction:** never; ORS 316.680(2)(e) adds back IRC 151 amounts.
+- **Earned income credit match, TY2026:** 14%, or 17% with a child under 3 (section 3).
+- **The referendum on SB 1507 failed.** Oregon Laws 2026 foreword: "Chief petitioners
+  did not file signatures for verification by the deadline" (June 4 2026).
+  https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2026OrLawForeword.pdf

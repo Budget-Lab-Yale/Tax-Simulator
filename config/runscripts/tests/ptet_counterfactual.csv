@@ -1,0 +1,4 @@
+ID,tax_law,economy,behavior,years,dist_years,mtr_vars,mtr_types
+baseline,tests/ptet/reported,tests/states/ny_ct_wi_pa_tx_ca_components_tax_data_2026102315,default,2023:2024,,part_active,nextdollar
+same,tests/ptet/reported_same,tests/states/ny_ct_wi_pa_tx_ca_components_tax_data_2026102315,default,2023:2024,,part_active,nextdollar
+no_salt_cap,tests/ptet/no_salt_cap,tests/states/ny_ct_wi_pa_tx_ca_components_tax_data_2026102315,default,2023:2024,,part_active,nextdollar

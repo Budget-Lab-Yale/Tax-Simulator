@@ -52,7 +52,41 @@ Test GA-4 pins the $7,400.)
 - The unborn-child exemption beginning in 2024 is not observable.
 - Post-2025 rate policy requires annual review before a new rate is encoded.
 
+### T60 (2026-10-16)
+
+TAXSIM extends the retirement exclusion's earned-income portion to an under-62 spouse whenever the other spouse is
+65+ (probe: $8,000 excluded at ages 70/55, $0 at 55/58). Georgia tests each taxpayer separately (O.C.G.A.
+48-7-27(a)(5)); our encoding stands. Excluded; it alone held the 2018-2020 TAXSIM cells at 0.948 on the resampled
+harness (S47). Two possible our-side issues surfaced in the residual and are NOT yet checked against Schedule 1:
+the unearned-retirement base reads raw `kg_lt + kg_st` (uncapped capital losses, `st_agi.R`
+`st_retir_unearned`), and `retirement_excl_incl_passthru` puts `other_inc` in the base.
+
 ## Cross-model and aggregate validation
 
 - Cross-model: `todo`; compare 2017, 2023, and 2025 cases, emphasizing retirement-income ordering and itemization.
 - Aggregate: blocked until state weights land; inspect Georgia HT2 income strata and compare state-wide liability to DOR annual reports.
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+Georgia did not adopt the federal deductions (HB 1199, 2026) and wrote its own
+(HB 463, 2026; O.C.G.A. 48-7-27(a)(16) and (17); 2026 IT-511 Schedule 1 lines 7 and
+8): up to **$1,750 of tips and $1,750 of overtime per taxpayer, TY2026-2028**, with no
+income phase-out. Encoded as `own_tip_sub_cap` and `own_ot_sub_cap`.
+
+- Overtime is limited to full-time employees paid by the hour. Unobserved, so every
+  worker with imputed overtime qualifies [overstates the subtraction].
+- Nothing for TY2025, and nothing for vehicle loan interest or seniors. "None" for
+  seniors is read from the form, which has no such line.
+
+## Credit corrections, 2026-12-28
+
+- **New child tax credit from TY2026: $250 for each child under 6.** O.C.G.A. 48-7-29.27,
+  added by [HB 136](https://www.legis.ga.gov/legislation/69740) as passed. It is limited to
+  the tax, has no carryforward and has no income limit.
+- **It has no end date.** The repeal on December 31, 2030 in the same act applies only to
+  the employer credit in 48-7-29.28.
+- Section 1-1 of the act confirms the 50% care credit from TY2025, already encoded.
+- Tests GA-6a to GA-6c.

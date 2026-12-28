@@ -2,7 +2,7 @@
 
 State: `NM`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-13`
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-08-13`
 
 > **Status note (as of 2026-08-13), kept from the packet's former Status line:**
 > ENCODED 2026-08-13 (baseline/nm/, tests NM-1..NM-6b); cross-model not yet run
@@ -98,7 +98,11 @@ Full exemption of federally taxable SS at/below federal AGI `$100,000` single /
 Greater of 100% of gain up to a dollar floor, or a share:
 2017-2018 **50%**; 2019-2024 **40%**; 2025 `$2,500` flat with the 40% surviving
 only for sales of a New Mexico business (unobservable → share 0). The
-`$1,000`/`$2,500` floors have no machinery (<= $2,500 of base ~ $118).
+`$1,000`/`$2,500` floors are encoded as the greater-of alternative
+(`cap_gains_excl_flat`). Net capital gain is IRC 1222(11) (long-term gain less
+net short-term loss; short-term gain earns nothing). A separate filer takes
+"one-half of the deduction ... allowed on the joint return": on own gains we
+halve the floor ($500/$1,250) and keep the share (test NM-9, 2026-10-14).
 
 ### Aged exemption (7-2-5.2) — $8,000 per taxpayer 65+, 9 AGI bands
 
@@ -184,11 +188,14 @@ ignore it, exactly the inert-configuration failure the validator exists to
 prevent. Generalization is ~6 lines (`st_family_matrix` over discovered
 elements + the existing `st_band_index_upper` helper).
 
-`credit_tables.csv` was considered and REJECTED for both the child credit and
-LICTR: `lookup_state_credit_table` is called only for four credit_ids, and
-routing the child credit through `independent_earned_income` would impose an
+`credit_tables.csv` was considered and REJECTED for the child credit:
+routing it through `independent_earned_income` would impose an
 earned-income eligibility gate NM's credit does not have, mislabel the result
-`st_earned_credit`, and key the band on earned income rather than AGI.
+`st_earned_credit`, and key the band on earned income rather than AGI. For
+LICTR the objection was the caller, not the format: since 2026-10-13 the
+rebate IS a dense table (`credit_tables.csv`, credit_id `lictr`) read by its
+own `st_lictr` block in `st_credits_household.R`, modeled on the Maine sales
+tax fairness credit.
 
 ## Worksheet tests drafted (hand-verified)
 
@@ -210,18 +217,50 @@ Ours: the duplicated federal standard deduction (Decision 1); SALT addback
 pro-rating (the form pro-rates capped SALT between property and income taxes,
 we let property fill the cap first — exact whenever total SALT is under the
 cap, i.e. most post-2018 itemizers); the linearized aged-exemption phase-out;
-the omitted $4,000 dependent deduction; child credit tiers 4-7; **LICTR not
-modeled** (up to $819 refundable, keyed to a 25-band MODIFIED GROSS INCOME
-table crossed with exemption count — MGI adds TANF/SSI/general assistance/child
-support/gifts/inheritances/VA benefits/scholarships and forbids loss netting,
-none observable; **expect this to dominate the PE comparison for low-income NM
-records**); the medical care expense DEDUCTION (25/15/10% of unreimbursed
+the omitted $4,000 dependent deduction; child credit tiers 4-7; **LICTR
+ENCODED 2026-10-13** (7-2-14; PIT-RC Table 1 is 23 MGI bands x exemption
+columns 1-6+, not 25 bands, in five vintages -- 2017-20 max $450, 2021-22
+$730 after HB 291 / Laws 2021 ch. 116, then CPI-indexed amounts 2023 $790,
+2024 $819, 2025 $839; transcribed from the TY2017-2025 PIT-RC instructions
+on the NBER mirror and checked cell-by-cell against the statutory tables).
+Modified gross income adds nontaxable Social Security, exempt interest and
+the positive part of every loss (observable) and TANF/SSI/general
+assistance/child support/gifts/VA benefits/scholarships through the
+`hh_resources_inc` optional data column (S43; zero until published, so the
+modeled rebate is OVERSTATED for transfer recipients); the exemption key is
+taxpayers + dependents + 2 per 65+ filer + 1 per blind filer; MFS takes one
+half on an own-return proxy; six-month presence and the inmate rule are
+assumed met. Tests NM-L1..L7. **Expect the remaining PE divergence for
+low-income NM records to be the unobserved MGI items**; the medical care expense DEDUCTION (25/15/10% of unreimbursed
 expenses, 2017-2024, base unobservable); property tax rebate, child day care
 credit, $2,800 65+ medical credit, blind branch of 7-2-5.2, armed-forces
 retirement exemption (2022+ $10k/$20k/$30k), 100-year exemption; own-state muni
 75% convention; US-obligation interest flagged not taken; MFS halving of the
 child credit; capital-gain floors; the 2021/2022/2023 one-time rebates
 (mailed checks — P5 class, PE books them, pre-register).
+
+## Cross-model triage 2026-10-14 (PolicyEngine window)
+
+A PE probe (`output/probe/nm_pe_dig.py`: PE's own New Mexico intermediates on
+every clean mismatch) split the 109 residual records by stage:
+
+- **Our fix -- SALT addback (PIT-1 line 10).** The worksheet pro-rates the
+  CAPPED SALT deduction by the income/sales share of SALT paid and limits the
+  addback to the itemized-over-standard excess. We had let property tax fill
+  the cap first (the 2026-08 documented approximation), which over-deducted
+  for every itemizer above the cap. Now `item_component_style 2` (the federal
+  amount) plus the generic `st_ded.salt_addback_prorate`; tests NM-8, NM-8b.
+- **Our fix -- LICTR income** un-nets Form 4797 ordinary losses
+  (`other_gains`), "undiminished by losses" (7-2-2(L)).
+- **Our fix -- capital-gain floor** halved for separate filers (above).
+- **PE: P38** (deduction halved twice for separate filers), **P39** (short-term
+  gain counted), **P35 widened** (MGI drops other/pass-through income; also the
+  negative-AGI records), out-of-state municipal interest (PE adds back none).
+- **Data: LICTR transfers** -- PE simulates TANF/SSI into MGI, ours reads the
+  unpublished `hh_resources_inc` overlay (input-coverage row, keyed on the new
+  `pe_tanf`/`pe_ssi` exports).
+- **Ours omitted: child day care credit** (7-2-18.1), PE pays it on
+  `childcare_expenses`; keyed on the new `pe_nm_cdcc` export.
 
 ## PolicyEngine disagreements (primary wins in all three; report upstream)
 
@@ -262,5 +301,27 @@ for 2008-2024 are harmless (same rate both sides).
 - `item_component_style 1` completeness for 2018+ has not been record-tested
   against a filled NM return; spot-check on an itemizing record before the
   harness run.
-- 2026+ unencoded; the child-credit amounts index annually and need each year's
-  PIT-RC Table 4.
+- TY2026 child-credit and rebate amounts are derived, not published; see the
+  last section.
+
+## TY2026 law, 2026-12-26
+
+**No 2026 PIT-1 or PIT-RC is posted.** Two indexed items are derived from the statute and
+marked so in the YAML:
+
+- **Child income tax credit:** $656 / 437 / 218 / 109 / 82 / 54 / 27. 7-2-18.34(D)
+  multiplies the TY2023 amounts by September CPI-U of the prior year over September 2022
+  (324.800 / 296.808) and rounds down to $1.
+- **Low Income Comprehensive Tax Rebate:** all 138 cells, maximum $864. 7-2-14(F) applies
+  the same rule to the 2021 table (324.800 / 274.310).
+
+Check: the formula reproduces the published child credit exactly and all 138 published
+rebate cells in both TY2024 and TY2025. The TY2023 rebate table was rounded to the nearest
+dollar instead, so a published 2026 amount could differ by $1.
+
+Rates, brackets, the dependent deduction and the 25% Working Families Tax Credit are
+unchanged. The income tax credits in 2026 SB 151 start in TY2027.
+
+Sources: Income Tax Act compilation (Taxation and Revenue Department, May 2026); CPI-U
+series CUUR0000SA0. Replace the derived values when the 2026 PIT-RC is posted (the 2025
+packet was dated early January). Worksheet cases NM-10a and NM-10b.

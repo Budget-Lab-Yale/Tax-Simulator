@@ -42,7 +42,8 @@ Tax-Simulator/
 │       ├── config_parser.R          # Runscript parser (parse_globals, get_scenario_info)
 │       └── scenario_config.R        # Economy/behavior leg resolution engine
 ├── docs/                            # Shipped model documentation
-│   └── model_documentation.md       # The deep reference: data → calculator → outputs
+│   ├── model_documentation.md       # The deep reference: data → calculator → outputs
+│   └── papers/                      # Literature store: PDFs, manifest, extracted parameters (README.md first)
 ├── research/                        # State-tax research corpus
 │   ├── README.md                    # START HERE for the state workstreams
 │   ├── STATUS.md                    # What is true today
@@ -58,6 +59,11 @@ walk `src/` and `source()` every `.R` file except `main.R` itself and `slurm/`.
 Two consequences: a script that *executes* rather than defining functions must not
 live under `src/`, and non-R assets are skipped by the `.R` filter but should still
 be rare there.
+
+**Numbers from the literature live in `docs/papers/`.** Before hard-coding an
+elasticity, take-up rate or calibration target from a paper, check
+`docs/papers/parameters.csv`; if the paper is not there, ingest it with the
+`ingest-paper` skill, then cite the row with a `# lit: <param_id>` comment.
 
 ## Core Concepts
 
@@ -87,7 +93,7 @@ profile folder name, `none`, or the `flat:<s>` shorthand); `assumptions` and
 `excess_growth*` → nothing, the machinery was removed from the model.
 The state tax columns went the same way: `states`, `state_weights_method` and
 `state_detail` → an economy alternative's `states.yaml` (`jurisdictions`,
-`weights_method`, `detail`); `dep.State-Weights.*` → its `interfaces.yaml`;
+`weights_method`, `detail`), as is `supplemental_inputs`; `dep.State-Weights.*` → its `interfaces.yaml`;
 `state_tax_law` → the tax law leg itself, whose layers carry state law under
 `state/` (see State Income Taxes below).
 
@@ -136,7 +142,7 @@ Tax law is represented as collections of **tax parameters** (thematically relate
 1. Time series of values (year-value pairs for policy changes)
 2. Optional inflation indexation rules (measure, base year, rounding step, direction)
 
-**Examples of Tax Law Files in `config/scenarios/tax_law/baseline/`:**
+**Examples of Tax Law Files in `config/scenarios/tax_law/default/`:**
 - `agi.yaml`: Adjusted Gross Income parameters
 - `below.yaml`: Below-the-line deductions and adjustments (tips deduction, overtime deduction, senior deduction)
 - `amt.yaml`: Alternative Minimum Tax
@@ -765,7 +771,26 @@ State taxes ride on the same three legs as everything else:
   the per-year state detail matrix is written, are in the economy leg's
   `states.yaml` (`jurisdictions`, `weights_method`, `detail`). The default is
   `none`: a federal-only run, which neither reads nor needs a State-Weights
-  vintage. The State-Weights pin is in `interfaces.yaml`.
+  vintage. The State-Weights pin is in `interfaces.yaml`. A state run must read
+  the Tax-Data vintage its State-Weights was fit on: the default State-Weights is
+  `2026102315_rebuild`, so set `tax_data_vintage` to the same name (the default
+  Tax-Data vintage is older and is refused).
+- **State detail**: `detail: 1` writes one matrix a year at
+  `detail/state/{year}.csv` (record id and one liability column per state);
+  `detail: 2` also writes a long file of each record's state weight and liability
+  components at `detail/state/components/{year}.csv.gz` (about 20 million rows a
+  year at full sample).
+- **Optional state inputs** (decision S43): `supplemental_inputs` in `states.yaml`
+  names data variables Tax-Data does not carry (rent paid, pension source, ...;
+  `config/interfaces/supplemental_inputs_schema.yaml`), read from a producer
+  pinned in `interfaces.yaml` (`affordability_index_vintage` and `_id`). Every
+  scenario must match the baseline's names and pins. See
+  `research/state_tax/supplemental_inputs_interface.md`.
+- **Pass-through entity taxes** (decision S48): `ptet.mode` in the tax law leg.
+  Mode 1 cannot be combined with the capital gains, wealth, corporate incidence
+  or employer payroll channels in a counterfactual; the run stops. The default
+  economy has the wealth channel on, so name an economy alternative with it off
+  (as `no_saving_channel` does).
 - Every counterfactual's jurisdictions must be among the baseline's, and every
   scenario computing state taxes must read the baseline's State-Weights vintage.
   Both are checked at parse time (`validate_scenario_states()`).
@@ -807,8 +832,10 @@ Use this protocol for every state-law research, configuration, or calculator tas
    shared reference-law overlay before setting a group to `ready: true`.
 5. Add a jurisdiction to the enabled registry only after its YAML profile,
    source packet, worksheet tests, and parser/convention tests are complete.
-   State aggregate validation remains blocked until production state weights
-   are available; do not interpret placeholder-weight totals as estimates.
+   Production state weights are the default, and a first comparison of state
+   totals with published figures is in `research/state_tax/aggregate/README.md`.
+   Those totals are diagnostics, not validated estimates; totals from the
+   `placeholder` weights method are never estimates.
 
 **Where the research lives.** `research/README.md` is the index: two workstreams
 (`state_tax/` for encoding, `state_weights/` for split weights and the non-filer

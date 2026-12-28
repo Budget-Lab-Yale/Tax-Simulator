@@ -7,14 +7,18 @@
 
 # Law parameters this family reads (assembled into calc_st_credits req_vars)
 st_credits_child_req_vars = c(
+  'st_credits.ctc_mfs_share',
   'st_credits.dep_credit_style',
   'st_credits.dep_credit_young_amount',
+  'st_credits.dep_credit_young_max_age',
   'st_credits.dep_credit_other_amount',
   'st_credits.dep_credit_po_thresh',
   'st_credits.dep_credit_po_per_1k',
   'st_credits.ctc_style',
+  'st_credits.ctc_aged_dep_min_age', # (dbl) dependents at/over this age also qualify (MA CFTC 65; Inf = none)
   'st_credits.ctc_match_share',
   'st_credits.ctc_fed_base_per_child',
+  'st_credits.ctc_fed_limit',  # (0/1) style 1: limit the pre-TCJA federal base per IT-213 Wks A/C
   'st_credits.ctc_min_per_child',
   'st_credits.ctc_min_child_age',
   'st_credits.ctc_max_child_age',
@@ -35,6 +39,8 @@ st_credits_child_req_vars = c(
   'st_credits.fatc_max_child_age',
   'st_credits.fatc_po_start',
   'st_credits.fatc_po_zero',
+  'st_credits.fatc_po_step',
+  'st_credits.fatc_po_rate',
   'st_credits.cwfc_style',
   'st_credits.cwfc_ctc_amount',
   'st_credits.cwfc_ctc_max_age',
@@ -42,7 +48,12 @@ st_credits_child_req_vars = c(
   'st_credits.cwfc_wfc_earned_cap',
   'st_credits.cwfc_po_rate',
   'st_credits.cwfc_po_rate_older_only',
-  'st_credits.cwfc_po_thresh'
+  'st_credits.cwfc_po_thresh',
+  'st_credits.cwfc_mfs_eligible',
+  'st_credits.cwfc_age_min',
+  'st_credits.cwfc_age_max',
+  'st_credits.cwfc_inv_inc_limit',
+  'st_credits.ctc_mfs_eligible'
 )
 
 
@@ -178,8 +189,14 @@ st_credits_child = function(tax_unit, st_eitc) {
   # ctc_po_rate per dollar of the enum income base over the threshold
   ny_gate  = (is.na(tax_unit$st_credits.ctc_tier1_bound)) &
              (tax_unit$st_credits.ctc_style >= 1)
+  # plus dependents at or over ctc_aged_dep_min_age where the credit also
+  # reaches elderly dependents (MA CFTC: a dependent aged 65 or over; Inf =
+  # none). Counted from the observed dependent age slots
   n_qual   = st_n_dep_in(tax_unit, tax_unit$st_credits.ctc_min_child_age,
-                         tax_unit$st_credits.ctc_max_child_age)
+                         tax_unit$st_credits.ctc_max_child_age) +
+             if_else(is.finite(tax_unit$st_credits.ctc_aged_dep_min_age),
+                     st_n_dep_in(tax_unit, tax_unit$st_credits.ctc_aged_dep_min_age, Inf),
+                     0)
   n_young  = st_n_dep_in(tax_unit, 0, tax_unit$st_credits.ctc_young_age_limit)
   n_old    = st_n_dep_in(tax_unit, tax_unit$st_credits.ctc_young_age_limit + 1,
                          tax_unit$st_credits.ctc_max_child_age)
@@ -201,11 +218,35 @@ st_credits_child = function(tax_unit, st_eitc) {
   # partial step whole. Independent of ctc_po_per_child -- VT needs both
   ctc_po_step = if_else(tax_unit$st_credits.ctc_po_round_up == 1,
                         ctc_po_up, ctc_po_down)
+  # Style 1 federal base. Without ctc_fed_limit: the per-child amount for the
+  # qualifying children, phased out. With it (NY IT-213, TY2017-2024): the
+  # pre-TCJA federal credit as the worksheets ALLOW it -- $1,000 for every
+  # child under 17 (line 4, not just the 4-16 qualifying children), phased
+  # out; the nonrefundable part limited to federal tax after the foreign,
+  # care, education and saver's credits (Worksheet A lines 7-10); the
+  # remainder refundable up to 15% of earned income over $3,000, or for
+  # three or more children the larger of that and employee payroll tax less
+  # the EITC (Worksheet C, Schedule 8812 line 13); then prorated to the
+  # qualifying children (lines 9-12). The elderly credit (line 8g) is not
+  # subtracted: the federal calculator does not compute it
+  n_u17       = st_n_dep_in(tax_unit, 0, 16)
+  fed_base    = pmax(0, tax_unit$st_credits.ctc_fed_base_per_child *
+                       if_else(tax_unit$st_credits.ctc_fed_limit == 1, n_u17, n_qual) -
+                       ctc_po_up)
+  fed_liab    = pmax(0, tax_unit$liab_bc - tax_unit$ftc - tax_unit$cdctc_nonref -
+                       tax_unit$ed_nonref - tax_unit$savers_nonref)
+  fed_nonref  = pmin(fed_base, fed_liab)
+  actc_earned = 0.15 * pmax(0, tax_unit$ei - 3000)
+  actc_cap    = if_else(n_u17 >= 3,
+                        pmax(actc_earned, tax_unit$liab_pr_ee + tax_unit$liab_add_med -
+                                            tax_unit$eitc),
+                        actc_earned)
+  fed_allowed = (fed_nonref + pmin(fed_base - fed_nonref, actc_cap)) *
+                if_else(n_u17 > 0, n_qual / pmax(1, n_u17), 0)
+  fed_base    = if_else(tax_unit$st_credits.ctc_fed_limit == 1, fed_allowed, fed_base)
   ctc_ny = case_when(
     ny_gate & tax_unit$st_credits.ctc_style == 1 ~
-      pmax(tax_unit$st_credits.ctc_match_share *
-             pmax(0, tax_unit$st_credits.ctc_fed_base_per_child * n_qual -
-                     ctc_po_up),
+      pmax(tax_unit$st_credits.ctc_match_share * fed_base,
            tax_unit$st_credits.ctc_min_per_child * n_qual *
              (ctc_po_income <= tax_unit$st_credits.ctc_po_thresh)),
     ny_gate & tax_unit$st_credits.ctc_style == 2 &
@@ -228,6 +269,10 @@ st_credits_child = function(tax_unit, st_eitc) {
       pmax(0, tax_unit$st_credits.ctc_young_amount * n_qual - ctc_po_cont),
     TRUE ~ 0
   )
+  # Separate filers barred where the state says so (MA CFTC, 2024 booklet
+  # p.15; NJ's tiered credit is gated below)
+  ctc_ny = if_else(tax_unit$filing_status == 3 &
+                     tax_unit$st_credits.ctc_mfs_eligible == 0, 0, ctc_ny)
 
   # CO CTC (gated on tier bounds): style 1 = tier share of the federal
   # credit attributed to under-6 children; style 2 = flat tier amount
@@ -242,20 +287,31 @@ st_credits_child = function(tax_unit, st_eitc) {
       as.numeric(tier_amounts) * n_u6,
     TRUE ~ 0
   )
+  # Separate filers barred where the state says so (NJ-1040 line 65: "If your
+  # filing status is married filing separately, you are not eligible")
+  ctc_co = if_else(tax_unit$filing_status == 3 &
+                     tax_unit$st_credits.ctc_mfs_eligible == 0, 0, ctc_co)
 
-  # CO Family Affordability credit: per-child amounts with a linear
-  # phase-out between fatc_po_start and fatc_po_zero
+  # CO Family Affordability credit: per-child amounts phased out between
+  # fatc_po_start and fatc_po_zero. With fatc_po_rate set, the reduction is
+  # that share of the full amount per STARTED fatc_po_step of AGI over the
+  # start (DR 0104CN tables: $3,200 -> $2,980 for $15,001-20,000, i.e.
+  # 6.875% per $5,000 band); otherwise linear
   n_fatc_young = st_n_dep_in(tax_unit, 0,
                              tax_unit$st_credits.fatc_young_age_limit)
   n_fatc_old   = st_n_dep_in(tax_unit,
                              tax_unit$st_credits.fatc_young_age_limit + 1,
                              tax_unit$st_credits.fatc_max_child_age)
-  fatc_factor  = if_else(
-    tax_unit$st_credits.fatc_po_zero > tax_unit$st_credits.fatc_po_start,
-    pmin(1, pmax(0, (tax_unit$st_credits.fatc_po_zero - agi) /
-                    (tax_unit$st_credits.fatc_po_zero -
-                     tax_unit$st_credits.fatc_po_start))),
-    1
+  fatc_steps   = ceiling(pmax(0, agi - tax_unit$st_credits.fatc_po_start) /
+                         tax_unit$st_credits.fatc_po_step)
+  fatc_factor  = case_when(
+    tax_unit$st_credits.fatc_po_zero <= tax_unit$st_credits.fatc_po_start ~ 1,
+    agi > tax_unit$st_credits.fatc_po_zero ~ 0,
+    tax_unit$st_credits.fatc_po_rate > 0 ~
+      pmax(0, 1 - fatc_steps * tax_unit$st_credits.fatc_po_rate),
+    TRUE ~ pmin(1, pmax(0, (tax_unit$st_credits.fatc_po_zero - agi) /
+                           (tax_unit$st_credits.fatc_po_zero -
+                            tax_unit$st_credits.fatc_po_start)))
   )
   fatc = (tax_unit$st_credits.fatc_young_amount * n_fatc_young +
           tax_unit$st_credits.fatc_old_amount   * n_fatc_old) * fatc_factor
@@ -268,13 +324,24 @@ st_credits_child = function(tax_unit, st_eitc) {
   # student/disabled status unobserved), less ONE joint phase-out of
   # po_rate (po_rate_older_only when no under-18 children) on the greater
   # of earned income or AGI over the threshold. Refundable via
-  # ctc_refundable; MFS and dependent filers ineligible
+  # ctc_refundable. Dependent filers are ineligible; separate filers too,
+  # unless cwfc_mfs_eligible = 1 and they have a qualifying child (the IRC
+  # 32(d)(2) separated-spouse rule, living-apart condition assumed met). The
+  # child test uses this credit's own age-based counts, not n_dep_eitc.
+  # The WFC's EITC-style eligibility (290.0671 subd. 1(a)) gates the whole
+  # schedule, child amounts included (290.0661 subd. 2): investment income
+  # at most cwfc_inv_inc_limit, and a childless unit needs the head or
+  # spouse aged cwfc_age_min to cwfc_age_max
   cwfc = rep(0, n)
   if (any(tax_unit$st_credits.cwfc_style == 1)) {
     n_cwfc_young = st_n_dep_in(tax_unit, 0, tax_unit$st_credits.cwfc_ctc_max_age)
+    # A qualifying older child must also be younger than the filer (or
+    # either spouse on a joint return), IRC 152(c)(3)(A) via 32(c)(3)
+    oldest_filer_age = if_else(tax_unit$filing_status == 2 & !is.na(tax_unit$age2),
+                               pmax(tax_unit$age1, tax_unit$age2), tax_unit$age1)
     n_cwfc_older = pmin(3L, st_n_dep_in(tax_unit,
                                         tax_unit$st_credits.cwfc_ctc_max_age + 1,
-                                        23))
+                                        pmin(23, oldest_filer_age - 1)))
     older_amts = st_family_matrix(tax_unit, 'st_credits.cwfc_older_amounts',
                                   1:3, require_sentinel = FALSE)
     cwfc_older_amt = rep(0, n)
@@ -293,9 +360,16 @@ st_credits_child = function(tax_unit, st_eitc) {
     cwfc_po_rate = if_else(n_cwfc_young == 0 & n_cwfc_older > 0,
                            tax_unit$st_credits.cwfc_po_rate_older_only,
                            tax_unit$st_credits.cwfc_po_rate)
+    cwfc_has_child = n_cwfc_young + n_cwfc_older > 0
     cwfc = if_else(
       tax_unit$st_credits.cwfc_style == 1 & tax_unit$dep_status != 1 &
-        tax_unit$filing_status != 3,
+        (tax_unit$filing_status != 3 |
+           (tax_unit$st_credits.cwfc_mfs_eligible == 1 & cwfc_has_child)) &
+        st_eitc_inv_inc(tax_unit) <= tax_unit$st_credits.cwfc_inv_inc_limit &
+        (cwfc_has_child |
+           st_head_or_spouse_in_age_band(tax_unit,
+                                         tax_unit$st_credits.cwfc_age_min,
+                                         tax_unit$st_credits.cwfc_age_max)),
       pmax(0, cwfc_base - cwfc_po_rate *
                 pmax(0, pmax(cwfc_earned, agi) -
                         tax_unit$st_credits.cwfc_po_thresh)),
@@ -303,15 +377,28 @@ st_credits_child = function(tax_unit, st_eitc) {
     )
   }
 
-  st_ctc = ctc_il + ctc_ny + ctc_co + fatc + cwfc
+  # Married filing separately may take only a share of the child credit
+  # (NM 7-2-18.34(E): one-half each); 1 everywhere else
+  st_ctc = (ctc_il + ctc_ny + ctc_co + fatc + cwfc) *
+    if_else(tax_unit$filing_status == 3, tax_unit$st_credits.ctc_mfs_share, 1)
 
   # Dependent credit: separate qualifying-child and other-dependent
   # amounts, then a common percentage-point reduction for each $1,000 of
-  # AGI above the state threshold (Arizona Form 140 Table V).
+  # AGI above the state threshold (Arizona Form 140 Table V). The young
+  # amount is an age test (A.R.S. 43-1073.01: under 17), not federal CTC
+  # eligibility: n_dep_ctc is zero for some units whose observed dependents
+  # are all under 17, so the count is the larger of the two (n_dep_ctc
+  # still covers dependents beyond the three observed age slots)
+  dep_ages_obs = cbind(tax_unit$dep_age1, tax_unit$dep_age2, tax_unit$dep_age3)
+  n_dep_young = pmin(tax_unit$n_dep,
+                     pmax(tax_unit$n_dep_ctc,
+                          rowSums(dep_ages_obs <
+                                    tax_unit$st_credits.dep_credit_young_max_age,
+                                  na.rm = TRUE)))
   dep_credit_base = tax_unit$st_credits.dep_credit_young_amount *
-                      tax_unit$n_dep_ctc +
+                      n_dep_young +
                     tax_unit$st_credits.dep_credit_other_amount *
-                      pmax(0, tax_unit$n_dep - tax_unit$n_dep_ctc)
+                      pmax(0, tax_unit$n_dep - n_dep_young)
   dep_credit_factor = pmax(
     0,
     1 - st_step_reduction(agi, tax_unit$st_credits.dep_credit_po_thresh, 1000,

@@ -93,7 +93,7 @@ if ! [[ "$YEARS_PER_TASK" =~ ^[1-9][0-9]*$ ]]; then
   exit 1
 fi
 
-module load R/4.4.1-foss-2022b
+module load R/4.4.2-gfbf-2024a
 
 # Resolve repository root (directory containing this script)
 REPO_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -111,7 +111,9 @@ echo ""
 echo "Phase 0: Running setup..."
 # Setup takes the eight model arguments plus the batch size; submit_mode is this
 # script's alone.
-METADATA=$(cd "$REPO_DIR" && Rscript src/slurm/setup.R "${@:1:8}" "$YEARS_PER_TASK")
+# setup.R prints KEY=VALUE lines for eval, but sourcing src/ can also print, so
+# keep only the assignments.
+METADATA=$(cd "$REPO_DIR" && Rscript src/slurm/setup.R "${@:1:8}" "$YEARS_PER_TASK" | grep -E "^[A-Z_0-9]+=")
 eval "$METADATA"
 
 echo "  Staging dir: ${STAGING_DIR}"
@@ -135,10 +137,16 @@ echo ""
 SBATCH_COMMON="--partition=day -c 1"
 SBATCH_YEAR="--partition=day -c 2"
 
+# Memory per year-task. The default suits a federal-only run. A full-sample run of
+# all states peaked at 27 GB a year (TY2022-25, 2026-10-13) and takes longer than
+# the half hour, so it needs both overrides:
+#   TAXSIM_SLURM_MEM=48G TAXSIM_SLURM_YEAR_MINUTES=120 bash slurm_run.sh ...
+MEM_YEAR="${TAXSIM_SLURM_MEM:-24G}"
+
 # A batched year-task does the same per-year work several times over, so the
 # per-year phases ask for the walltime multiplied by the batch size. At a batch
 # size of one this is the half hour it has always been.
-YEAR_MINUTES=$(( 30 * YEARS_PER_TASK ))
+YEAR_MINUTES=$(( ${TAXSIM_SLURM_YEAR_MINUTES:-30} * YEARS_PER_TASK ))
 YEAR_TIME=$(printf '%d:%02d:00' $(( YEAR_MINUTES / 60 )) $(( YEAR_MINUTES % 60 )))
 
 # Populate AFTEROK with either one dependency argument or no arguments. Keeping
@@ -170,10 +178,10 @@ P1=""
 if [ "$N_PHASE1" -gt 0 ]; then
   echo "Phase 1: Submitting ${N_PHASE1} baseline year jobs..."
   P1=$(sbatch --parsable --array=1-${N_PHASE1} \
-    ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+    ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
     --job-name=taxsim-baseline \
     --output="${STAGING_DIR}/logs/p1_%A_%a.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/worker.R ${STAGING_DIR} 1")
   echo "  Job ID: ${P1}"
 fi
@@ -193,7 +201,7 @@ if [ "$N_PHASE1" -gt 0 ]; then
     ${SBATCH_COMMON} --time=0:30:00 --mem=16G \
     --job-name=taxsim-agg \
     --output="${STAGING_DIR}/logs/p3a_%A_%a.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/aggregate.R ${STAGING_DIR} 3a")
   echo "  Job ID: ${P3A_BASE}"
 fi
@@ -246,16 +254,16 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
     ${SBATCH_COMMON} --time=0:30:00 --mem=16G \
     --job-name=taxsim-frozen \
     --output="${STAGING_DIR}/logs/p1b_%A_%a.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/frozen.R ${STAGING_DIR}")
   echo "  Phase 1B job ID: ${P1B} (tasks ${R1B})"
 
   set_afterok "$P1" "$P1B"
   P2A=$(sbatch --parsable --array=${R2A} "${AFTEROK[@]}" \
-    ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+    ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
     --job-name=taxsim-cf-static \
     --output="${STAGING_DIR}/logs/p2a_%A_%a.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/worker.R ${STAGING_DIR} 2A")
   echo "  Phase 2A job ID: ${P2A} (tasks ${R2A})"
 
@@ -263,10 +271,10 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
   if [ -n "$R2MN" ]; then
     set_afterok "$P2A"
     P2MN=$(sbatch --parsable --array=${R2MN} "${AFTEROK[@]}" \
-      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
       --job-name=taxsim-cf-mechnw \
       --output="${STAGING_DIR}/logs/p2mn_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/worker.R ${STAGING_DIR} 2MN")
     echo "  Phase 2MN job ID: ${P2MN} (tasks ${R2MN})"
 
@@ -275,7 +283,7 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
       ${SBATCH_COMMON} --time=0:15:00 --mem=8G \
       --job-name=taxsim-mech-wealth \
       --output="${STAGING_DIR}/logs/p2mw_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/mech_wealth.R ${STAGING_DIR}")
     echo "  Phase 2MW job ID: ${P2MW} (tasks ${R2MW})"
   fi
@@ -284,10 +292,10 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
   if [ -n "$R2M" ]; then
     set_afterok "$P2A" "$P2MW"
     P2M=$(sbatch --parsable --array=${R2M} "${AFTEROK[@]}" \
-      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
       --job-name=taxsim-cf-mech \
       --output="${STAGING_DIR}/logs/p2m_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/worker.R ${STAGING_DIR} 2M")
     echo "  Phase 2M job ID: ${P2M} (tasks ${R2M})"
   fi
@@ -297,7 +305,7 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
     ${SBATCH_COMMON} --time=0:30:00 --mem=8G \
     --job-name=taxsim-bathtub \
     --output="${STAGING_DIR}/logs/p2b_%A_%a.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/bathtub.R ${STAGING_DIR}")
   echo "  Phase 2B job ID: ${P2B} (tasks ${R2B})"
 
@@ -305,10 +313,10 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
   if [ -n "$R2N" ]; then
     set_afterok "$P2B"
     P2N=$(sbatch --parsable --array=${R2N} "${AFTEROK[@]}" \
-      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
       --job-name=taxsim-cf-convnw \
       --output="${STAGING_DIR}/logs/p2n_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/worker.R ${STAGING_DIR} 2N")
     echo "  Phase 2N job ID: ${P2N} (tasks ${R2N})"
 
@@ -317,17 +325,17 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
       ${SBATCH_COMMON} --time=0:15:00 --mem=8G \
       --job-name=taxsim-wealth \
       --output="${STAGING_DIR}/logs/p2w_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/wealth.R ${STAGING_DIR}")
     echo "  Phase 2W job ID: ${P2W} (tasks ${R2W})"
   fi
 
   set_afterok "$P2B" "$P2W"
   P2C=$(sbatch --parsable --array=${R2C} "${AFTEROK[@]}" \
-    ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+    ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
     --job-name=taxsim-cf-conv \
     --output="${STAGING_DIR}/logs/p2c_%A_%a.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/worker.R ${STAGING_DIR} 2C")
   echo "  Phase 2C job ID: ${P2C} (tasks ${R2C})"
 
@@ -336,7 +344,7 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
     ${SBATCH_COMMON} --time=0:30:00 --mem=16G \
     --job-name=taxsim-agg \
     --output="${STAGING_DIR}/logs/p3a_%A_%a.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/aggregate.R ${STAGING_DIR} 3a")
   echo "  Phase 3a job ID: ${P3A} (tasks ${R3A})"
 
@@ -345,7 +353,7 @@ if [ "$SUBMIT_MODE" == "batch" ]; then
     ${SBATCH_COMMON} --time=1:00:00 --mem=16G \
     --job-name=taxsim-postproc \
     --output="${STAGING_DIR}/logs/p3b_%A_%a.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/aggregate.R ${STAGING_DIR} 3b")
   echo "  Phase 3b job ID: ${P3B} (tasks ${R3B})"
   P3B_IDS+=("$P3B")
@@ -372,7 +380,7 @@ else
       ${SBATCH_COMMON} --time=0:30:00 --mem=16G \
       --job-name=taxsim-frozen \
       --output="${STAGING_DIR}/logs/p1b_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/frozen.R ${STAGING_DIR}")
     echo "  Phase 1B job ID: ${P1B}"
 
@@ -380,10 +388,10 @@ else
     # frozen mechanical state.
     set_afterok "$P1" "$P1B"
     P2A=$(sbatch --parsable --array=${P2A_FIRST}-${P2A_LAST} "${AFTEROK[@]}" \
-      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
       --job-name=taxsim-cf-static \
       --output="${STAGING_DIR}/logs/p2a_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/worker.R ${STAGING_DIR} 2A")
     echo "  Phase 2A job ID: ${P2A}"
 
@@ -392,10 +400,10 @@ else
     if [ "$P2MN_FIRST" != "NA" ]; then
       set_afterok "$P2A"
       P2MN=$(sbatch --parsable --array=${P2MN_FIRST}-${P2MN_LAST} "${AFTEROK[@]}" \
-        ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+        ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
         --job-name=taxsim-cf-mechnw \
         --output="${STAGING_DIR}/logs/p2mn_%A_%a.log" \
-        --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+        --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
                 Rscript src/slurm/worker.R ${STAGING_DIR} 2MN")
       echo "  Phase 2MN job ID: ${P2MN}"
 
@@ -404,7 +412,7 @@ else
         ${SBATCH_COMMON} --time=0:15:00 --mem=8G \
         --job-name=taxsim-mech-wealth \
         --output="${STAGING_DIR}/logs/p2mw_%A_%a.log" \
-        --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+        --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
                 Rscript src/slurm/mech_wealth.R ${STAGING_DIR}")
       echo "  Phase 2MW job ID: ${P2MW}"
     fi
@@ -414,10 +422,10 @@ else
     if [ "$P2M_FIRST" != "NA" ]; then
       set_afterok "$P2A" "$P2MW"
       P2M=$(sbatch --parsable --array=${P2M_FIRST}-${P2M_LAST} "${AFTEROK[@]}" \
-        ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+        ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
         --job-name=taxsim-cf-mech \
         --output="${STAGING_DIR}/logs/p2m_%A_%a.log" \
-        --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+        --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
                 Rscript src/slurm/worker.R ${STAGING_DIR} 2M")
       echo "  Phase 2M job ID: ${P2M}"
     fi
@@ -429,7 +437,7 @@ else
       ${SBATCH_COMMON} --time=0:30:00 --mem=8G \
       --job-name=taxsim-bathtub \
       --output="${STAGING_DIR}/logs/p2b_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/bathtub.R ${STAGING_DIR}")
     echo "  Phase 2B job ID: ${P2B}"
 
@@ -437,10 +445,10 @@ else
     if [ "$P2N_FIRST" != "NA" ]; then
       set_afterok "$P2B"
       P2N=$(sbatch --parsable --array=${P2N_FIRST}-${P2N_LAST} "${AFTEROK[@]}" \
-        ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+        ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
         --job-name=taxsim-cf-convnw \
         --output="${STAGING_DIR}/logs/p2n_%A_%a.log" \
-        --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+        --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
                 Rscript src/slurm/worker.R ${STAGING_DIR} 2N")
       echo "  Phase 2N job ID: ${P2N}"
 
@@ -450,17 +458,17 @@ else
         ${SBATCH_COMMON} --time=0:15:00 --mem=8G \
         --job-name=taxsim-wealth \
         --output="${STAGING_DIR}/logs/p2w_%A_%a.log" \
-        --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+        --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
                 Rscript src/slurm/wealth.R ${STAGING_DIR}")
       echo "  Phase 2W job ID: ${P2W}"
     fi
 
     set_afterok "$P2B" "$P2W"
     P2C=$(sbatch --parsable --array=${P2C_FIRST}-${P2C_LAST} "${AFTEROK[@]}" \
-      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=24G \
+      ${SBATCH_YEAR} --time=${YEAR_TIME} --mem=${MEM_YEAR} \
       --job-name=taxsim-cf-conv \
       --output="${STAGING_DIR}/logs/p2c_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/worker.R ${STAGING_DIR} 2C")
     echo "  Phase 2C job ID: ${P2C}"
 
@@ -472,7 +480,7 @@ else
       ${SBATCH_COMMON} --time=0:30:00 --mem=16G \
       --job-name=taxsim-agg \
       --output="${STAGING_DIR}/logs/p3a_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/aggregate.R ${STAGING_DIR} 3a")
     echo "  Phase 3a job ID: ${P3A}"
 
@@ -481,7 +489,7 @@ else
       ${SBATCH_COMMON} --time=1:00:00 --mem=16G \
       --job-name=taxsim-postproc \
       --output="${STAGING_DIR}/logs/p3b_%A_%a.log" \
-      --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+      --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
               Rscript src/slurm/aggregate.R ${STAGING_DIR} 3b")
     echo "  Phase 3b job ID: ${P3B}"
     P3B_IDS+=("$P3B")
@@ -517,7 +525,7 @@ if [ "$STACKED" == "1" ] || [ "$NEEDS_FINAL_PURGE" == "1" ]; then
     ${SBATCH_COMMON} --time=0:30:00 --mem=8G \
     --job-name=taxsim-stacked \
     --output="${STAGING_DIR}/logs/p4.log" \
-    --wrap="cd ${REPO_DIR} && module load R/4.4.1-foss-2022b && \
+    --wrap="cd ${REPO_DIR} && module load R/4.4.2-gfbf-2024a && \
             Rscript src/slurm/aggregate.R ${STAGING_DIR} 4")
   echo "  Job ID: ${P4}"
 fi

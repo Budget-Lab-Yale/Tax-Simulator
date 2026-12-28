@@ -34,7 +34,7 @@ and now encoded — only the extra income-tested $500 remains omitted)
   aged/blind amounts; every family with children was overtaxed $32.30/child
   and every senior $32.30.)*
 - `ord.yaml`: 3.23 percent through 2022, 3.15 in 2023, then enacted reductions to 2.90 percent in 2027.
-- `credits.yaml`: refundable EITC at 9 percent through 2022 and 10 percent from 2023.
+- `credits.yaml`: refundable EITC at 9 percent through 2021 and 10 percent from 2022 (corrected 2026-12-28).
 - `filing.yaml`: exemption-linked gross-income proxy.
 
 ## Worksheet tests
@@ -55,3 +55,50 @@ and now encoded — only the extra income-tested $500 remains omitted)
 
 - Cross-model: `todo`; compare 2017, 2023, 2025, and 2027 resident cases against TAXSIM after its Indiana interface is available.
 - Aggregate: blocked until state weights land; compare state-only HT2 liability with DOR statistics before separately layering county tax.
+
+## Closed, 2026-10-11
+
+Every 2017-2025 cell clears 0.95 (run in_run_1011): TAXSIM 0.994 / 0.985 /
+0.987 / 0.986, PolicyEngine 0.986 / 0.982 / 0.976 / 0.985 / 0.983. All three
+fixes were Indiana law we had not encoded; both external models apply them.
+
+- **Unemployment compensation deduction** (IC 6-3-2-10; IT-40 Schedule 2 line
+  10 worksheet). Taxable unemployment for Indiana is the smaller of the
+  benefits and half of federal AGI over $12,000 ($18,000 joint; $0 for
+  separate filers who lived with the spouse, assumed); the rest is deducted.
+  Reuses the Wisconsin worksheet code with a new flag (`sub_ui_worksheet_
+  net_ss_ref` = 0: plain federal AGI). It was 23 of 39 PolicyEngine 2021
+  misses. Test IN-4.
+- **Decoupled earned income credit, TY2017-2022.** Indiana computed its own
+  credit (Schedule IN-EIC Worksheets A/B): at most two qualifying children,
+  the single-filer phase-out start for every status (the 2022 limit, $49,399,
+  is the federal two-child single figure), and in 2021 the pre-ARPA childless
+  parameters. From 2023 Indiana follows the federal credit. New generic
+  `eitc_rc_*`; test IN-5.
+- **Unified tax credit for the elderly** (IC 6-3-3-9; Schedule 5 line 5).
+  Refundable, by IT-40 line 1 income below $10,000: $140 / $90 / $80 for a
+  joint return with both 65 or older, $100 / $50 / $40 with one. New generic
+  table-driven `elderly_credit_*`; test IN-6. Amounts read from the 2024
+  booklet; 2017-2020 assumed identical [UNVERIFIED].
+
+## Federal tips, overtime, vehicle loan and senior deductions, 2026-12-26
+
+All-state table with sources: `research/state_tax/schedule_1a_conformity.csv`. The
+four are the Schedule 1-A deductions of P.L. 119-21, in force TY2025-2028.
+
+SEA 243 (2026) allows deductions equal to the federal ones for **tips, overtime and
+vehicle loan interest, TY2026 only** (IC 6-3-2-31 to -33; Income Tax Information
+Bulletin 128, June 2026). Nothing for TY2025, TY2027 or TY2028, and no senior
+deduction (inferred: it is absent from the act and the bulletin).
+
+## Credit corrections, 2026-12-28
+
+- **The state EITC is 10% of the federal credit for TY2022, not 9%.** The
+  [2022 Indiana earned income credit publication](https://forms.in.gov/Download.aspx?id=15432)
+  prints "Multiply line 9 by .10 (10%)" in its worksheets.
+- **Conflict.** [Information Bulletin 92](https://www.in.gov/dor/files/ib92.pdf) dates the
+  increase from January 1, 2023. We follow the publication, which is what filers used.
+- TY2022 keeps the two-child limit and single phase-out start. Test IN-5.
+- **Cross-model rerun, 2026-12-28.** PolicyEngine agrees with 10% for TY2022: of the 524
+  clean records whose tax changed, 489 are now within $15 of it, up from 134. The share of
+  clean TY2022 records within $100 rises from 0.979 to 0.981. Other years do not change.

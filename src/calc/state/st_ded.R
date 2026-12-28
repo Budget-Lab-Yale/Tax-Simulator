@@ -41,6 +41,11 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     # Tax unit attributes
     'agi',                # (dbl)  federal AGI
     'st_agi',             # (dbl)  state income base (calc_st_agi)
+    'txbl_int',           # (dbl)  taxable interest (charitable-deduction class cap)
+    'div_ord',            # (dbl)  ordinary dividends
+    'div_pref',           # (dbl)  qualified dividends
+    'kg_lt',              # (dbl)  long-term capital gains
+    'other_gains',        # (dbl)  other gains
     'filing_status',      # (int)  1 single, 2 MFJ, 3 MFS, 4 HoH
     'itemizing',          # (bool) whether unit itemizes federally
     'dep_status',         # (bool) whether filer is a dependent
@@ -52,10 +57,13 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'ed_ref',             # (dbl)  refundable education credit (AOC)
     'net_ptc',            # (dbl)  net premium tax credit
     'ctc_ref',            # (dbl)  additional (refundable) child tax credit
+    'ctc_nonref',         # (dbl)  nonrefundable child tax credit (IA 2021 add-back)
     'liab_niit',          # (dbl)  net investment income tax
     'excess_ptc',         # (dbl)  excess advance premium tax credit repayment
     'rebate',             # (dbl)  recovery rebate / economic stimulus entitlement
     'liab_pr_ee',         # (dbl)  employee share of payroll taxes (MO itemized add-on)
+    'liab_seca_er',       # (dbl)  "employer" half of SECA (liab_pr_ee already holds the employee half)
+    'liab_add_med',       # (dbl)  Additional Medicare Tax
     'liab_seca',          # (dbl)  self-employment tax (MO itemized add-on)
 
     # Retirement exemption inputs (states taking it as a deduction, not an
@@ -92,12 +100,16 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'blind1',             # (bool) whether primary filer is blind
     'blind2',             # (bool) whether secondary filer is blind
     'std_ded',            # (dbl)  federal standard deduction
+    'std_ded_potential',  # (dbl)  federal standard deduction before the election (nonzero for itemizers)
     'ei1',                # (dbl)  primary earned income
     'ei2',                # (dbl)  secondary earned income
     'dep_age1',           # (int)  age of youngest dependent (NA if none)
     'dep_age2',           # (int)  age of second-youngest dependent (NA if none)
     'dep_age3',           # (int)  age of oldest dependent (NA if none)
     'care_exp',           # (dbl)  eligible dependent care expenses
+    'auto_int_ded',       # (dbl)  federal vehicle-loan interest deduction (Schedule 1-A)
+    'ot1',                # (dbl)  FLSA overtime pay (base and premium), primary earner
+    'ot2',                # (dbl)  FLSA overtime pay (base and premium), secondary earner
 
     # State tax law
     'st_ded.std_equals_federal', # (int) adopt the federal standard deduction outright (MO)
@@ -115,6 +127,7 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'st_ded.item_fed_gate',   # (int) federal itemizers only, best-of election (MD)
     'st_ded.salt_addback',    # (int) whether state income tax is excluded/added back
     'st_ded.salt_addback_agi_thresh', # (dbl) FAGI at/above which the exclusion applies (HI; -Inf = always)
+    'st_ded.salt_addback_prorate', # (int) 1 = addback is the income/sales SHARE of capped SALT claimed (NM PIT-1 line 10)
     'st_ded.item_component_style', # (int) 1 = select components; 2 = federal amount
     'st_ded.item_include_medical',
     'st_ded.item_include_mortgage',
@@ -127,6 +140,7 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'st_ded.item_include_pers_tax',
     'st_ded.item_include_income_sales_tax',
     'st_ded.item_prop_tax_cap',
+    'st_ded.item_mort_prop_cap',       # (dbl) cap on mortgage interest + property tax combined (NC $20,000)
     'st_ded.pease',           # (int) whether a pre-TCJA Pease limitation applies
     'st_ded.pease_thresh',    # (dbl) Pease AGI threshold (filing-status mapped)
     'st_ded.pease_thresh2',   # (dbl) second-tier threshold (MN 2023+)
@@ -180,7 +194,14 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'st_ded.care_hh_member_age_limit', # (int) maximum dependent age for the flat alternative (MA 11)
     'st_ded.care_ded_mfs_ineligible', # (int) both care deductions barred to married filing separately (MA)
     'st_ded.item_add_payroll',       # (int) payroll/SE taxes added to the state itemized base (MO)
+    'st_ded.item_salt_cap',          # (dbl) fixed cap on the state itemized taxes (no state uses it; MS and OR follow the federal limit via item_salt_cap_fed)
+    'st_ded.item_salt_cap_fed',      # (int) 1 = cap the state itemized taxes at the federal effective SALT limit (OR-A line 9)
+    'st_ded.item_payroll_add_med',   # (int) ... including the Additional Medicare Tax (AL: withheld as Medicare tax)
+    'st_ded.item_payroll_seca_er',   # (int) ... including the deductible half of SE tax (AL 1; MO 0: Sch. 2 line 4 less Sch. 1 deductible half)
     'st_ded.payroll_ded_cap',        # (dbl) per-person deduction of payroll/retirement contributions (MA $2,000)
+    'st_ded.own_ot_ded_cap',         # (dbl) overtime-premium deduction below state AGI, dollars per person, itemizing or not (AL $1,000)
+    'st_ded.item_include_auto_int',  # (int) vehicle-loan interest is a state itemized deduction (AL Schedule A line 11)
+    'st_ded.char_fed_ded',           # (int) federal charitable deduction allowed against the ordinary class, itemizing or not (MA 2023+)
     'st_ded.prop_tax_ded_cap',       # (dbl) capped property tax deduction (NJ $10,000 then $15,000)
     'st_ded.retire_exempt_ss',       # (int) taxable Social Security exempt as a DEDUCTION (MO)
     'st_ded.retire_exempt_ss_min_age', # (int) minimum age for the SS exemption (MO 62)
@@ -188,6 +209,11 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'st_ded.retire_exempt_priv_cap', # (dbl) per-person private pension exemption (MO $6,000)
     'st_ded.retire_exempt_priv_limit', # (dbl) private pension income limit (mapped)
     'st_ded.retire_exempt_less_ss',  # (int) the limit income measure nets taxable SS (MO)
+    'st_ded.retire_exempt_pub',      # (int) public pension exemption on (MO-A Section A)
+    'st_ded.retire_exempt_pub_cap',  # (dbl) per-person public cap (MO: maximum SS benefit)
+    'st_ded.retire_exempt_pub_limit', # (dbl) public exemption income limit (mapped; Inf = none)
+    'st_ded.retire_exempt_pub_less_ss', # (int) net the SS exemption taken from the public exemption
+    'pension_public',                # (dbl) optional data; schema default 0 (government pension within txbl_pens_dist)
     'st_ded.fed_tax_ded',            # (int) whether federal income tax is deductible (MO/OR/AL)
     'st_ded.fed_tax_ded_add_niit',   # (int) net investment income tax added to the base (AL)
     'st_ded.fed_tax_ded_less_eitc',  # (int) earned income credit reduces the base (MO/AL)
@@ -196,6 +222,7 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
     'st_ded.fed_tax_ded_less_ptc',   # (int) net premium tax credit reduces the base (MO, NOT AL)
     'st_ded.fed_tax_ded_less_excess_ptc', # (int) excess APTC repayment stripped from the base (OR)
     'st_ded.fed_tax_ded_less_rebate', # (int) recovery rebate / stimulus reduces the base (OR 2020-2021)
+    'st_ded.fed_tax_ded_add_ctc_nonref', # (int) the CTC's liability-offset part added back when the federal CTC is fully refundable (IA 2021)
     'st_ded.fed_tax_ded_cap',        # (dbl) cap on the deduction (filing-status mapped)
     'st_ded.fed_tax_ded_band_base',  # (int) share-band income base (st_income_base enum)
     'st_ded.fed_tax_ded_in_itemized' # (int) the deduction sits INSIDE itemized deductions (MT)
@@ -300,6 +327,19 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
         st_std_ded
       ),
 
+      # States that adopt the FEDERAL standard deduction by reference rather
+      # than publishing their own (MO: RSMo 143.131.2, MO-1040 line 14 "enter
+      # the standard deduction amount for your filing status"). Taking the
+      # unit's own federal amount carries the aged and blind add-ons and the
+      # dependent-filer limitation automatically, and cannot drift from
+      # federal law the way a transcribed copy would. It
+      # replaces the amounts above, and it comes before the income limitations
+      # below because Maine phases the federal amount out (5124-C(1-D), (2))
+      # std_ded_potential, not std_ded: the federal calculator zeroes std_ded
+      # for itemizers, and Missouri's best-of election for federal itemizers
+      # (item_fed_gate) compares against the standard amount they forwent
+      st_std_ded = if_else(st_ded.std_equals_federal == 1, std_ded_potential, st_std_ded),
+
       # High-income limitation applied to the standard deduction itself
       # (MN 290.0123 subd. 5, same tiers as the itemized limitation;
       # 80% maximum reduction, flat 80% above the flat threshold)
@@ -354,15 +394,6 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
         )
       ),
 
-      # States that adopt the FEDERAL standard deduction by reference rather
-      # than publishing their own (MO: RSMo 143.131.2, MO-1040 line 14 "enter
-      # the standard deduction amount for your filing status"). Taking the
-      # unit's own federal amount carries the aged and blind add-ons and the
-      # dependent-filer limitation automatically, and cannot drift from
-      # federal law the way a transcribed copy would. Applied last, so it
-      # replaces rather than stacks with the amounts above
-      st_std_ded = if_else(st_ded.std_equals_federal == 1, std_ded, st_std_ded),
-
       # Federal income tax deduction (MO-1040 lines 9-13; OR-40 federal tax
       # liability subtraction; AL Form 40 full deductibility). The deductible
       # base is federal tax after nonrefundable credits but before other
@@ -393,8 +424,13 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # back out: it reaches 1040 line 22 through Schedule 2 Part I, but
       # Oregon's subtraction is "limited to income tax" and its worksheet
       # removes the repayment on line 2. Missouri and Alabama both leave it in
+      # A state that counts refundable credits paying federal tax as tax paid
+      # (IA) must not let the fully refundable TY2021 child tax credit reduce
+      # the base: the federal calculator applies it against liability first
+      # (ctc_nonref) and refunds the rest, so the offset part is added back
       st_fed_tax_base = pmax(0,
         liab_bc - nonref +
+          st_ded.fed_tax_ded_add_ctc_nonref * ctc_nonref +
           st_ded.fed_tax_ded_add_niit * liab_niit -
           st_ded.fed_tax_ded_less_excess_ptc * excess_ptc -
           st_ded.fed_tax_ded_less_rebate  * rebate -
@@ -411,20 +447,41 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # added back). The exclusion is unconditional by default; a state
       # that denies the income/sales-tax deduction only above an income
       # threshold (HI Worksheet A-2, federal AGI) encodes the threshold
+      # The deductible taxes are capped where the state adopts the federal
+      # IRC 164(b)(6) limit for its own Schedule A (MS: "Per the Tax Cuts and
+      # Jobs Act, there is a $10,000 limitation ($5,000 if married filing
+      # separately)", applied after removing state income tax)
+      # With item_salt_cap_fed the cap is the federal effective limit itself,
+      # phase-down and MFS halving included (OR-A line 9: "The same limit that
+      # applies to your federal deduction also applies to your Oregon
+      # deduction"). The federal capped SALT equals that limit whenever it
+      # binds; when it does not, the state's narrower set of taxes cannot
+      # exceed it, so no cap is needed
+      st_salt_cap_fed = if_else(
+        st_ded.item_salt_cap_fed == 1 &
+          salt_item_ded_potential < salt_inc_sales + salt_prop + salt_pers,
+        salt_item_ded_potential, Inf),
       st_item_default =
         item_ded_ex_limits_potential - salt_item_ded_potential +
-        salt_prop + salt_pers +
-        if_else(st_ded.salt_addback == 1 &
-                  agi >= st_ded.salt_addback_agi_thresh, 0, salt_inc_sales),
+        pmin(st_ded.item_salt_cap, st_salt_cap_fed,
+             salt_prop + salt_pers +
+               if_else(st_ded.salt_addback == 1 &
+                         agi >= st_ded.salt_addback_agi_thresh, 0, salt_inc_sales)),
       st_item_components =
         st_ded.item_include_medical * med_item_ded_potential +
-        st_ded.item_include_mortgage * mort_int_item_ded_potential +
+        # Mortgage interest and (capped) property tax, limited together where
+        # the state caps their sum (NC G.S. 105-153.5(a)(2): "the sum of
+        # qualified home mortgage interest and real estate property taxes
+        # may not exceed $20,000", shared by spouses)
+        pmin(st_ded.item_mort_prop_cap,
+             st_ded.item_include_mortgage * mort_int_item_ded_potential +
+               st_ded.item_include_prop_tax * pmin(salt_prop, st_ded.item_prop_tax_cap)) +
         st_ded.item_include_investment * inv_int_item_ded_potential +
         st_ded.item_include_charity * char_item_ded_potential +
         st_ded.item_include_casualty * casualty_item_ded_potential +
         st_ded.item_include_misc * misc_item_ded_potential +
         st_ded.item_include_other * other_item_ded_potential +
-        st_ded.item_include_prop_tax * pmin(salt_prop, st_ded.item_prop_tax_cap) +
+        st_ded.item_include_auto_int * auto_int_ded +
         st_ded.item_include_pers_tax * salt_pers +
         st_ded.item_include_income_sales_tax * salt_inc_sales,
       st_item_base = if_else(
@@ -432,6 +489,32 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
         case_when(
           st_ded.item_component_style == 1 ~ st_item_components,
           st_ded.item_component_style == 2 ~ item_ded_potential,
+          # Style 3 (NE Form 1040N lines 7-9): the federal itemized total as
+          # claimed, SALT cap included, less the FULL state and local income
+          # tax on Schedule A line 5a -- "even if the total amount of state
+          # and local taxes was limited to $10,000"
+          st_ded.item_component_style == 3 ~
+            pmax(0, item_ded_ex_limits_potential - salt_inc_sales),
+          # Style 4 (MT TY2024+ Worksheet A, revised 1/2025): the federal
+          # itemized total less the state income tax share of the CAPPED
+          # SALT deduction (line 1 less local income, real estate and
+          # personal property taxes, line 5), but only down to the federal
+          # standard deduction (lines 7-9). No local income tax is separable
+          # from salt_inc_sales; it is zero in the state that uses this style
+          st_ded.item_component_style == 4 ~
+            item_ded_potential -
+              pmin(pmax(0, salt_item_ded_potential - salt_prop - salt_pers),
+                   pmax(0, item_ded_potential - std_ded_potential)),
+          # Style 5 (MO-A Part 2 lines 1 and 9-11): the federal itemized total
+          # before any state limitation, less the income/sales-tax SHARE of
+          # the capped SALT deduction -- Schedule A line 5a over line 5d,
+          # times line 5e, the worksheet the booklet supplies when the cap
+          # binds. Uncapped years (ratio 1) subtract the whole of it
+          st_ded.item_component_style == 5 ~
+            item_ded_ex_limits_potential -
+              if_else(salt_inc_sales + salt_prop + salt_pers > 0,
+                      salt_item_ded_potential * salt_inc_sales /
+                        (salt_inc_sales + salt_prop + salt_pers), 0),
           TRUE ~ st_item_default
         ),
         0
@@ -442,9 +525,17 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # on the form at the year's OASDI maximum, which liab_pr_ee already
       # respects -- plus Medicare tax, railroad retirement Tier I/II, and
       # self-employment tax, entered per spouse). Railroad retirement
-      # contributions are not modeled separately and fall in with wage FICA
+      # contributions are not modeled separately and fall in with wage FICA.
+      # liab_pr_ee already holds the EMPLOYEE half of self-employment tax, so
+      # the whole of it is liab_pr_ee + liab_seca_er; adding liab_seca (both
+      # halves) counted the employee half twice (fixed 2026-10-02, AL triage)
+      # Missouri adds only the half that is NOT deducted above the line
+      # (MO-A Part 2 line 7: Schedule 2 line 4 less Schedule 1 line 15, 2019
+      # and 2024 booklets), so it sets item_payroll_seca_er = 0
       st_item_base = st_item_base +
-                     st_ded.item_add_payroll * (liab_pr_ee + liab_seca) *
+                     st_ded.item_add_payroll *
+                       (liab_pr_ee + st_ded.item_payroll_seca_er * liab_seca_er +
+                        st_ded.item_payroll_add_med * liab_add_med) *
                      (st_ded.item_allowed == 1) +
                      st_ded.fed_tax_ded_in_itemized * st_fed_tax_ded *
                      (st_ded.item_allowed == 1),
@@ -538,7 +629,7 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # deductions to medical and dental only from TY2022 (widely reported as
       # a repeal, which it was not), which the component flags carry
       st_item_ded = if_else(st_ded.item_less_fed_std == 1,
-                            pmax(0, st_item_ded - std_ded), st_item_ded),
+                            pmax(0, st_item_ded - std_ded_potential), st_item_ded),
 
       # Election: independent choice takes the larger; coupled follows the
       # federal election
@@ -613,15 +704,30 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
         pmax(0, pmax(0, txbl_ss) * (n_retire_age / pmax(1, n_taxpayers_ded)) -
                 pmax(0, retire_limit_income - st_ded.retire_exempt_ss_limit)),
 
+      # Public pension exemption (MO-A Part 3 Section A): the government
+      # share of the pension pool, per-spouse capped at the year's maximum
+      # Social Security benefit, net of the SS exemption taken and of income
+      # over its own limit (removed by SB 190 from TY2024). Reads
+      # pension_public (S43); the private exemption below then applies to
+      # the remainder of the pool
+      retire_pub_pool = pmin(pmax(0, pension_public), pmax(0, txbl_pens_dist)),
+      st_retire_pub_exempt = st_ded.retire_exempt_pub * pmax(
+        0,
+        pmin(retire_pub_pool, n_taxpayers_ded * st_ded.retire_exempt_pub_cap) -
+          st_ded.retire_exempt_pub_less_ss * st_retire_ss_exempt -
+          pmax(0, retire_limit_income - st_ded.retire_exempt_pub_limit)
+      ),
+
       # Private pension/annuity/IRA exemption, per person, against the
-      # observable taxable pension and IRA distribution pool
+      # observable taxable pension and IRA distribution pool less the public
+      # share
       st_retire_priv_exempt = pmax(
         0,
-        pmin(pmax(0, txbl_pens_dist + txbl_ira_dist),
+        pmin(pmax(0, txbl_pens_dist - retire_pub_pool + txbl_ira_dist),
              n_taxpayers_ded * st_ded.retire_exempt_priv_cap) -
           pmax(0, retire_limit_income - st_ded.retire_exempt_priv_limit)
       ),
-      st_retire_exempt = st_retire_ss_exempt + st_retire_priv_exempt,
+      st_retire_exempt = st_retire_ss_exempt + st_retire_pub_exempt + st_retire_priv_exempt,
 
       # Deduction of the filer's own payroll and government-retirement
       # contributions, capped PER PERSON (MA Form 1 lines 11a/11b: Social
@@ -634,7 +740,7 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # municipal retirement contributions are not a model input, so only the
       # payroll-tax component is reached [understates the deduction for public
       # employees, who often hit the cap on contributions alone]
-      payroll_ded_base = pmax(0, liab_pr_ee) + pmax(0, liab_seca),
+      payroll_ded_base = pmax(0, liab_pr_ee) + pmax(0, liab_seca_er),
       payroll_ei_total = pmax(0, ei1) + pmax(0, ei2),
       payroll_share1   = if_else(payroll_ei_total > 0,
                                  pmax(0, ei1) / payroll_ei_total, 1),
@@ -653,6 +759,22 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # 18% of rent as property taxes, which is rent-blocked and documented
       st_prop_tax_ded = pmin(st_ded.prop_tax_ded_cap, pmax(0, salt_prop)),
 
+      # The state's own overtime-premium deduction, taken below state AGI by
+      # itemizers and non-itemizers alike (Ala. Code 40-18-15(a)(29))
+      st_own_ot_ded = pmin(ot1 * OT_PREMIUM_SHARE, st_ded.own_ot_ded_cap) +
+                      pmin(ot2 * OT_PREMIUM_SHARE, st_ded.own_ot_ded_cap),
+
+      # Charitable deduction equal to the federal one, whether or not the
+      # filer itemizes federally (MA Schedule Y line 9c from TY2023: "the
+      # amount entered on U.S. Form 1040, Schedule A, line 14", or what would
+      # have been entered), usable only against the ordinary (Part B) class --
+      # so capped at the base net of gains, interest and dividends. The
+      # exclusion of household goods and used clothing is unobserved
+      st_char_fed_ded = st_ded.char_fed_ded *
+        pmin(pmax(0, char_item_ded_potential),
+             pmax(0, st_agi - pmax(0, kg_lt + other_gains) -
+                     pmax(0, txbl_int + div_ord + div_pref))),
+
       # Where the federal tax deduction sits INSIDE the itemized schedule
       # rather than alongside it (MT pre-2024), it reaches only itemizers --
       # and it is itself part of what makes itemizing worthwhile, so it must
@@ -661,7 +783,7 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # from the additive term so it is not counted twice
       st_ded = if_else(st_itemizing, st_item_ded, st_std_ded) +
                st_care_exp_ded + st_retire_exempt +
-               st_payroll_ded + st_prop_tax_ded +
+               st_payroll_ded + st_prop_tax_ded + st_char_fed_ded + st_own_ot_ded +
                if_else(st_ded.fed_tax_ded_in_itemized == 1, 0, st_fed_tax_ded),
 
       #--------------------------------------------------------
@@ -671,11 +793,21 @@ calc_st_ded = function(tax_unit, fill_missings = F) {
       # State income tax addback for federal itemizers: income-tax component
       # of the (capped) SALT deduction, limited to the itemized-over-standard
       # excess
-      salt_inc_component = pmax(0, salt_item_ded - salt_prop - salt_pers),
+      # Ordering default: property taxes fill the capped deduction first.
+      # Pro-rated (NM PIT-1 line 10 worksheet): the capped deduction claimed
+      # times the income/sales share of total SALT paid; this form starts from
+      # the federal itemized amount, so it applies with item_allowed == 1 too
+      salt_paid_total = salt_inc_sales + salt_prop + salt_pers,
+      salt_inc_component = if_else(
+        st_ded.salt_addback_prorate == 1,
+        if_else(salt_paid_total > 0,
+                salt_item_ded * salt_inc_sales / salt_paid_total, 0),
+        pmax(0, salt_item_ded - salt_prop - salt_pers)),
       st_addback_salt = if_else(st_ded.salt_addback == 1 & itemizing == 1 &
-                                  st_ded.item_allowed == 0,
+                                  (st_ded.item_allowed == 0 |
+                                     st_ded.salt_addback_prorate == 1),
                                 pmin(salt_inc_component,
-                                     pmax(0, item_ded - std_ded)),
+                                     pmax(0, item_ded - std_ded_potential)),
                                 0),
 
       # High-income federal deduction addback (CO three regimes): federal

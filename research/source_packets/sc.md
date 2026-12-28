@@ -2,15 +2,15 @@
 
 State: `SC`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-11` (age-65 deduction 12-6-1170(B) and the Two Wage
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-08-11`
 Earner Credit encoded — the two largest SC cross-model wedges; 5-case TAXSIM
 probe now agrees within $10 everywhere, incl. retirees at $0)
 
 ## Scope
 
-- Tax years covered: 2017-2025. TY2026 (H.4216/Act 110) is a structural reform
+- Tax years covered: 2017-2026. TY2026 (H.4216/Act 110) is a structural reform
   (federal-AGI start + SC Income Adjusted Deduction, 1.99%/5.21% schedule,
-  $200 EITC cap); forms unpublished; NOT encoded.
+  $200 EITC cap), encoded 2026-12-26 from the act; see the last section.
 - Baseline only.
 - Major structural features: starts from federal TAXABLE income; FIXED-DATE IRC
   conformity (annual); ONE rate schedule for all filing statuses (subtraction
@@ -51,10 +51,12 @@ probe now agrees within $10 everywhere, incl. retirees at $0)
 
 ## Known differences / approximations
 
-- **Fixed-date conformity** modeled as reference-group 3 (ready=false): SC is
-  excluded from `states=all` and blocked for federal-reform runs until a
-  reference-law overlay is built (same treatment as CA). Baseline-law runs use
-  current-law federal values (SC's ~1-year conformity lag is a known-difference).
+- **Fixed-date conformity** modeled as reference-group 3. Ready since
+  2026-10-13 (S44): the group's reference law is the enacted federal baseline,
+  so a federal-reform scenario does not flow into SC's base; baseline-law runs
+  are unchanged (current-law federal values). SC's ~1-year conformity lag --
+  adopting a federal change the following year if the legislature re-conforms
+  -- is not modeled and is a known-difference. SC is in `states=all`.
 - **Age-65 deduction** ($15,000/person, reduced by the retirement deduction;
   12-6-1170(B)): **ENCODED 2026-08-11** via the generic aged-deduction
   machinery + a new `age_ded_less_pension_sub` offset flag (elderly survey
@@ -64,7 +66,7 @@ probe now agrees within $10 everywhere, incl. retirees at $0)
 - **Military-retirement deduction** (fully deductible 2022+) not separately
   identified; **44% cap-gain deduction** needs net LT gain over net ST loss
   (PUF has it at return level).
-- **Under-6 dependent doubling** (line t) not modeled (needs dependent-age detail).
+- **Under-6 dependent deduction** (line t) encoded 2026-10-21 from the observed dependent ages (TY2017: the federal personal exemption amount, $4,050, per the 2017 instruction packet).
 - **SALT addback** uses the shared mechanism; SC's exact $10k-cap interaction is
   a known-difference vs the CO form.
 - **US-obligation subtraction**: flag only, not modeled (PUF share unobserved;
@@ -80,7 +82,61 @@ probe now agrees within $10 everywhere, incl. retirees at $0)
   motor-fuel (2018-2022), excess-premium.
 - **65+ filing threshold** (federal threshold + $15k/$30k) not modeled (federal-
   filer trigger used).
-- **TY2026 H.4216 reform** not encoded (forms unpublished); simulations of 2026
-  will project 2025 law and be structurally wrong for SC.
 - Reform-year 0% ceiling B0 carries $10-50 uncertainty; the exact constant C is
   preserved so tax above B0 is exact.
+
+## Closure 2026-10-21
+
+All nine cells clear: TAXSIM 2017-20 0.993 / 0.967 / 0.967 / 0.968; PolicyEngine 2021-25
+1.000 / 0.963 / 0.962 / 0.960 / 0.978 (from 0.874-0.902).
+
+- **Our side.** Line t for dependents under 6; the child and dependent care credit (7% of
+  IRC 21 expenses, $210 / $420, nonrefundable, separate filers barred; 2025 SC1040
+  instructions line 11); the TY2025 OBBBA nonconformity (SC conforms to the IRC as of
+  December 31, 2024, so SC1040 line e adds back the Schedule 1-A tips, overtime,
+  vehicle-loan and senior deductions and, for federal non-itemizers, the standard deduction
+  over the pre-OBBBA $15,000 / $30,000 / $22,500). The S44 conformity bridge points SC's
+  group at enacted federal law, so this departure is carried in agi.yaml. The 2025 line a
+  worksheet itself uses the $40,000 federal limit (not $10,000), which we read as the limit
+  actually applied after the high-income reduction (P52). The line a limit to the excess
+  over the standard deduction now reads `std_ded_potential` (model-wide fix).
+- **External.** T65 (TAXSIM has no line t in TY2017), T66 (TAXSIM's care credit ignores
+  the IRC 21 earned-income and age limits), P51 (PolicyEngine's out-of-state municipal
+  interest line is commented out), P52.
+- **Not modeled.** Tuition credit, military retirement deduction, niche credits (see
+  `tax_data_gaps.csv`).
+
+## TY2026 law: Act 110 (H.4216), 2026-12-26
+
+Sources: the act (https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm); SCDOR
+Information Letter 26-20 (https://dor.sc.gov/sites/dor/files/policies/IL26-20.pdf); the
+SCDOR individual income tax page. The 2026 SC1040 is due after January 1, 2027.
+
+| Item | TY2026 |
+|---|---|
+| Starting point | federal AGI; no federal standard, itemized, business income, senior, tips, overtime or car-loan deduction |
+| Rates, every status | 1.99% below $30,000; 5.21% less $966 above |
+| Income Adjusted Deduction, single and separate | $15,000, phased out over federal AGI $40,000-$95,000 |
+| ... head of household | $22,500, over $60,000-$142,500 |
+| ... joint | $30,000, over $80,000-$190,000 |
+| Dependent exemption, and the same again under age 6 | $5,040 |
+| EITC | 125% of the federal credit, at most $200, nonrefundable |
+| Everything else | retained: Social Security, retirement and age-65 deductions, 44% of net capital gain, two-wage-earner and care credits |
+
+- **Do not calibrate to the 2026 SC1040ES or WH-1603F.** Both predate the act and use the
+  old 0/3/6% schedule.
+- **The phase-out runs on federal AGI**, so taxable Social Security counts even though the
+  state exempts it (case SC-15b).
+- **Rounding.** The statute rounds the reduction down to $10; the model does not. The
+  difference in tax is at most $0.52.
+- **Rate cuts to come.** From TY2027 the top rate falls whenever income tax revenue is
+  projected to grow at least 5%. The Revenue and Fiscal Affairs Office projects no cut for
+  TY2027 and a $200 million cut for TY2028. Neither is law, so 5.21% is carried forward.
+- **Conformity stays at December 31, 2024** (H.3368 failed 3/31/2026). The federal-AGI
+  differences this creates, such as the dependent care exclusion, are not modeled.
+- **Filing threshold.** The act sets it at the Income Adjusted Deduction plus the age-65
+  deduction. The model still uses the federal filing requirement.
+- **Aggregate check available:** the fiscal impact statement gives average liability by
+  federal AGI band, 2,757,573 returns, average tax falling from $2,321 to $2,209, and
+  -$308.7 million in total. Not yet compared with a model run.
+- Worksheet cases SC-15, SC-15b and SC-16.

@@ -20,6 +20,13 @@
 #-----------------------------------------------------------------------------
 
 
+# Clean-subset cells smaller than this are reported as underpowered rather
+# than read against the 95% bar; their match rate carries a Wilson interval
+# at this confidence level
+CROSS_MODEL_MIN_CLEAN = 100
+CROSS_MODEL_CI_LEVEL  = 0.90
+
+
 # Harness assets that live with this test rather than in research/. They are
 # executable dependencies and machine-read fixtures, so their paths must be
 # stable under the archiving and reorganizing that research/ exists to do.
@@ -82,7 +89,7 @@ cross_model_prepare_year = function(year, cache_dir, force = FALSE) {
     macro_root       = scenario_info$interface_paths$`Macro-Projections`,
     vat_price_offset = vat_price_offset
   )
-  tax_law = build_tax_law(scenario_info, indexes)
+  tax_law = build_tax_law(scenario_info, indexes, write = FALSE)
 
   # Load and process microdata (mirrors run_one_year(), src/sim/run.R)
   tax_units = scenario_info$interface_paths$`Tax-Data` %>%
@@ -99,18 +106,22 @@ cross_model_prepare_year = function(year, cache_dir, force = FALSE) {
                                    1,
                                    filing_status)) %>%
     left_join(tax_law, by = c('year', 'filing_status')) %>%
-    do_salt_workaround_baseline() %>%
+    calc_ptet() %>%
     do_ss_cola(year, vat_price_offset) %>%
     do_capital_adjustment(year, vat_price_offset) %>%
     calc_kg_cpi_ratio(indexes, year) %>%
 
     # Federal calculation (baseline: no employer-side payroll adjustment).
-    # Payroll variables are kept because the state calculator reads the
-    # employee payroll and self-employment tax (MO adds both to its itemized
-    # base); they do not enter any federal result compared here
+    # The state calculator reads the employee payroll and self-employment tax
+    # (MO adds both to its itemized base). do_taxes() already binds them from
+    # vars_payroll, so vars_1040 must exclude them as run_one_year() does:
+    # listing them in both binds every payroll column twice and the pre-pass
+    # fails ("object 'liab_pr_er' not found")
     do_taxes(baseline_pr_er = NULL,
-             vars_1040      = fed_calc_vars(incl_payroll = T),
-             vars_payroll   = return_vars$calc_pr)
+             vars_1040      = fed_calc_vars(incl_payroll = F),
+             vars_payroll   = return_vars$calc_pr,
+             calc_estate_flag = FALSE,
+             calc_wealth_flag = FALSE)
 
   out = list(tax_units = tax_units, indexes = indexes)
   dir.create(cache_dir, recursive = T, showWarnings = F)
@@ -119,7 +130,8 @@ cross_model_prepare_year = function(year, cache_dir, force = FALSE) {
 }
 
 
-cross_model_sample = function(tax_units_calc, n = 20000, seed = 76) {
+cross_model_sample = function(tax_units_calc, n = 20000,
+                              allocation = c('proportional', 'equal')) {
 
   #----------------------------------------------------------------------------
   # Draws a stratified sample of calculated tax units for cross-model
@@ -127,20 +139,40 @@ cross_model_sample = function(tax_units_calc, n = 20000, seed = 76) {
   # deciles, top 1%) x has-dependents. The same sampled records are reused
   # for every state (record x state x year design).
   #
+  # Within a stratum the records taken are those with the smallest id-keyed
+  # draw (draw_by_id(), stream 'cross_model'), so membership depends on the
+  # record and its stratum, not on the rest of the file. The seeded
+  # slice_sample() this replaces re-drew ~65% of the PolicyEngine sample when
+  # four federal calculator fixes moved a few records across AGI strata
+  # (2026-10-16): every later stratum's draw shifted, and cells crossed the
+  # 95% bar on different records rather than on different law.
+  #
   # Parameters:
   #   - tax_units_calc (df) : post-federal-calculator tax units
   #   - n (int)             : target sample size
-  #   - seed (int)          : RNG seed (default mirrors globals$random_seed)
+  #   - allocation (str)    : 'proportional' (n by stratum size, floor of
+  #                           25; the TAXSIM window) or 'equal' (n / number
+  #                           of strata each; the PolicyEngine window)
   #
-  # Returns: tibble of sampled records with stratum labels (df)
+  # Returns: tibble of sampled records with stratum labels and stratum_pop,
+  #          the stratum's eligible-record count (for design weights) (df)
   #----------------------------------------------------------------------------
 
-  set.seed(seed)
+  allocation = match.arg(allocation)
 
   # Dependent filers excluded in v1: TAXSIM mstat-8 semantics (dependent
-  # standard deduction, kiddie tax) differ enough to swamp state signal
+  # standard deduction, kiddie tax) differ enough to swamp state signal.
+  # Non-filers excluded too (JI, 2026-09-30): the rebuilt non-filer records
+  # took the AGI <= 0 share of the sample from 15% to 35%, inflating match
+  # rates where both models return zero and failing states whose low-income
+  # credits TAXSIM pays to them (NM, VT). `filer` after do_taxes() also counts
+  # records switched into filing by the rebate or fully-refundable CTC rules
+  # (43% of 2021 records), so those are dropped as well
   eligible = tax_units_calc %>%
-    filter(dep_status == 0)
+    filter(dep_status == 0,
+           filer == 1,
+           become_filer_ctc == 0,
+           become_filer_rebate == 0)
 
   pos_breaks = eligible %>%
     filter(agi > 0) %>%
@@ -157,20 +189,26 @@ cross_model_sample = function(tax_units_calc, n = 20000, seed = 76) {
                       sep = '_')
     )
 
-  # Allocate n proportionally with a floor of 25 records per stratum
+  # Allocate n proportionally with a floor of 25 records per stratum, or
+  # equally across strata; never more than a stratum holds
   counts = stratified %>%
     count(stratum, name = 'n_stratum') %>%
     mutate(
-      n_take = pmax(25, round(n * n_stratum / sum(n_stratum))),
+      n_take = if (allocation == 'proportional')
+                 pmax(25, round(n * n_stratum / sum(n_stratum)))
+               else ceiling(n / n()),
       n_take = pmin(n_take, n_stratum)
     )
 
   stratified %>%
+    mutate(draw = draw_by_id(id, 'cross_model')) %>%
     left_join(counts, by = 'stratum') %>%
-    group_split(stratum) %>%
-    map(~ slice_sample(.x, n = .x$n_take[1])) %>%
-    bind_rows() %>%
-    select(-n_stratum, -n_take) %>%
+    group_by(stratum) %>%
+    filter(rank(draw, ties.method = 'first') <= n_take) %>%
+    ungroup() %>%
+    arrange(stratum, draw) %>%
+    rename(stratum_pop = n_stratum) %>%
+    select(-n_take, -draw) %>%
     return()
 }
 
@@ -266,7 +304,7 @@ cross_model_taxsim_leg = function(sampled, states, year, state_law,
       taxsim_calculate_taxes(chunk, return_all_information = T) %>%
         select(taxsimid, siitax, staxbc,
                any_of(c('v10_federal_agi', 'v18_federal_taxable_income',
-                        'v25_eitc')),
+                        'v25_eitc', 'fiitax')),
                starts_with('v3'), any_of('v40_state_total_credits'),
                any_of('v41_state_bracket_rate')) %>%
         return()
@@ -312,6 +350,13 @@ cross_model_pe_leg = function(sampled, states, year, venv_python, cache_dir) {
   }
   driver = file.path(cross_model_harness_dir(), 'pe_state_tax.py')
 
+  # States whose pension exclusion does not cover IRA distributions (see
+  # the pension_income note below)
+  # HI added 2026-10-13: N-11 line 13 taxes IRA distributions (except SEP
+  # IRAs), while PE's Hawaii subtraction reads taxable_pension_income only,
+  # so the fold handed PE an exclusion Hawaii denies
+  PE_IRA_SEPARATE_STATES = c('HI', 'MD', 'RI')
+
   pe_input = map(states, function(st) {
     sampled %>%
       mutate(
@@ -342,7 +387,18 @@ cross_model_pe_leg = function(sampled, states, year, venv_python, cache_dir) {
         # Schedule D nets, after prior-year loss carryovers, as in the TAXSIM
         # crosswalk
         stcg = kg_st - kg_st_carryover, ltcg = kg_lt - kg_lt_carryover,
-        pension_income  = txbl_pens_dist + txbl_ira_dist,
+        # IRA distributions: policyengine-us 1.775.7's state income tax code
+        # never reads taxable_ira_distributions -- every state retirement
+        # exclusion takes taxable_pension_income only (P28). Where state law
+        # treats IRA distributions like pensions (IL, NY, OK, IA, ME, MI, ...)
+        # folding them into pension income gives PolicyEngine the form-true
+        # base; where the law EXCLUDES IRAs from the pension exclusion (MD
+        # Worksheet 13A, RI-1040 Schedule M; our pension_excl_incl_ira = 0)
+        # they travel separately. Splitting them everywhere (2026-10-09)
+        # dropped IL 2024 from 0.989 to 0.924 on IRA records alone
+        pension_income  = txbl_pens_dist +
+          (if (st %in% PE_IRA_SEPARATE_STATES) 0 else txbl_ira_dist),
+        ira_dist        = if (st %in% PE_IRA_SEPARATE_STATES) txbl_ira_dist else 0,
         social_security = gross_ss,
         unemployment    = ui,
         rental          = rent - rent_loss,
@@ -368,7 +424,7 @@ cross_model_pe_leg = function(sampled, states, year, venv_python, cache_dir) {
              pwages, swages, psemp, ssemp,
              taxable_interest, tax_exempt_interest,
              qualified_dividends, ordinary_dividends, stcg, ltcg,
-             pension_income, social_security, unemployment, rental,
+             pension_income, ira_dist, social_security, unemployment, rental,
              pass_through, estate, misc_income,
              real_estate_taxes, mortgage_interest,
              charitable_cash, charitable_noncash, childcare_expenses)
@@ -422,9 +478,12 @@ cross_model_compare = function(ours, theirs, model, known_diffs = NULL,
 
   records = ours %>%
     mutate(
+      # Excise states (WA) are compared NET of the Working Families Tax
+      # Credit: PE's state_income_tax nets wa_working_families_tax_credit
+      # into the excise, as our liab_st_individual_net does
       our_liab = case_when(
         state %in% classes$narrow ~ liab_st_narrow_iit,
-        state %in% classes$excise ~ liab_st_ltcg_excise,
+        state %in% classes$excise ~ liab_st_ltcg_excise - st_refund_wftc,
         TRUE                      ~ liab_st_iit
       )
     ) %>%
@@ -517,6 +576,19 @@ cross_model_compare = function(ours, theirs, model, known_diffs = NULL,
       match_100_clean = mean(abs_diff[fed_aligned] <= tolerances[2]),
       .groups = 'drop'
     ) %>%
+    # Wilson interval on the clean match rate, and a flag for cells too small
+    # to read against the 95% bar: at 14 clean records one return is 7pp
+    mutate(
+      z     = qnorm(1 - (1 - CROSS_MODEL_CI_LEVEL) / 2),
+      mid   = (match_100_clean + z^2 / (2 * n_clean)) / (1 + z^2 / n_clean),
+      half  = z / (1 + z^2 / n_clean) *
+              sqrt(match_100_clean * (1 - match_100_clean) / n_clean +
+                   z^2 / (4 * n_clean^2)),
+      match_100_clean_lo = mid - half,
+      match_100_clean_hi = mid + half,
+      underpowered       = n_clean < CROSS_MODEL_MIN_CLEAN
+    ) %>%
+    select(-z, -mid, -half) %>%
     bind_rows(
       records %>%
         filter(excluded) %>%
@@ -544,6 +616,57 @@ cross_model_compare = function(ours, theirs, model, known_diffs = NULL,
   }
 
   return(list(records = records, cells = cells, breakdowns = breakdowns))
+}
+
+
+cross_model_weighted_cells = function(records, frame, state_wts,
+                                      tolerance = 100) {
+
+  #----------------------------------------------------------------------------
+  # Population-weighted versions of the cell metrics. The unweighted cells
+  # stay the acceptance metric (they validate law encoding); these say how
+  # much of each state's actual population, and of its liability, the
+  # agreement covers. Each compared record stands for
+  #   (stratum_pop / records drawn from its stratum) x its state weight,
+  # a design weight that undoes the stratified draw times the record's
+  # State-Weights split for that state.
+  #
+  # Parameters:
+  #   - records (df)   : cross_model_compare()$records for one model-year
+  #   - frame (df)     : the sample that model actually ran (id, stratum,
+  #                      stratum_pop) -- each model draws its own sample
+  #   - state_wts (df) : build_state_weights() output (id, state, weight)
+  #   - tolerance (dbl): dollar tolerance for the match rate
+  #
+  # Returns: per state-year tibble: w_units (estimated non-dependent units),
+  #          w_share_clean, wmatch_100, wmatch_100_clean, and liab_ratio /
+  #          liab_ratio_clean (weighted our / external liability) (df)
+  #----------------------------------------------------------------------------
+
+  design = frame %>%
+    group_by(stratum) %>%
+    mutate(design_wt = stratum_pop / n()) %>%
+    ungroup() %>%
+    select(id, design_wt)
+
+  records %>%
+    filter(!excluded) %>%
+    inner_join(design, by = 'id') %>%
+    inner_join(state_wts, by = c('id', 'state')) %>%
+    mutate(pop_wt = design_wt * weight,
+           hit    = abs_diff <= tolerance) %>%
+    group_by(model, state, year) %>%
+    summarise(
+      n                = n(),
+      w_units          = sum(pop_wt),
+      w_share_clean    = sum(pop_wt[fed_aligned]) / sum(pop_wt),
+      wmatch_100       = weighted.mean(hit, pop_wt),
+      wmatch_100_clean = weighted.mean(hit[fed_aligned], pop_wt[fed_aligned]),
+      liab_ratio       = sum(pop_wt * our_liab) / sum(pop_wt * ext_liab),
+      liab_ratio_clean = sum((pop_wt * our_liab)[fed_aligned]) /
+                         sum((pop_wt * ext_liab)[fed_aligned]),
+      .groups = 'drop'
+    )
 }
 
 
@@ -610,8 +733,19 @@ cross_model_load_known_diffs = function(path) {
       action = character(), source = character()
     ))
   }
-  read_csv(path, show_col_types = F) %>%
-    return()
+  kd = read_csv(path, show_col_types = F)
+
+  # Parse every predicate now: a malformed one (an unquoted comma truncates
+  # it) otherwise surfaces only when a run reaches its state, after the
+  # whole simulation
+  if ('predicate' %in% names(kd)) {
+    for (i in which(!is.na(kd$predicate) & nzchar(kd$predicate))) {
+      tryCatch(parse(text = kd$predicate[i]), error = function(e)
+        stop(sprintf('known_differences.csv row %d (%s %s): predicate does not parse: %s',
+                     i, kd$state[i], kd$model[i], conditionMessage(e))))
+    }
+  }
+  return(kd)
 }
 
 
@@ -729,7 +863,7 @@ cross_model_report = function(out_dir, known_diffs_path = NULL) {
 }
 
 
-cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
+cross_model_run = function(states, years, models, n = 20000, n_pe = 10000,
                            out_dir, cache_dir, venv_python = NULL,
                            chunk_size = 10000, force_prepare = FALSE) {
 
@@ -739,10 +873,11 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
   #
   # Parameters:
   #   - states (str[])   : 2-letter codes, upper case
-  #   - years (int[])    : tax years (2017-2024)
+  #   - years (int[])    : tax years (2017-2025)
   #   - models (str[])   : subset of c('taxsim', 'policyengine')
   #   - n (int)          : TAXSIM sample size per year
-  #   - n_pe (int)       : PolicyEngine sample size per year (nested subset)
+  #   - n_pe (int)       : PolicyEngine sample size per year, split equally
+  #                        across strata
   #   - out_dir (str)    : results directory (summary.csv, raw/)
   #   - cache_dir (str)  : federal pre-pass cache directory
   #   - venv_python (str): path to policyengine venv python (PE leg only)
@@ -750,13 +885,20 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
   #   - force_prepare (bool) : recompute federal pre-pass caches
   #
   # Returns: tibble of all cell summaries (df); writes summary.csv and
-  #          per-record raw files as a side effect
+  #          per-record raw files as a side effect, plus summary_weighted.csv
+  #          when the runscript pins State-Weights (see
+  #          cross_model_weighted_cells())
   #----------------------------------------------------------------------------
 
   dir.create(file.path(out_dir, 'raw'), recursive = T, showWarnings = F)
   known_diffs = cross_model_load_known_diffs(cross_model_known_diffs_path())
 
+  # State-Weights root: present only when the runscript sets `states` and pins
+  # a vintage (parse_globals() blanks the pin on federal-only rows)
+  sw_root = get_scenario_info('baseline')$interface_paths$`State-Weights`
+
   all_cells = list()
+  weighted_cells = list()
 
   for (yr in years) {
 
@@ -769,9 +911,17 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
       next
     }
 
-    # Federal pre-pass and sampling
+    # Federal pre-pass and sampling. The canonical split gives each year one
+    # model, so each draws its own sample from the full eligible population:
+    # TAXSIM proportional at n, PolicyEngine equal-per-stratum at n_pe. (PE
+    # used to be the first n_pe / strata records of the TAXSIM sample, which
+    # capped it at the small strata's floor of 25)
     prep = cross_model_prepare_year(yr, cache_dir, force = force_prepare)
-    sampled = cross_model_sample(prep$tax_units, n = n)
+    sampled = if (yr <= 2020) {
+      cross_model_sample(prep$tax_units, n = n, allocation = 'proportional')
+    } else {
+      cross_model_sample(prep$tax_units, n = n_pe, allocation = 'equal')
+    }
     message('Year ', yr, ': sampled ', nrow(sampled), ' records')
 
     # State law under production indexation
@@ -814,6 +964,9 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
     # taxpayer tax credit from the federal deduction less state income tax, so
     # the same unstripped SALT lands in a credit base instead of a deduction
     # and the st_itemizing-keyed predicate never sees it
+    # kg_st/kg_lt are the raw capital gains: TAXSIM's New Jersey calculation
+    # lets a net capital loss beyond the federal $3,000 cap reduce state
+    # income (T25), and the exclusion predicate needs the loss itself
     # xw_unstripped_salt rides to TAXSIM inside otheritem, where no state
     # calculation can identify it as SALT to strip or cap; xw_unhanded_item
     # (investment interest + Schedule A "other") has no TAXSIM input at all.
@@ -825,11 +978,57 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
     # investment interest, casualty, misc, "other", and personal property
     # tax are all invisible to PE (absolute values: negative "other" shrinks
     # our base relative to PE's just as surely)
+    # xw_fed_only_atl: federal above-the-line deductions the crosswalk can
+    # only hand TAXSIM inside nonprop (educator expenses, student loan
+    # interest, tuition), so a state that does not allow them (AL) cannot be
+    # matched: TAXSIM sees a smaller nonprop, not a deduction
+    # liab_niit is the federal net investment income tax: TAXSIM's Alabama
+    # federal tax deduction counts it twice (T31). ftc is the federal foreign
+    # tax credit, which neither external model takes as an input, so a state
+    # deducting federal tax after credits (AL) sees it and they do not
+    # xw_pe_passthru_misc is what the PE crosswalk sends as pass-through,
+    # estate and miscellaneous income (net ordinary losses included, see
+    # cross_model_pe_leg). PolicyEngine's Arkansas gross income omits all
+    # three (P13), so the exclusion predicate needs the amount
+    # eitc_inv_inc is the EITC disqualified-investment-income measure the
+    # state calculators test (st_eitc_inv_inc): TAXSIM's Minnesota WFC skips
+    # that test in 2019-2020 (T32). se1/se2 are each spouse's self-employment
+    # income: TAXSIM's Minnesota marriage credit pools business income across
+    # the spouses instead of crediting it to the one who earned it (T33).
+    # cdctc_shortfall is the part of the tentative federal care credit the
+    # federal tax-liability limit removes: TAXSIM's Nebraska low-income care
+    # credit applies that limit where the statute does not (T34). rebate is
+    # the federal recovery rebate credit: TAXSIM nets it out of the federal
+    # tax Iowa deducts in 2020, which Iowa's instructions forbid (T37).
+    # cdctc_takeup is the federal care-credit take-up draw, which state care
+    # credits share and neither external model has; ed_nonref is the
+    # nonrefundable education credit, which neither crosswalk can hand over
+    # (no education-expense input), so a state deducting federal tax sees it.
+    # liab_iit / liab_iit_net are our federal income tax before / after
+    # refundable credits, compared with TAXSIM's fiitax and PolicyEngine's
+    # pe_fed_income_tax in the federal-tax-deduction states, where any
+    # federal-tax disagreement flows straight into the state deduction.
+    # salt_prop is property tax paid: PolicyEngine gives separate filers the
+    # joint cap on Wisconsin's school property tax credit (P25)
     ours = ours %>%
       left_join(sampled %>%
                   mutate(n_dep_ge18 = (!is.na(dep_age1) & dep_age1 >= 18) +
                                       (!is.na(dep_age2) & dep_age2 >= 18) +
                                       (!is.na(dep_age3) & dep_age3 >= 18),
+                         # dependents 65+ (MD Form 502B extra exemption; T41)
+                         n_dep_ge65 = (!is.na(dep_age1) & dep_age1 >= 65) +
+                                      (!is.na(dep_age2) & dep_age2 >= 65) +
+                                      (!is.na(dep_age3) & dep_age3 >= 65),
+                         # dependents 24+ (never IRC 152(c) qualifying children;
+                         # KY family size) and the Tax-Data elective-deferral
+                         # placeholder (PA compensation; all zero until filled)
+                         n_dep_ge24 = (!is.na(dep_age1) & dep_age1 >= 24) +
+                                      (!is.na(dep_age2) & dep_age2 >= 24) +
+                                      (!is.na(dep_age3) & dep_age3 >= 24),
+                         elective_deferral = trad_contr_er1 + trad_contr_er2,
+                         # blind filers (MI line 9b special exemption; neither
+                         # external model receives blindness)
+                         blind_n = coalesce(blind1, 0) + coalesce(blind2, 0),
                          xw_unstripped_salt = salt_inc_sales + salt_pers,
                          xw_unhanded_item   = inv_int_item_ded_potential +
                                               other_item_ded_potential,
@@ -838,30 +1037,52 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
                            abs(inv_int_item_ded_potential) +
                            abs(casualty_item_ded_potential) +
                            abs(misc_item_ded_potential) +
-                           abs(other_item_ded_potential) + salt_pers) %>%
+                           abs(other_item_ded_potential) + salt_pers,
+                         xw_fed_only_atl = ed_exp + sl_int_ded + tuition_ded,
+                         # federal above-the-line deductions a Massachusetts-style
+                         # own base disallows (IRA, Keogh/SEP, tuition, above-the-
+                         # line charity, other), which reach TAXSIM inside nonprop
+                         xw_atl_disallowed_ma = trad_contr_ira + keogh_contr +
+                                                pmin(tuition_ded, agi.tuition_ded_limit) +
+                                                char_above_ded + other_above_ded,
+                         xw_pe_passthru_misc = part_scorp - part_se +
+                                               estate - estate_loss +
+                                               other_inc + other_gains,
+                         cdctc_shortfall = cdctc_potential - cdctc_nonref -
+                                           cdctc_ref,
+                         eitc_inv_inc = st_eitc_inv_inc(
+                           pick(txbl_int, exempt_int, div_ord, div_pref,
+                                txbl_kg, net_rent, net_estate))) %>%
                   select(id, filing_status, agi_stratum, agi, txbl_inc, eitc,
                          exempt_int, state_ref, age1, age2, gross_ss, n_dep,
-                         ui, txbl_int, ei1, ei2,
+                         ui, txbl_int, div_ord, div_pref, ei1, ei2,
+                         dep_age1, dep_age2, dep_age3, med_item_ded_potential,
                          txbl_pens_dist, txbl_ira_dist, other_inc, alimony,
-                         itemizing, n_dep_ge18, care_exp,
+                         itemizing, n_dep_ge18, n_dep_ge65, n_dep_ge24,
+                         elective_deferral, blind_n, n_dep_ctc, care_exp, kg_st, kg_lt,
                          xw_unstripped_salt, xw_unhanded_item,
-                         xw_pe_unhanded_item),
+                         xw_pe_unhanded_item, xw_pe_passthru_misc, liab_niit, ftc,
+                         xw_fed_only_atl, xw_atl_disallowed_ma, other_gains, sch_e, eitc_inv_inc, se1, se2,
+                         cdctc_shortfall, rebate, cdctc_takeup, ed_nonref,
+                         liab_iit, liab_iit_net, salt_prop),
                 by = 'id')
 
     for (model in yr_models) {
 
       if (model == 'taxsim') {
+        frame = sampled
         theirs = cross_model_taxsim_leg(sampled, states, yr, state_law,
                                         chunk_size = chunk_size) %>%
           rename(ext_liab = siitax)
       } else {
-        pe_sampled = sampled %>%
-          group_by(stratum) %>%
-          slice_head(n = ceiling(n_pe / n_distinct(sampled$stratum))) %>%
-          ungroup()
-        theirs = cross_model_pe_leg(pe_sampled, states, yr,
+        frame = sampled
+        theirs = cross_model_pe_leg(sampled, states, yr,
                                     venv_python = venv_python,
-                                    cache_dir   = cache_dir) %>%
+                                    # the run's own directory, not the shared
+                                    # federal cache: two runs at once (one
+                                    # state each) overwrote each other's PE
+                                    # i/o there on 2026-10-01
+                                    cache_dir   = file.path(out_dir, 'raw')) %>%
           rename(ext_liab = pe_state_income_tax)
       }
 
@@ -893,7 +1114,30 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
       }
 
       all_cells[[paste(model, yr)]] = comp$cells
+
+      # Weighted cells wherever the pinned vintage has this year's file.
+      # Pre-2022 records cannot borrow a later year's split: only ~55% of
+      # 2017-2021 ids reappear in 2022
+      if (!is.null(sw_root) &&
+          file.exists(file.path(sw_root, paste0('state_weights_', yr, '.csv.gz')))) {
+        state_wts = build_state_weights(frame %>% select(id, weight), yr,
+                                        method = 'interface',
+                                        states = states, root = sw_root)
+        weighted_cells[[paste(model, yr)]] =
+          cross_model_weighted_cells(comp$records, frame, state_wts)
+      }
     }
+  }
+
+  if (length(weighted_cells) > 0) {
+    weighted = bind_rows(weighted_cells)
+    weighted_path = file.path(out_dir, 'summary_weighted.csv')
+    if (file.exists(weighted_path)) {
+      weighted = read_csv(weighted_path, show_col_types = F) %>%
+        anti_join(weighted, by = c('model', 'state', 'year')) %>%
+        bind_rows(weighted)
+    }
+    write_csv(weighted %>% arrange(state, year, model), weighted_path)
   }
 
   cells = bind_rows(all_cells) %>%
@@ -910,4 +1154,48 @@ cross_model_run = function(states, years, models, n = 20000, n_pe = 1500,
   write_csv(cells, summary_path)
 
   return(cells)
+}
+
+
+#--------------------------------------------------------------------------
+# Standalone sampler tests. Run with:
+#   Rscript src/tests/state/test_state_cross_model.R
+#--------------------------------------------------------------------------
+
+if (sys.nframe() == 0L) {
+  suppressPackageStartupMessages(library(tidyverse))
+  source('./src/misc/rng.R')
+  cat('--- cross_model_sample tests ---\n')
+
+  set.seed(1)
+  pop = tibble(id = sample(1:900000, 60000), dep_status = 0, filer = 1,
+               become_filer_ctc = 0, become_filer_rebate = 0,
+               filing_status = sample(1:4, 60000, replace = T),
+               n_dep = rpois(60000, 0.6),
+               agi = rlnorm(60000, 10.8, 1.1) - 8000)
+
+  a = cross_model_sample(pop, n = 5000, allocation = 'equal')
+  b = cross_model_sample(pop %>% slice_sample(prop = 1), n = 5000,
+                         allocation = 'equal')
+  stopifnot(identical(sort(a$id), sort(b$id)))
+  cat('  [PASS] sample does not depend on row order or the global seed\n')
+
+  # Move 50 records' AGI across stratum lines (a federal fix): only records
+  # in the strata they leave or enter can change membership
+  moved = sample(pop$id, 50)
+  shifted = pop %>% mutate(agi = if_else(id %in% moved, agi * 1.4, agi))
+  c2 = cross_model_sample(shifted, n = 5000, allocation = 'equal')
+  shared = length(intersect(a$id, c2$id)) / nrow(a)
+  stopifnot(shared > 0.95)
+  cat(sprintf('  [PASS] 50 moved records keep %.1f%% of the sample\n',
+              100 * shared))
+
+  p = cross_model_sample(pop, n = 5000, allocation = 'proportional')
+  e = cross_model_sample(pop, n = 5000, allocation = 'equal')
+  sizes_e = count(e, stratum)$n
+  stopifnot(all(count(p, stratum)$n >= pmin(25, p$stratum_pop[!duplicated(p$stratum)])),
+            all(sizes_e == pmin(max(sizes_e), e$stratum_pop[!duplicated(e$stratum)])))
+  cat('  [PASS] allocations: proportional floor of 25, equal per stratum\n')
+
+  cat('\nAll tests passed.\n')
 }

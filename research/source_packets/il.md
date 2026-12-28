@@ -109,3 +109,18 @@ restrict by age.
   form calculation or TAXSIM where coverage matches.
 - Aggregate: once weights land, compare returns, net liability, EITC, and
   property-tax-credit totals to Illinois DOR statistics and SOI HT2.
+
+## Credit corrections, 2026-12-28
+
+- **Workers without children aged 18-24, or 65 and older, now get the state EITC from
+  TY2023.** 35 ILCS 5/212(b-5) and (b-10), added by P.A. 102-0700; 2023 IL-1040
+  instructions. The credit is 20% of the federal credit computed without its age limits.
+  All other federal tests still apply.
+- This uses a new parameter, `st_credits.eitc_childless_max_age`. Its default of -1 keeps
+  the federal maximum age, so other states are unchanged.
+- Still not modeled: filers with an individual taxpayer identification number, whom the
+  same act covers.
+- Tests IL-6a to IL-6d.
+- **Cross-model rerun, 2026-12-28.** Share of clean records within $100 of PolicyEngine:
+  0.995 to 0.998 in TY2023, 0.995 to 0.998 in TY2024 and 0.993 to 0.997 in TY2025. Of the
+  104 records whose tax changed, 98 are now within $15, up from 12.

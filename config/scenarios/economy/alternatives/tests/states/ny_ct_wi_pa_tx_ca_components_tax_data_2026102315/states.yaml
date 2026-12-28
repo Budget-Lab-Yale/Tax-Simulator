@@ -1,0 +1,8 @@
+# Computes state income taxes for NY CT WI PA TX CA, writing the state detail matrix and
+# the component file.
+
+jurisdictions:
+  value: NY CT WI PA TX CA
+
+detail:
+  value: 2

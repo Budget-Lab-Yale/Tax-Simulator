@@ -127,6 +127,8 @@ tryCatch({
         tax_law_id  = scenario_info$tax_law_id,
         output_path = scenario_info$output_path
       )
+      write_supplemental_coverage(output,
+                                  file.path(scenario_info$output_path, 'static'))
     }
 
     # --- Write mechanical outputs (skip for baseline) ---

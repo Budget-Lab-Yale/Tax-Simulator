@@ -190,6 +190,9 @@ item_include_prop_tax:
 item_include_pers_tax:
   value: 1
   reference: 'Schedule A "Taxes You CAN Deduct": personal property taxes'
+item_payroll_add_med:
+  value: 1
+  reference: 'Schedule A line 6: "the FICA tax (Social Security and Medicare) withheld on your income by your employer". The 0.9% Additional Medicare Tax is withheld by the employer as Medicare tax (W-2 box 6) on wages over $200,000, so it is part of the Medicare tax withheld'
 item_add_payroll:
   value: 1
   reference: 'Schedule A lines 6-7 "Taxes You CAN Deduct": "You can deduct the FICA tax (Social Security and Medicare) withheld on your income by your employer", plus federal self-employment tax and Tier 1 railroad retirement tax. Verified present in all nine booklets 2017-2025. This is what pushes many Alabama filers to itemize despite taking the federal standard deduction'
@@ -216,11 +219,25 @@ fed_tax_ded_less_ctc_ref:
 fed_tax_ded_less_ed_ref:
   value: 1
   reference: 'Worksheet line 4c, refundable American Opportunity credit (1040 line 29)'
+
+# Overtime premium and vehicle loan interest
+own_ot_ded_cap:
+  value:
+    '2017': 0
+    '2026': 1000
+    '2029': 0
+  reference: 'Ala. Code 40-18-15(a)(29), Act 2026-604 (HB 527); ADOR, https://www.revenue.alabama.gov/individual-corporate/overtime-premium-deduction-act-2026-604/: "the lesser of the actual overtime premium or a maximum annual amount of $1,000 per taxpayer", TY2026-2028, "regardless of whether they itemize". The act amends the deductions section, not the definition of adjusted gross income, so it is taken below Alabama AGI and leaves the sliding standard deduction unchanged [no TY2026 Form 40 published yet to confirm the line]'
+item_include_auto_int:
+  value:
+    '2017': 0
+    '2025': 1
+    '2029': 0
+  reference: '2025 Form 40 booklet, Schedule A line 11: "Effective for 2025 through 2028, individuals may deduct interest paid on a loan used to purchase a qualified vehicle", itemizers only; the $10,000 limit and the phase-out above $100,000 ($200,000 joint) match the federal ones, so the federal deduction amount is used [the phase-out reads federal rather than Alabama AGI]'
+
 # fed_tax_ded_less_ptc is deliberately NOT set: the net premium tax credit
 # (Schedule 3 line 9) appears nowhere on Alabama's worksheet, unlike
 # Missouri's. Nor do the recovery rebate credit or the refundable sick and
 # family leave credits.
-
 documented_not_modeled:
   medical_floor:
     reference: 'Alabama''s medical deduction floor is 4% of Alabama AGI, against the federal 7.5% of federal AGI. The model carries only the federal post-floor amount, so the extra 3.5 points of expenses Alabama would allow cannot be recovered, and the floor is applied to the wrong income base [understates Alabama itemized deductions, so overstates tax, for filers with medical expenses]'
@@ -230,11 +247,7 @@ documented_not_modeled:
     reference: 'From TY2025 the worksheet adds a line subtracting the federal refundable adoption credit (1040 line 30), the only structural change to the worksheet since 2018. Not a model variable'
   ty2021_act_2022_37_recomputation:
     reference: 'For TY2021 ONLY, the worksheet gained a Part II under Act 2022-37: the federal deduction is recomputed as if the child tax credit, earned income credit and child and dependent care credit had stayed at their December 31 2020 levels, and the taxpayer takes the GREATER of the actual-law and pre-ARPA figures. Not modeled -- it requires a full 2020-law federal recomputation on 2021 data [understates the deduction, so overstates Alabama tax, for TY2021 filers whose ARPA credits were large; concentrated among families with children]'
-  joint_federal_separate_alabama_apportionment:
-    reference: 'A couple filing jointly for federal purposes but separately in Alabama apportions the joint federal tax deduction by each spouse''s share of joint federal AGI (booklet p.8, identical wording all nine years). The model treats federally-joint couples as filing jointly in Alabama, so the apportionment never arises -- see the separate-return election note in the source packet'
   itemized_election_and_split:
     reference: 'Spouses filing separately must use the SAME method (standard or itemized) unless they lived apart all year, and neither may claim expenses the other paid. Not modeled, since separate Alabama returns are not modeled'
   casualty_floor_condition:
     reference: 'Schedule A applies the 10% casualty floor only where federal Form 4684 box B is checked, and otherwise no floor. The model carries the federal post-floor casualty amount'
-  vehicle_loan_interest:
-    reference: 'The TY2025 Schedule A adds a vehicle loan interest line. Not a model variable'

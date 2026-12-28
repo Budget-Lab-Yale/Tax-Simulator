@@ -2,7 +2,7 @@
 
 State: `IA`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-19`
+Last updated: `2026-10-08` (federal tax deduction corrected; 2020-21 collapse); previous: `2026-10-08` (child care credit base); previous: `2026-08-19`
 
 ## Scope
 
@@ -153,6 +153,73 @@ to $90,000.
   **retroactively to TY2021** (2021 Acts ch 177), and the credit is computed
   off the GROSS federal section 21 credit "without regard to whether or not
   the federal credit was limited by the taxpayer's federal tax liability".
+
+## The 2020-2021 collapse, 2026-10-08
+
+Iowa's cells fell from ~0.87 to 0.586 (TAXSIM 2020) and 0.632 (PolicyEngine 2021). Three causes, one ours.
+
+- **Ours: the federal tax deduction was reduced by refundable credits.** `ded.yaml` had `fed_tax_ded_less_eitc / _ctc_ref / _ed_ref / _ptc` = 1, citing the Expanded Instructions' EITC-first ordering. The instructions say the opposite: "Refundable credits on the federal 1040 may be included on IA 1040, line 31, to the extent federal income tax was paid by applying the federal refundable credits", with the worked example "The $1,500 federal tax liability paid by EITC for Tax Year 2020 is deductible on the 2020 Iowa return" (TY2020 and TY2021 editions, line 31). The deductible base is federal liability after nonrefundable credits, not reduced by the refundable credits that pay it. All four flags are now 0. For TY2021 the fully refundable child tax credit cannot reduce the base either; the federal calculator applies it against liability first (`ctc_nonref`, median $3,000 on families with children), so that part is added back (new generic `fed_tax_ded_add_ctc_nonref`; PolicyEngine's `ia_fedtax_deduction` makes the same correction). Tests IA-14, IA-14b. The ordering rule in the instructions decides only which credit is treated as having paid the tax, which matters for the cash-basis refund line we do not model.
+- **TAXSIM, T37 (2020):** it nets the recovery rebate credit ($1,800 per adult, the two 2020 payments) out of the deductible federal tax; Iowa's "New for 2020" says the payments are not "added back as part of your reportable federal income tax refund". Our taxable income was below TAXSIM's by exactly $1,800 / $3,600 on 1,144 clean records. Excluded by a row keyed on the rebate at the Iowa marginal rate.
+- **TAXSIM, T38 (2017-2020):** the $6,000 / $12,000 pension exclusion only at 65, where Iowa Code 422.7(31) says 55 (probe at 50 / 57 / 66; 113 of 117 affected 2019 records aged 55-64). Same pattern as Arkansas T29.
+- **PolicyEngine, P23 (2021+):** Iowa net income built without the federal $3,000 capital-loss limit (record 430290: a $24.4 million loss gives `ia_net_income` of -$24 million and zero tax).
+- **Both: the foreign tax credit** shrinks the deduction on our side and is not an input to either model (the Alabama class); input-coverage row through TY2022, when the deduction ends.
+
+Cells after: TAXSIM 0.904 / 0.914 / 0.925 / 0.926, PolicyEngine 0.839 / 0.833 / 0.986 / 0.987. Not closed. The 2017-2022 residual (misses of +-$100-$400 in both directions, 2019 modes +100 / -200 / -300) is not attributed; the next pass should start from the 2019 TAXSIM misses with `d_txbl` modes of 0 / +2,500 / +3,000 on families with dependents.
+
+## Child care credit base, 2026-10-08
+
+Federal base sweep (does the state credit read the federal credit before or after the federal tax-liability limit, Form 2441 line 9/9c vs line 11?), each read from the state's forms and statute. Iowa Code 422.12C(1): shares of the federal credit "without regard to whether or not the federal credit was limited by the taxpayer's federal tax liability". Worksheets read line 9 (2017-2018), line 10 (2021, ARPA), line 9c (2022+); the TY2019-2020 worksheet's "line 11" contradicts the statute, which governs. Now `cdctc_fed_base` = 1 in every year; the documented known difference is retired.
+
+## Closed, 2026-10-09
+
+Every 2017-2025 cell clears 0.95: TAXSIM 0.991 / 0.985 / 0.987 / 0.982,
+PolicyEngine 0.964 / 0.955 / 0.995 / 0.998 / 1.000 (runs ia_run_1009 and
+iats_run_1009).
+
+**Our fixes.**
+- *Reportable Social Security in the low-income and alternate-tax test.*
+  Through TY2022 the test income is Iowa net income plus the pension exclusion
+  plus reportable Social Security, computed on Iowa's worksheet at the
+  original 50% tier ($25,000 / $32,000 joint base, at most half the
+  benefits). We had used federal AGI, which carries the 85% tier, and taxed
+  older couples whom Iowa exempts. New `st_income_base` code 10; test IA-15.
+- *Single filers' low-income tax reduction* (form 41-146): tax may not exceed
+  test income less $9,000, or $24,000 at 65 or older. It had been left
+  unmodeled as binding only just above $9,000; at 65 or older it removed the
+  whole tax for PolicyEngine 2021 records 170871, 40486 and 118376. Encoded on
+  the alternate-tax ceiling with a 100% rate for single filers; test IA-16.
+
+**External.**
+- *P30:* PolicyEngine's federal tax deduction subtracts self-employment tax
+  and Additional Medicare Tax that its base never contained (record 293990,
+  2022: $88,308 short).
+- *P31:* PolicyEngine grants the $12,000 joint pension cap to each spouse.
+- *T42:* TAXSIM leaves the deductible half of self-employment tax in Iowa net
+  income and deducts federal income tax less the whole self-employment tax.
+- *T43:* TAXSIM never applies the $24,000 single threshold at 65 or older.
+- The all-state federal-tax-gap, education and foreign-tax-credit rows are now
+  keyed on the six deduction states; a foreign tax credit that zeroed our
+  deduction had escaped them (records 318344, 299962). A new PolicyEngine row
+  covers investment interest and other itemized deductions the harness cannot
+  pass (records 220684, 163276).
+
+**Open question.** Iowa's reportable Social Security worksheet (IA 1040
+instructions, Step 4) could not be retrieved. We add half the benefits to the
+income compared with the base, as the federal worksheet does; PolicyEngine
+does not. It matters only for Social Security recipients near the elderly
+thresholds.
+
+## Resampled-harness triage, 2026-10-16
+
+The id-keyed harness sample (decision S47) left IA PE 2022 at 0.941 (2,095 clean, 124 failing). Two causes:
+
+- **Shared joint pension cap (our bug, TY2017-2022).** Iowa Code 422.7(31) caps the exclusion at $12,000 for a
+  husband and wife filing jointly, and the 2022 IA 1040 line 21 instructions (Example 2) let a single eligible
+  spouse use the whole $12,000. We capped such couples at $6,000. New generic switch
+  `st_agi.pension_excl_joint_shared` (IA 1 for 2017-2022); tests IA-8b/IA-8c. E.g. PE record 91532 (ages 80/33,
+  $44,717 pension): we excluded $6,000, PE $12,000.
+- **PE crosswalk deduction class** (as CA/AR/DE): Iowa's own Schedule A items that the PE input cannot carry
+  (`xw_pe_unhanded_item`); known-differences row IA/policyengine 2021-2022.
 
 ## Known differences
 

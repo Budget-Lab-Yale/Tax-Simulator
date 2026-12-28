@@ -24,7 +24,7 @@ config/scenarios/tax_law/{path_provided}/*.yaml
 
 Every reform file overrides a baseline file at:
 ```
-config/scenarios/tax_law/baseline/{same_filename}.yaml
+config/scenarios/tax_law/default/{same_filename}.yaml
 ```
 
 Read both the reform and baseline versions of each file.

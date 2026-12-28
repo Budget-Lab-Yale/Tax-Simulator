@@ -2,7 +2,7 @@
 
 State: `PA`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-07-23`
+Last updated: `2026-10-22` (cross-model close-out); previous: `2026-10-08`
 
 > **Status note (as of 2026-07-23), kept from the packet's former Status line:**
 > baseline encoded; record-level worksheet tests complete
@@ -65,6 +65,52 @@ Full research notes with per-year citations: [research/raw/pa_research_core.md](
   forgiveness; forgiveness step-down (80% cell verified against SP Table 1);
   forgiveness at the exact Table 2 limit with exempt-interest additions;
   CDCTC 100% vs 30% years; WPTC on/off across 2025/2024.
+
+## Business class check, 2026-10-08
+
+Checked after New Jersey's business, partnership and S-corporation categories were split (NJ-BUS-1 Parts I-III). Pennsylvania is different, and the single floored business class is right: the PA-40 instructions (2024) report "the net profits (losses) from all other PA Schedules C and/or F and all business income amounts from partnerships, PA S corporations or limited liability companies reporting on PA-20S/PA-65 Schedules RK-1 or NRK-1 or federal Schedules K-1 on Line 4", and the worked example nets a sole proprietor's profit, an S-corporation share and a joint store loss into one Line 4 figure. `ob_bus_split` stays 0. Two documented approximations remain: pass-through RENTAL income and gains belong on Lines 6 and 5 but the PUF cannot separate them from business income, and each spouse's class is netted separately ("Do not take into account the spouse's loss"), which unit-level netting cannot reproduce.
+
+## Child care credit base, 2026-10-08
+
+Federal base sweep (does the state credit read the federal credit before or after the federal tax-liability limit, Form 2441 line 9/9c vs line 11?), each read from the state's forms and statute. Schedule DC (2022-2025) reads Form 2441 line 9a, the tentative credit; the DOR's $180-$630 range for TY2022 confirms it (30% of the tentative $600-$2,100). Now `cdctc_fed_base` = 1; the header's known difference is resolved. TY2022 refundability confirmed by the DOR press release of 2023-03-21.
+
+## Data-gap batch (2026-10-13)
+
+- Elective deferrals in compensation (72 P.S. 7301(d)) encoded through
+  `ob_comp_add_deferrals` on `elective_deferral1/2`, which resolve to
+  Tax-Data `trad_contr_er1/2` -- all zero in every vintage checked, so inert
+  until Tax-Data fills them, and then live without a runscript opt-in
+  (pre-registered annotate row). Tests PA-8a/b.
+- Tax Forgiveness eligibility income: the unobserved Schedule SP additions
+  read `nontax_support_inc` (gifts, inheritances, insurance proceeds,
+  educational assistance, nontaxable military pay, outside-household
+  support) -- NOT `hh_resources_inc`, since SP excludes Social Security,
+  unemployment, public assistance and child support; married-separate joint
+  eligibility income reads `spouse_agi_mfs`. Both inert. Tests PA-9a/b,
+  PA-10a..c.
+- PolicyEngine exempts PA pensions and IRAs only at age 65 (`is_retired`);
+  the form exempts distributions after qualifying for retirement at any plan
+  age. Noted for a synthetic probe before a row is added.
+- Spec: `research/state_tax/notes/datagap_spec_hi_ky_pa.md` §4.
+
+## Cross-model close-out, 2026-10-22
+
+No encoding change: every remaining difference is attributed to an external model or to an unobserved input.
+
+- T81 TAXSIM nets Schedule E and Form 4797 losses against other classes (PA-40 lines 4-8 floor each class at zero).
+  Probe: $5,000 rental or S-corporation loss against $50,000 of wages gives v32 45,000; capital and Schedule C
+  losses are floored correctly. The 2026-08-11 annotate row, promoted; new harness raw column `sch_e`.
+- Retirement distributions before retirement age (proxy, both models). PA exempts IRA distributions from 59 1/2
+  and employer pensions on retirement at any age, and taxes earlier distributions only above basis (contributions
+  PA already taxed). Retirement status and basis are unobserved, so we exempt every distribution. TAXSIM taxes all
+  of it unless the older spouse is 65+; PolicyEngine exempts IRAs from 59 1/2 and pensions from 65 (`is_retired`
+  default), per person.
+- TAXSIM leaves Schedule 1 other income out of PA income; we include the PUF field as the PA-40 line 8 proxy, which
+  also holds non-taxable items (proxy).
+- Schedule SP dependent children (both models proxy the relationship): PA counts a dependent child of any age; we
+  count every dependent, which overstates where an adult dependent is a parent; PolicyEngine counts qualifying
+  children only. Binds in TY2025.
+- Out-of-state municipal interest: our 25% assumption; PolicyEngine taxes none.
 
 ## Known differences
 

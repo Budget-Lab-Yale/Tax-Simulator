@@ -12,6 +12,14 @@ Tax-Simulator:
 # Dependency versions
 #---------------------
 
+# NOTE (2026-10-13): the default Tax-Data vintage predates the non-filer
+# rebuild and refit, and is not the vintage the default State-Weights was
+# fit on. A scenario computing state taxes must name an economy alternative
+# whose interfaces.yaml reads the Tax-Data vintage its State-Weights was fit on:
+# 2026102315_rebuild for the default State-Weights below, or
+# 2026092720_filer_refit_v2 for the dry run dryrun_B_2022_2023 (examples in
+# config/scenarios/economy/alternatives/tests/states/). Federal runscripts keep
+# working on the default.
 Tax-Data:
   type: model_data
   version: 1
@@ -53,10 +61,31 @@ Estate-Tax-Distribution:
 # phase4_state_weights_interface.md). Read by build_state_weights(method =
 # 'interface'); only rows with `states` pin it (parse_globals drops it for
 # federal-only rows, so no federal run depends on it). The default is the
-# Phase 4 dry run -- PROVISIONAL weights (arm B, 2022-2023 fitted, 2024-2025
-# carried); replace with the production vintage at Phase 4 P6.
+# Phase 4 P6 production vintage: arm C_10_warmB_pct (the percentile arm),
+# TY2017-2023 fitted, 2024-2097 carried on the TY2023 shares, fit on Tax-Data
+# 2026102315_rebuild -- so a state-mode row must read that Tax-Data vintage
+# (validate_state_weights_pins, src/data/state_weights.R). Bumped 2026-10-24
+# from the dry run dryrun_B_2022_2023 (arm B, 2022-2023 fitted, 2024-2025
+# carried, fit on 2026092720_filer_refit_v2).
 State-Weights:
   type: model_data
   version: 1
-  default_vintage: 'dryrun_B_2022_2023'
+  default_vintage: '2026102315_rebuild'
+  default_id: baseline
+
+# Supplemental inputs (decision S43): optional DATA columns for the state
+# calculator that the pinned Tax-Data vintage does not carry -- rent paid,
+# tenure, pension source, ... -- published by another model under the
+# supplemental-inputs file contract (research/state_tax/
+# supplemental_inputs_interface.md; consumer schema config/interfaces/
+# supplemental_inputs_schema.yaml). One entry per producer, marked by
+# `contract: supplemental_inputs`. Read by build_supplemental_inputs(); pinned
+# only by scenarios whose economy leg names a variable (states.yaml,
+# supplemental_inputs), so no other run depends on it. No default vintage while
+# the producer is provisional: a scenario that asks for one must set
+# affordability_index_vintage and _id in its interfaces.yaml.
+Affordability-Index:
+  type: model_data
+  version: 1
+  contract: supplemental_inputs
   default_id: baseline

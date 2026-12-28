@@ -48,7 +48,9 @@ aged_addl:
     '2023': 2960
     '2024': 5500
     '2025': 5660
-  reference: 'Through TY2023 this is one additional EXEMPTION for each of taxpayer and spouse aged 65 or older (inst_2023 p.9), worth the standard exemption amount. From TY2024 it becomes the SB 399 subtraction, MCA 15-30-2120(3)(g): "Taxpayers aged 65 and over receive a $5,500 subtraction from federal taxable income. If filing jointly and both spouses are 65 and over, the subtraction is equal to $11,000" (inst_2024 p.i) -- exactly per 65-plus person, indexed from TY2025 to $5,660 (form2_2025 p.1 line 6). Note there is no intermediate amount for a joint couple with one spouse 65+: they get $5,500'
+    '2026': 5810
+    '2027': 6020
+  reference: 'Through TY2023 this is one additional EXEMPTION for each of taxpayer and spouse aged 65 or older (inst_2023 p.9), worth the standard exemption amount. From TY2024 it becomes the SB 399 subtraction, MCA 15-30-2120(3)(g): "Taxpayers aged 65 and over receive a $5,500 subtraction from federal taxable income. If filing jointly and both spouses are 65 and over, the subtraction is equal to $11,000" (inst_2024 p.i) -- exactly per 65-plus person, indexed from TY2025 to $5,660 (form2_2025 p.1 line 6). Note there is no intermediate amount for a joint couple with one spouse 65+: they get $5,500. PRELIMINARY TY2026-2027, computed from the statutory formula: MCA 15-30-2120(7) multiplies $5,500 by June CPI-U of the prior year over June 2023 (322.561 / 305.109 for TY2026; 333.952 / 305.109 for TY2027) and rounds to $10. The same formula reproduces the published $5,660 for TY2025. CONFLICT: the 2026 and 2027 Publication 1 estimated-tax booklets still print $5,660, which appears to be carried-over text. Confirm against the 2026 Form 2'
 blind_addl:
   value:
     '2017': 2400

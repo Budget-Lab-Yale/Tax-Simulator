@@ -2,7 +2,7 @@
 
 State: `VT`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-13`
+Last updated: `2026-10-08` (child care credit base); previous: `2026-08-13`
 
 > **Status note (as of 2026-08-13), kept from the packet's former Status line:**
 > ENCODED 2026-08-13 (baseline/vt/, tests VT-1..VT-6b); cross-model not yet run
@@ -172,6 +172,27 @@ one-signed, so encoding without them would have guaranteed a large residual:
   40%-of-federal-taxable cap binds at $4,480, $81.07 charitable credit). This
   is the archetypal VT residual signature.
 
+## Child care credit base, 2026-10-08
+
+Federal base sweep (does the state credit read the federal credit before or after the federal tax-liability limit, Form 2441 line 9/9c vs line 11?), each read from the state's forms and statute. The refundable Low Income Child and Dependent Care Credit (32 V.S.A. 5828c through TY2021) is now MODELED (2026-10-08): 50% of the federal credit (Form 2441 line 11 in TY2017-2020, line 10 -- the full ARPA credit -- in TY2021), refundable, for federal AGI of $30,000 or less ($40,000 joint), taken instead of the 24% credit when it pays more (new generic `cdctc_lowinc_*`). Care must be from a provider accredited by the Agency of Human Services, which is unobserved; the ASSUMPTION is that all care qualifies (`cdctc_lowinc_qual_share` = 1), as in TAXSIM and PolicyEngine. Tests VT-6 (updated), VT-6c, VT-6d. VT PE 2021 cell 0.956 -> 0.970. The 24% and 72% credits read the claimed federal credit (Form 2441 line 11), as encoded.
+
+## Cross-model status (2026-10-14)
+
+CLOSED. Clean match within $100: TAXSIM 2017-2020 0.960 / 0.973 / 0.975 /
+0.975; PolicyEngine 2021-2025 0.978 / 0.955 / 0.975 / 0.976 / 0.974. The
+encoding did not change; the TAXSIM window was three TAXSIM issues:
+
+- T49: the long-open "+$111" is a flat $111.00 credit TAXSIM reports in
+  total credits but in no component, every year 2017-2020, single and joint
+  alike, unaffected by rent, at wages up to $22,500 (under 65) or $27,500
+  (65+). No Vermont credit has that shape (probe:
+  `output/probe/vt_111_probe.R`).
+- T50: TAXSIM does not model the 5% charitable contribution credit
+  (32 V.S.A. 5822(d), TY2018+).
+- T51: TAXSIM applies the 40% capital gains exclusion to all gains; the
+  40% branch reaches only non-securities assets held over three years, so we
+  (and PolicyEngine) apply the flat $5,000.
+
 ## Known differences (beyond the two machinery gaps)
 
 3%-of-AGI **minimum tax** over $150,000 AGI (77-2715-analogue 5822(a)(6); no
@@ -203,12 +224,17 @@ Schedule R, which the model does not compute).
    corroborated only by the 2017 IN-111's own structure. **Retrieve
    `IN-155-2017.pdf` and confirm before encoding**; if the term is the full
    SALT deduction (property tax included), `salt_addback` alone under-adds.
-2. **PE disagreement, TY2022 CDCC AGI cap.** PE sets an income limit in effect
-   for 2022 (citing Act 138 s.3 as retaining the 5828c cap); the 2022 booklet's
-   Schedule IN-112 Part II instructions impose **no** AGI cap and no
-   accreditation test. We follow the form. If PE is right, we overstate the
-   2022 CDCC for filers above $30,000/$40,000 AGI by up to 72% of the federal
-   credit. Worth 15 minutes against Act 138 text.
+2. **RESOLVED 2026-10-16 in PE's favour: TY2022 CDCC AGI cap.** Act 138 of
+   2022 (legislature.vermont.gov) sec. 3 raised 5828c to 72% and KEPT its
+   "less than $30,000 ($40,000 joint)" cap; sec. 2 struck child and dependent
+   care from the 24% credit in 5822(d) and sec. 8 repealed 5813(c). So in
+   TY2022 filers above the cap get no Vermont care credit at all. Act 72 of
+   2023 sec. 14 removed the cap from 1 Jan 2023. The 2022 booklet omits the
+   cap; the statute governs. Encoded as `cdctc_match` 0 / `cdctc_lowinc_rate`
+   0.72 for 2022 only. Found by the cross-model triage of the resampled
+   harness (S47): 77 of 135 failing VT PE 2022 records, cell 0.947 -> ~0.976.
+   The accreditation test remains the `cdctc_lowinc_qual_share` = 1
+   assumption.
 3. **PE disagreement, minimum-tax formula**: PE computes `3% x AGI - US-oblig
    interest`; the form reads `3% x (AGI - interest)`. Immaterial to us (we
    don't model it) but relevant when reading PE residuals.

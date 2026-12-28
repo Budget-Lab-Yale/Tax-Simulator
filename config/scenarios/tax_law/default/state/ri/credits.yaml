@@ -1,8 +1,26 @@
 ---
 # Rhode Island: credits. R.I.G.L. 44-30-2.6(c)(3)(E) closes the list -- only the
-# credits enumerated there may be taken against the personal income tax. Two are
-# PUF-representable: the refundable EITC match (RI Schedule EIC) and the
-# nonrefundable 25% child-and-dependent-care match (RI Schedule I).
+# credits enumerated there may be taken against the personal income tax. Three
+# are PUF-representable: the refundable EITC match (RI Schedule EIC), the
+# nonrefundable 25% child-and-dependent-care match (RI Schedule I), and from
+# TY2027 the refundable child tax credit.
+
+filing_status_mapper:
+  ctc_po_thresh:
+    '1': ctc_po_single
+    '2': ctc_po_joint
+    '3': ctc_po_single
+    '4': ctc_po_single
+  ctc_po_step:
+    '1': ctc_po_step_single
+    '2': ctc_po_step_joint
+    '3': ctc_po_step_single
+    '4': ctc_po_step_single
+  ctc_po_rate:
+    '1': ctc_po_rate_single
+    '2': ctc_po_rate_joint
+    '3': ctc_po_rate_single
+    '4': ctc_po_rate_single
 
 # Refundable EITC: a straight percentage of the federal earned income credit,
 # reported in the payments-and-credits block (RI-1040 line 14d), so it is fully
@@ -26,6 +44,59 @@ cdctc_refundable:
   value: 0
   reference: 'RI Schedule I line 22 caps the credit at RI income tax and it enters at RI-1040 line 9a (before-credit block) -- nonrefundable'
 
+# Child tax credit, TY2027+ (R.I.G.L. 44-30-104): $330 per child aged 18 or
+# under on December 31, refundable, with no limit on the number of children.
+# It is reduced by 20 percentage points for each step, or fraction of a step,
+# of Rhode Island AGI over the threshold. 20% of $330 is $66 per child per
+# step, so ctc_po_rate is 66 / step and the reduction applies per child.
+ctc_style:
+  value:
+    '2017': 0
+    '2027': 2
+  reference: 'R.I.G.L. 44-30-104, added by 2026 H 7127 Substitute A, Article 6 (FY2027 budget act), https://webserver.rilegislature.gov/BillText26/HouseText26/H7127Aaa.htm: "For tax years beginning on or after January 1, 2027". Style 2 = flat per-child amount with a stepped phase-out'
+ctc_young_amount:
+  value: 330
+  reference: 'R.I.G.L. 44-30-104(b): $330 for each child. Indexed from TY2028 with base year 2026, rounded down to a multiple of $5 (44-30-104(d)); no later amount is published, so $330 is carried forward'
+ctc_old_amount:
+  value: 0
+  reference: 'One amount for every child; there is no older-child tier'
+ctc_young_age_limit:
+  value: 18
+  reference: 'R.I.G.L. 44-30-104(a)(1): "eighteen years of age or under as of December 31 of the tax year"'
+ctc_max_child_age:
+  value: 18
+  reference: 'Same bound as ctc_young_age_limit, so no child falls into the older tier'
+ctc_po_single:
+  value: 88500
+  reference: 'R.I.G.L. 44-30-104(c)(1): single, married filing separately, head of household and qualifying widow(er)'
+ctc_po_joint:
+  value: 110640
+  reference: 'R.I.G.L. 44-30-104(c)(2): married filing jointly'
+ctc_po_step_single:
+  value: 2875
+  reference: 'R.I.G.L. 44-30-104(c)(1): 20 percentage points "for each two thousand eight hundred seventy-five ($2,875) (or fraction thereof)"'
+ctc_po_step_joint:
+  value: 3590
+  reference: 'R.I.G.L. 44-30-104(c)(2): 20 percentage points for each $3,590 or fraction thereof'
+ctc_po_rate_single:
+  value: 0.02295652173913043
+  reference: '20% x $330 / $2,875 = $66 per child per step (R.I.G.L. 44-30-104(c)(1)). Must be updated with the credit amount'
+ctc_po_rate_joint:
+  value: 0.018384401114206128
+  reference: '20% x $330 / $3,590 = $66 per child per step (R.I.G.L. 44-30-104(c)(2)). Must be updated with the credit amount'
+ctc_po_base:
+  value: 2
+  reference: 'R.I.G.L. 44-30-104(c): "adjusted gross income, as modified pursuant to 44-30-12" = Rhode Island AGI'
+ctc_po_per_child:
+  value: 1
+  reference: 'The percentage reduces the credit amount, so every child''s amount reaches zero at the fifth step whatever the number of children'
+ctc_po_round_up:
+  value: 1
+  reference: 'R.I.G.L. 44-30-104(c): "or fraction thereof"'
+ctc_refundable:
+  value: 1
+  reference: 'RI Division of Taxation, 2026 Summary of Legislative Changes, p.5: "creates a refundable $330 Child Tax Credit", https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-07/2026_summary_of_legislative_changes.pdf. The statute itself does not say refundable'
+
 documented_not_modeled:
   prop_tax_relief_credit:
     reference: 'RI-1040H Property Tax Relief Claim (R.I.G.L. 44-33): REFUNDABLE credit for 65+ or disabled claimants with household income at or below the statutory limit ($30,000 in TY2021), computed from property tax paid or 20% of rent. Property tax and rent are not in the PUF -- Tier-1-blocked class; the omission UNDERSTATES RI refunds to low-income seniors. PolicyEngine models it (ri_property_tax_credit), so expect a PE wedge concentrated on low-income aged units'
@@ -38,5 +109,3 @@ documented_not_modeled:
     reference: 'R.I.G.L. 44-30-18; RI Schedule II. Out-of-state income and tax not modeled (no multistate allocation)'
   schedule_cr_credits:
     reference: 'RI Schedule CR: historic residence (carryforward only from TY2017), scholarship-organization contributions, historic structures, New Qualified Jobs Incentive, Rebuild RI, motion picture / musical and theatrical production, Wavemaker Fellowship. All certificate-based business credits, nonrefundable, not PUF-representable'
-  future_ctc_and_surtax:
-    reference: 'Outside the 2017-2025 window: a refundable RI child tax credit ($330/child, age 18 and under, 20%-per-increment phase-out) from TY2027, and a taxable-income surtax of 1%/2%/3% over $1,000,000 phasing in TY2027-2029. Not encoded; simulations of 2026+ project 2025 law'

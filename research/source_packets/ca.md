@@ -2,7 +2,7 @@
 
 State: `CA`  
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-22`
+Last updated: `2026-10-08` (child care credit base); previous: `2026-08-22`
 
 > **Status note (as of 2026-08-16), kept from the packet's former Status line:**
 > resident regular IIT encoded; cross-model DONE 2026-08-16 -- all eight canonical-window cells clear the 95% bar (TAXSIM 0.969-0.985, PE 0.965-0.995); P1 production readiness still blocked
@@ -109,7 +109,7 @@ The generic implementation now stores row data keyed by state, tax year, inclusi
 
 ## P1 readiness
 
-See [California parameter analysis](research/state_tax/notes/ca_parameter_analysis.md) and [California P1 readiness analysis](research/state_tax/notes/ca_p1_readiness_analysis.md). A generic conformity gate now prevents invalid federal-reform results, but the required reference-law mechanism, material Schedule CA adjustments, and CalEITC/YCTC eligibility inputs remain release blockers. California should not be included in a production `states = all` run until those blockers are closed or a generic release gate excludes it.
+See [California parameter analysis](research/state_tax/notes/ca_parameter_analysis.md) and [California P1 readiness analysis](research/state_tax/notes/ca_p1_readiness_analysis.md). The reference-law mechanism for groups 1 and 2 is in place since 2026-10-13 (S44): both reference the enacted federal baseline, so a federal-reform scenario keeps CA's federal inputs at enacted law, and CA is enabled in `states=all`. Material Schedule CA adjustments and CalEITC/YCTC eligibility inputs remain documented data gaps (`research/state_tax/tax_data_gaps.csv`). California should not be included in a production `states = all` run until those blockers are closed or a generic release gate excludes it.
 
 ## Triage 2026-08-22 — the PolicyEngine dependent-age cliff
 
@@ -143,6 +143,10 @@ move to 0.9858 / 0.9835 / 0.9877 / 0.9786, and all eight now clear. This is the 
 a sweep of all 48 enabled jurisdictions finds an age effect in 23, though most
 of the others are unchecked against their own statutes and some genuinely do
 restrict by age.
+
+## Child care credit base, 2026-10-08
+
+Federal base sweep (does the state credit read the federal credit before or after the federal tax-liability limit, Form 2441 line 9/9c vs line 11?), each read from the state's forms and statute. FTB 3506 builds its own base in every year: expenses up to $3,000 / $6,000, limited by earned income, times the federal decimal on federal AGI (line 8), then the line 9 percentage chart, with no federal tax-liability limit; in TY2021 CA did not conform to ARPA. Now `cdctc_fed_base` = 2 (own recomputation) with the federal decimal parameters; it had taken the chart percentage of the CLAIMED federal credit, which paid nothing to families without federal tax and used the ARPA credit in 2021. Tests CA-17d/17e.
 
 ## Known differences
 

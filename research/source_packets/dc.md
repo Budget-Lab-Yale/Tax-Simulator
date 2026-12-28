@@ -2,7 +2,7 @@
 
 State: `DC`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-15`
+Last updated: `2026-12-28` (four corrections from the 2025 D-40 and the October 2026 notice); previous: `2026-12-26`
 
 > **Status note (as of 2026-08-15), kept from the packet's former Status line:**
 > ENCODED 2026-08-13 (baseline/dc/, tests DC-1..DC-10); cross-model TRIAGED 2026-08-15
@@ -63,8 +63,9 @@ Last updated: `2026-08-15`
   therefore very valuable; **full** SS / tier-1 RR subtraction at every age
   with no income test; **NO pension exclusion of any kind**; itemization
   coupled to the federal election with income taxes stripped and real property
-  taxes UNCAPPED, plus a DC-specific 5%-of-AGI-over-$200,000 reduction of the
-  non-protected components; a 2017-only per-exemption allowance with a stepped
+  taxes UNCAPPED, plus a DC-specific 5%-of-AGI-over-$200,000 ($100,000 married filing
+  separately; corrected 2026-10-16, had been $200,000 for all statuses) reduction
+  of the non-protected components; a 2017-only per-exemption allowance with a stepped
   phase-out; and a 40/70/100% federal EITC match for filers WITH children
   alongside a completely separate DC-formula credit for CHILDLESS workers.
 
@@ -145,8 +146,34 @@ project and worth noting: DC's PE parameters are unusually clean. PE covers
 TY2021+ for most items (so 2017-2020 rests on the booklets alone, all four
 read and identical to 2021), and its one apparent divergence -- the itemized
 limitation starting in 2021 -- is a coverage artifact, not a vintage claim
-(the 5%-over-$200,000 rule has been in force since 2011 and is printed in
+(the 5%-over-$200,000 rule, $100,000 for separate filers, has been in force since 2011 and is printed in
 every 2017-2025 booklet). **The real risk in DC is entirely on our side.**
+
+## Child care credit base, 2026-10-08
+
+Federal base sweep (does the state credit read the federal credit before or after the federal tax-liability limit, Form 2441 line 9/9c vs line 11?), each read from the state's forms and statute. D.C. Code 47-1806.04(c)(1): 32% of the federal credit "regardless of the amount of the credit actually used to offset federal tax liability"; D-40 reads Form 2441 line 9 (2017), line 10 or 11 (2021, the ARPA credit), line 9c (2024-2025). Now the tentative base (`cdctc_fed_base` = 1); the former documented known difference is retired. Test DC-9b.
+
+## Cross-model status 2026-10-15 (CLOSED)
+
+TAXSIM 2017-2020: 0.963 / 0.950 / 0.954 / 0.956. PolicyEngine 2021-2025:
+0.968 / 0.959 / 0.958 / 0.955 / 0.971.
+
+- **Our fix -- Calculation J dependent exemptions.** The combined-separate
+  columns (st_tax.R) gave each spouse only the personal exemption, so the
+  dependents' exemptions vanished and the split never beat joint filing.
+  Each column now takes its personal amount plus half of the rest of
+  st_exempt (columns sum to the joint total). Test DC-J1 (1,418.62 joint ->
+  1,218.62 split, TAXSIM's figure). KY/IA cells unchanged; DE PE +1-2pp.
+- **Our fix -- UI excluded from TY2021** (2021 booklet "What's New"; all
+  sources; taxable 2017-2020). Tests DC-U1/U2.
+- **TAXSIM:** T55 (childless EITC outside the federal 25-64 band -- the
+  D.C. credit requires section 32 eligibility), T56 (childless phase-out on
+  AGI instead of the greater of earnings or AGI).
+- **PolicyEngine:** P42 (childless separate filers paid the D.C. EITC;
+  section 32(d) bars them); separate filers with children (Tax-Data
+  n_dep_eitc = 0 for separate filers); Schedule H and KCCATC (omitted on
+  our side; pe_dc_ptc, pe_dc_kccatc); the >$12,000 loss addback paired with
+  the D-30 carve-out (pe_dc_loss_addback); out-of-state municipal interest.
 
 ## Known differences (largest first)
 
@@ -179,8 +206,8 @@ every 2017-2025 booklet). **The real risk in DC is entirely on our side.**
    `earned_credit_style 1` computes `min(curve(earned), curve(AGI))`, exact
    when both sit in the same region but **overstating** (by up to the full
    maximum, <= $649) for units whose earned income is still phasing in while
-   AGI is past the phase-out start. Compounded by the absent investment-income
-   disqualifier, which also overstates eligibility. (The age-65 ceiling was a
+   AGI is past the phase-out start. (The investment income limit was a second
+   gap; `earned_credit_inv_inc_limit` closed it on 2026-12-28.) (The age-65 ceiling was a
    third such gap; `earned_credit_age_max` closed it on 2026-08-12.)
 7. **CDCC base**: DC allows 32% "regardless of the amount actually used to
    offset federal tax liability"; we apply 32% to the post-limitation federal
@@ -207,9 +234,9 @@ every 2017-2025 booklet). **The real risk in DC is entirely on our side.**
     tests `st_agi` strictly (filer counts only); DC tax-table rounding
     (+/-$2-3); non-custodial parent EITC (Schedule N); other-state credit;
     Schedule U credits.
-12. **TY2026+ not encoded**: the DC Child Tax Credit ($1,000/child under 18,
-    47-1806.17) and the CDCC drop to 24.25% both begin TY2026. The 2025 booklet
-    confirms the CTC is "repealed for 2025".
+12. TY2026 law is in the last section. This item used to say that a $1,000
+    child tax credit and a cut in the care credit to 24.25% begin in TY2026.
+    Neither is current law.
 
 ## Uncertainties (in priority order)
 
@@ -253,8 +280,9 @@ every 2017-2025 booklet). **The real risk in DC is entirely on our side.**
 4. **The EITC ladder has no 85% step** -- both endpoints are booklet-confirmed
    (TY2024 prints `.70`, TY2025 "100% of federal EIC"), so no year in the
    window uses 85%. But the statute page carries "*includes amendments by
-   temporary legislation that will expire on September 25, 2026*", so the
-   TY2026 treatment is unsettled (outside the window).
+   temporary legislation that will expire on September 25, 2026*".
+   **Settled 2026-12-26:** D.C. Law 26-189 sets 85% for TY2026-2028 and 100%
+   from TY2029.
 5. TY2020/2021/2023 dependent-worksheet floor and increment values are the
    federal amounts DC conforms to by statute; those pages are font-mangled.
    TY2018/2019/2022/2024 were read directly and match federal exactly.
@@ -279,9 +307,10 @@ every 2017-2025 booklet). **The real risk in DC is entirely on our side.**
    filers without qualifying children, matching the federal rule -- so encode
    DC with `earned_credit_age_max` 64 alongside the age-25 minimum (and 18 in
    TY2021, where DC followed the ARPA relaxation). MN's packet flags the same
-   ceiling, so it is the second consumer. Still NOT encodable and still
-   overstating eligibility: the investment-income limit and the Schedule E /
-   Form 4797 exclusions.
+   ceiling, so it is the second consumer. The
+   investment income limit was encoded on 2026-12-28 (tests DC-15a/b). Still NOT
+   encodable and still overstating eligibility: the Schedule E / Form 4797
+   exclusions.
 10. 2017-2020 rate schedules rest on the booklets alone (PE starts at 2021).
     All four were read and print the identical (a)(10) schedule, and the
     statute confirms (a)(10) governs "taxable years beginning after December
@@ -294,3 +323,92 @@ every 2017-2025 booklet). **The real risk in DC is entirely on our side.**
   business carve-out.
 - Aggregate: blocked on weights. Benchmark against the DC CFO's *Tax Facts*,
   the OTR annual report individual income tax collections, and HT2.
+
+## TY2026 law, 2026-12-26
+
+Sources: D.C. Law 26-189 (FY2027 Budget Support Act of 2026,
+https://code.dccouncil.gov/us/dc/council/laws/26-189) and the Office of Tax and Revenue
+notice of tax changes (https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes).
+
+| Item | TY2026 | Status |
+|---|---|---|
+| EITC match, filers with children | 85% (TY2026-2028), then 100% | enacted |
+| Standard deduction, single / head / joint | $15,000 / $22,500 / $30,000 | enacted; set by the District through TY2029 |
+| Aged and blind add-on, married / unmarried | $1,650 / $2,050 | preliminary, 2026 D-40ES |
+| Childless-worker credit maximum | $664 | derived; phase-out start unpublished, $23,288 carried forward |
+| Care credit match | 32% | unchanged |
+| Tips, overtime, car-loan and senior deductions | allowed (denied in TY2025) | enacted, 47-1803.04(e)(3)-(6) |
+| Child tax credit | **none** | our reading; conflict below |
+
+- **Child tax credit: conflict.** D.C. Law 26-55 repealed the original $420 credit. The
+  temporary D.C. Law 26-89 created a $1,000 credit but expired on September 25, 2026.
+  The permanent act has no child credit and the agency notice lists none. The online code
+  still displays the original section. The 2026 D-40 will settle it; the fiscal impact
+  statement put the $1,000 credit at about $55 million a year.
+- **The four federal deductions are subtracted for every filer**, because the act lists
+  them with the teacher-expense deduction as deductions from gross income. Where the 2026
+  D-40 puts them is not yet known.
+- **The 2026 D-40ES prints the federal standard deduction** ($16,100 / $24,150 / $32,200).
+  It predates the act.
+- **Not modeled:** the credit for an owner's share of the unincorporated business
+  franchise tax, which replaces the income exclusion from TY2026.
+- Worksheet cases DC-11a to DC-12b.
+
+## Corrections, 2026-12-28
+
+Sources: the Office of Tax and Revenue notice of October 1, 2026 tax changes; the
+[2025 D-40](https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Form_030526.pdf);
+the [2025 D-40 booklet, revised August 2026](https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Book_082026_v1.pdf);
+D.C. Code [47-1803.02](https://code.dccouncil.gov/us/dc/council/code/sections/47-1803.02),
+[47-1801.04](https://code.dccouncil.gov/us/dc/council/code/sections/47-1801.04) and
+[47-1806.04](https://code.dccouncil.gov/us/dc/council/code/sections/47-1806.04).
+
+| Item | Was | Now | Tests |
+|---|---|---|---|
+| Interest on other states' municipal bonds | taxed in every year | taxed from TY2025 only (47-1803.02(a)(1)(B)) | DC-13a, DC-13b |
+| Standard deduction from TY2030 | District amounts carried forward | the federal deduction (47-1801.04(44)) | DC-14a, DC-14b |
+| Childless-worker credit | no investment income limit | the federal limit, $3,450 (2017) to $12,200 (2026) | DC-15a, DC-15b |
+| Notes on items not modeled | incomplete | the list below | |
+
+- **The PolicyEngine difference on municipal interest was our error for 2021-2024.** The
+  accepted-differences row is now limited to TY2025, the first year the interest is taxable.
+- **Investment income limits.** The booklets state the 2021 increase from $3,650 to
+  $10,000, the 2024 increase from $11,000 to $11,600, and $11,950 for 2025. The 2017-2019,
+  2022 and 2026 amounts are the federal ones, which the statute adopts by
+  requiring eligibility under IRC 32.
+- **Cross-model rerun, 2026-12-28.** The table gives the share of clean records within $100.
+  Both columns score the same records.
+
+  | Year | Model | Before | After |
+  |---|---|---|---|
+  | 2017 | TAXSIM | 0.968 | 0.968 |
+  | 2018 | TAXSIM | 0.959 | 0.958 |
+  | 2019 | TAXSIM | 0.957 | 0.957 |
+  | 2020 | TAXSIM | 0.957 | 0.956 |
+  | 2021 | PolicyEngine | 0.951 | 0.964 |
+  | 2022 | PolicyEngine | 0.949 | 0.968 |
+  | 2023 | PolicyEngine | 0.938 | 0.955 |
+  | 2024 | PolicyEngine | 0.938 | 0.955 |
+  | 2025 | PolicyEngine | 0.956 | 0.959 |
+
+- **TAXSIM pays the childless-worker credit over the investment income limit.** That is the
+  small fall in 2018-2020: seven records or fewer a year. The statute supports our figure.
+- **EITC at 100% for TY2025 is confirmed** by both the 2025 D-40 and the August 2026
+  booklet, which postdate the congressional disapproval resolution of February 2026
+  (P.L. 119-78).
+- **Child tax credit.** The 2025 booklet says the credit "is repealed for 2025", and the
+  October 2026 notice lists none for TY2026. This supports the reading above.
+- **Filing thresholds.** The District's own thresholds apply to TY2025-2029 only. We carry
+  them past 2029, which affects the count of filers and not tax.
+- **Not modeled, from these documents:**
+  - franchise tax deducted on the federal return, added back on D-40 line 5;
+  - pass-through entity tax deducted federally, added back from TY2026 by residents who
+    claim the credit for tax paid to another state;
+  - gain on small business stock excluded under IRC 1202, taxable from TY2025;
+  - Schedule H property tax credit: maximum $1,425 in 2025 (income limit $66,000, or
+    $90,000 at age 70) and $1,475 in 2026 ($67,600 and $92,100);
+  - Keep Child Care Affordable credit: $1,225 per child in 2026 (income limits $184,300,
+    or $92,100 for separate filers);
+  - health coverage payment: $845 per adult in 2026;
+  - new credits for vending generators (TY2026-2035) and home vehicle charging
+    (TY2027-2036, up to $1,000).

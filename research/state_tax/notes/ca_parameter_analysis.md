@@ -3,7 +3,7 @@ title: "California Individual Income Tax Parameter Analysis"
 role: notes
 workstream: state_tax
 status: current
-updated: 2026-08-19
+updated: 2026-11-10
 true_as_of: 2026-07-13
 sot: research/source_packets/ca.md
 supersedes: []
@@ -33,10 +33,10 @@ This analysis separates the regular resident tax from other amounts reported on 
 | Renter and child/dependent-care credits | Omitted | Need housing/care-expense and eligibility inputs |
 | AMT, credit limitation, special credits, health penalty, use tax | Omitted | Outside the regular-tax release; separately scoped |
 | Behavioral Health Services Tax | Encoded | 1% taxable-income surtax after nonrefundable credits; validated at the $1 million threshold |
-| Fixed/selective conformity | Framework implemented; CA bridges unavailable | Federal-reform runs fail until the 2015- and 2025-based California overlays are researched and validated |
+| Fixed/selective conformity | Implemented (decision S44, 2026-10-13) | California's conformity groups reference the enacted federal baseline, so a federal reform does not flow into California; the state YAML carries each departure from enacted federal law |
 | 540NR/part-year allocation and RDP pro formas | Omitted | Resident Form 540 scope only |
 
-The current state weights are still placeholders. No California aggregate can be treated as a revenue estimate until the weight work is complete.
+State weights are Tax-Data's production fit since 2026-10-24 (this sentence said placeholders until 2026-11-10). California aggregates are compared with Franchise Tax Board tables in `research/state_tax/aggregate/README.md`; they run high from TY2021 for a named cause, the unmodeled pass-through entity tax credit, so they are not yet revenue estimates.
 
 ## Sources And Research Rule
 
@@ -115,7 +115,7 @@ The personal, blind, senior, and dependent credits are now configured with the a
 
 CalEITC is refundable, has up to three qualifying-child categories, and uses a published annual $50 lookup table. It requires California withholding/self-employment earned income, a federal-AGI and California-earned-income limit, California residence conditions, and special rules for ITINs, combat pay, IHSS, and separated spouses. When earned income and AGI differ, FTB 3514 performs a second lookup subject to child-count-specific safe-harbor amounts, then chooses the specified result. The [2025 FTB 3514 booklet](https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html) documents this process; the [2022 instructions](https://www.ftb.ca.gov/forms/2022/2022-3514-instructions.html) show the same two-input method.
 
-The reusable, versioned independent-earned-credit table is now implemented. `config/scenarios/tax_law_state/baseline/ca/credit_tables.csv` stores all 20,738 nonzero FTB 3514 rows for 2017-25, including the 2017 footnote tails; `research/state_tax/scripts/refresh_ca_3514_tables.ps1` refreshes it from the official annual HTML. The generic calculator performs the earned-income lookup, the federal-AGI lookup above the annual child-count safe harbor, and selects the lower result. It uses the most recent published table for future years, so the 2025 table is an explicit carry-forward proxy after 2025. `n_dep_eitc`, `ei1 + ei2`, and federal AGI remain clearly documented proxies for California qualifying children, California earned income, and state eligibility.
+The reusable, versioned independent-earned-credit table is now implemented. `config/scenarios/tax_law/default/state/ca/credit_tables.csv` stores all 20,738 nonzero FTB 3514 rows for 2017-25, including the 2017 footnote tails; `research/state_tax/scripts/refresh_ca_3514_tables.ps1` refreshes it from the official annual HTML. The generic calculator performs the earned-income lookup, the federal-AGI lookup above the annual child-count safe harbor, and selects the lower result. It uses the most recent published table for future years, so the 2025 table is an explicit carry-forward proxy after 2025. `n_dep_eitc`, `ei1 + ei2`, and federal AGI remain clearly documented proxies for California qualifying children, California earned income, and state eligibility.
 
 ### Young Child And Foster Youth Credits
 

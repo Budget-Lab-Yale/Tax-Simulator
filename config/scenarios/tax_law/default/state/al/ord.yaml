@@ -47,10 +47,16 @@ brackets_married:
     '2017': [0.0, 1000.0, 6000.0]
   reference: 'Ala. Code 40-18-5(a); Form 40 booklets 2017-2025 p.30. Reconciliation at $100,000: 2% x 1,000 + 4% x 5,000 + 5% x 94,000 = $4,920, against the worksheet''s $4,918'
 
+# Separate Alabama returns from a joint federal return: a couple may file
+# separately in Alabama and keep the cheaper result (st_split.R)
+split_election:
+  value: 1
+  reference: 'Form 40 filing status 3 (married filing separate) is open to a couple who file jointly federally (booklet: "If a married couple elects to file a joint federal return and separate Alabama returns ..."). The schedule is split-neutral, but the standard deduction slide and the dependent exemption tiers key on each spouse''s own Alabama AGI, so an uneven couple can gain. Approximations: unobserved non-wage income halved between the columns; dependents ride with the first column; each column itemizes or not on its own'
+split_fed_tax_by_agi_share:
+  value: 1
+  reference: 'Form 40 booklet line 12 (TY2023, identical all nine years): on separate Alabama returns from a joint federal return "the federal income tax liability must be determined by a ratio of each spouse''s federal adjusted gross income to total joint federal adjusted gross income"'
 documented_not_modeled:
   tax_table_midpoint_rounding:
     reference: 'Alabama publishes a midpoint tax table for taxable income up to $100,000: the tax for a $100 band is computed at the band midpoint, so a filer at the bottom of a band pays about $2.50 more than the statutory schedule and one at the top about $2.50 less. The statutory schedule is encoded [differences of a few dollars per return below $100,000, averaging to roughly zero across a population]'
-  overtime_pay_exemption:
-    reference: 'Alabama exempted certain overtime pay from state income tax (commonly attributed to Act 2023-421). It appears NOWHERE in the Form 40 booklets -- zero occurrences of "overtime" in all nine text extractions -- because it operates through employer withholding and the state wage figure reported on Schedule W-2, so it never reaches the Form 40 instructions. UNVERIFIED: effective and sunset dates, whether it reaches only full-time hourly employees, what counts as exempt overtime, whether it is capped, and whether it has lapsed. A real hole for TY2024-TY2025 wage income [understates the exclusion, so overstates Alabama tax for overtime earners]. Must be resolved from the Schedule W-2 instructions or the act text before Alabama TY2024+ results are relied on'
   ty2026_parameters:
     reference: 'The TY2025 booklet is the latest published. No rate, bracket or bracket-bound change is reflected through TY2025, and nothing is indexed, so TY2025 law carries forward. Proposals to phase out the 2% bracket have circulated but none is confirmed enacted [UNVERIFIED for TY2026 onward]'

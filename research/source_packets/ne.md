@@ -2,7 +2,7 @@
 
 State: `NE`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-08-13`
+Last updated: `2026-10-08` (PE window); previous: `2026-10-08` (child care credit base); previous: `2026-10-07` (State EITC cross-check); previous: `2026-08-13`
 
 > **Status note (as of 2026-08-13), kept from the packet's former Status line:**
 > ENCODED 2026-08-13 (baseline/ne/, tests NE-1..NE-6b); cross-model not yet run
@@ -183,6 +183,39 @@ revisited first among all states**.
   $561.60 — a genuine cliff in the law, not an artifact.**
 - NE-5 the 2017 Additional Tax identity above.
 
+## PolicyEngine window, 2026-10-08
+
+The 2024 cell (0.918) was one thing: 23 misses of exactly $2,000 or $4,000, PolicyEngine paying Nebraska's new Child Care Tax Credit (Neb. Rev. Stat. 77-7201 to 77-7205, LB 754, TY2024+: $2,000 / $1,000 per child aged five or less by household income). The statute makes it an application credit approved in order received until $15 million a year is reached, for children in licensed care (or a subsidy provider, or households at or below poverty). We document it as not modeled (the cap is a small fraction of the eligible population and the care condition is unobserved); PolicyEngine pays it to any unit with care expenses (P24). The harness now exports `pe_ne_refundable_ctc` and a row excludes those records: 2024 0.918 -> 0.972, 2025 0.847 -> 0.943. The 2022-2023 cells (0.940 / 0.938) are not attributed: high-income itemizers and separate filers, diffuse +-$1,000-$4,000.
+
+## Child care credit base, 2026-10-08
+
+Federal base sweep (does the state credit read the federal credit before or after the federal tax-liability limit, Form 2441 line 9/9c vs line 11?), each read from the state's forms and statute. 77-2715.07(2): at or below $29,000 of federal AGI the credit is a REFUNDABLE share of the federal credit "whether or not the federal credit was limited by the federal tax liability" (Form 2441N recomputes it from expenses); above $29,000 a NONREFUNDABLE 25% of the federal credit allowed (1040N: Schedule 3 line 2). Now `cdctc_fed_base` = 1 with `cdctc_fed_base_switch_income` = 29000 and `cdctc_ref_agi_limit` = 29000. This resolves DECISIONS D1 (liability-limited base) and D2 (one refundability flag for both tiers), which had been forced by missing machinery. Tests NE-5c/5d.
+
+## State EITC cross-check, 2026-10-07
+
+The known-difference note said separate filers were barred from the Nebraska EITC. They are not: "If you
+file a Nebraska married, filing separately return, your ability to claim this credit depends on whether you
+are allowed the federal EIC on your federal married, filing separately return" (1040N booklet TY2021 line
+35, TY2024 line 42). The EITC follows the federal credit; the note now confines the bar to the care credit
+(joint-federal/separate-state filers).
+
+## Closed, 2026-10-09
+
+Every 2017-2025 cell clears 0.95 (TAXSIM 0.990-0.993; PolicyEngine 0.980 /
+0.976 / 0.974 / 0.988 / 0.988).
+
+**Our bug: the itemized rebuild ignored the federal SALT cap.** Form 1040N
+lines 7-9 start from the capped federal itemized total and subtract the
+Schedule A line 5a income tax "even if the total amount of state and local
+taxes was limited to $10,000" (2022 booklet line 8). We rebuilt the
+deduction from uncapped components. New `item_component_style` 3 (federal
+total less the full income tax); test NE-5e.
+
+**P26:** PolicyEngine keeps property tax up to the cap instead of subtracting
+the full income tax, so it understates tax for itemizers over the cap
+(record 294403, 2022: $37,379 against the form's zero). Excluded for
+itemizers whose taxes exceed the cap.
+
 ## Known differences
 
 **Tier 1.** School-district property tax credit (LB 1107, TY2020-2023) and
@@ -209,7 +242,7 @@ the model does not compute).
 threshold where the booklet implies the lower one; the "$5,000 of net Nebraska
 adjustments" alternative filing test is not representable; MFS aged/blind box
 conditions not gated; dependent-filer std floor/bonus duplicate federal
-indexed values and will drift from `tax_law/baseline/std.yaml` if that file is
+indexed values and will drift from `tax_law/default/std.yaml` if that file is
 revised.
 
 ## Uncertainties

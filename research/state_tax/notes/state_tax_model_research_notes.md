@@ -385,7 +385,7 @@ state layer, not the weighting layer.
 1. **Data (upstream/Tax-Data):** state weight matrix per record-year calibrated to SOI
    Historic Table 2 within AGI strata (split-weight method), delivered as an interface
    versioned like other dependencies. Without-state mode ignores it.
-2. **Tax law:** `config/scenarios/tax_law/baseline/states/{st}/*.yaml` (or
+2. **Tax law:** `config/scenarios/tax_law/default/states/{st}/*.yaml` (or
    `state_{st}_*.yaml`) using existing subparameter/indexation machinery; add new
    index series (state CPIs, GDP deflator) to `generate_indexes()`; adopt a
    `reference:` citation convention. Per-state conformity flags (starting point,

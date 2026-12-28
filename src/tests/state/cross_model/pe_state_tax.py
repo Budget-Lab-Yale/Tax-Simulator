@@ -11,7 +11,7 @@ src/tests/state/test_state_cross_model.R):
     pwages, swages, psemp, ssemp,
     taxable_interest, tax_exempt_interest,
     qualified_dividends, ordinary_dividends, stcg, ltcg,
-    pension_income, social_security, unemployment, rental, pass_through,
+    pension_income, ira_dist, social_security, unemployment, rental, pass_through,
     estate, misc_income, real_estate_taxes, mortgage_interest,
     charitable_cash, charitable_noncash, childcare_expenses
 
@@ -65,6 +65,12 @@ PRIMARY_VARS = {
     "stcg": ["short_term_capital_gains"],
     "ltcg": ["long_term_capital_gains"],
     "pension_income": ["taxable_pension_income", "pension_income"],
+    # IRA distributions travel separately: state pension exclusions differ on
+    # whether they qualify (MD Worksheet 13A excludes IRAs; PolicyEngine's MD
+    # pension sources are pensions and 401(k)/403(b) only). Folding them into
+    # pension income handed PolicyEngine an exclusion the form denies
+    # (2026-10-09: MD 2024 record 331632, $72,057 of IRA distributions)
+    "ira_dist": ["taxable_ira_distributions"],
     "social_security": ["social_security"],
     "unemployment": ["unemployment_compensation"],
     "rental": ["rental_income"],
@@ -77,6 +83,19 @@ PRIMARY_VARS = {
     "charitable_noncash": ["charitable_non_cash_donations"],
     "childcare_expenses": ["tax_unit_childcare_expenses", "childcare_expenses"],
 }
+# Tax-unit-level person inputs split evenly between spouses on a joint record
+EVEN_SPLIT_COLS = {"pension_income", "ira_dist"}
+# States whose PolicyEngine pension rules read taxable_private_pension_income
+# (an input PolicyEngine does not derive from taxable_pension_income, which we
+# set directly). The pension is copied into it -- the all-private reading our
+# calculator uses while the pension_public optional input is unpublished. MO:
+# MO-A Part 3 Section B saw no private pension at all, so PolicyEngine never
+# paid the $6,000 exemption (2026-10-22, MO 2024 record 155551). Scoped by
+# state because NE (closed) also reads the private component. MI: the Tier-1
+# retirement subtraction (born before 1946) reads the private and public
+# components, so PolicyEngine paid Tier-1 retirees no subtraction at all
+# (2026-10-22, MI 2024 record 313622)
+PE_PRIVATE_PENSION_STATES = {"MO", "MI"}
 # PE's generic state_income_tax INCLUDES local piggyback taxes for some
 # states. For MD, with no county input, PE defaults the county to
 # first-in-state (Allegany, ~3%), silently adding a county tax to every
@@ -84,6 +103,10 @@ PRIMARY_VARS = {
 # (verified empirically 2026-07-24, see research/raw/md_research_core.md §11).
 STATE_ONLY_LIAB_VARS = {
     "MD": "md_income_tax",
+    # P19: for Mississippi the generic state_income_tax does not subtract the
+    # TY2023+ child and dependent care credit that ms_income_tax does
+    # (2026-10-02 probe: state_income_tax 159, ms_income_tax 0, ms_cdcc 159)
+    "MS": "ms_income_tax",
 }
 
 OUTPUT_VARS = {
@@ -98,12 +121,28 @@ OUTPUT_VARS = {
     # (KD exclude predicates key on these columns being positive).
     "pe_ny_inflation_refund": ["ny_inflation_refund_credit"],
     "pe_va_rebate": ["va_rebate"],
+    # CO TABOR sales-tax refund, netted into state_income_tax. Whole-window
+    # exclusion through 2024 (tiers $153-$1,600); the 2025 tiers are $19-$59
+    # (x2 joint), so the 2025 KD row keys on this column clearing the $100
+    # match tolerance instead of excluding the state
+    "pe_co_sales_tax_refund": ["co_sales_tax_refund"],
+    # NJ child tax credit: the credit begins TY2022 but policyengine-us
+    # 1.775.7 pays it in 2020-2021 too (P11; the parameters start
+    # 2022-01-01); the 2021 KD row keys on this column
+    "pe_nj_ctc": ["nj_ctc"],
+    # AR Inflationary Relief credit: policyengine-us 1.775.7 pays $50/$100 in
+    # TY2023 where the DFA table pays $150/$300 (P12); the 2023 KD row keys on it
+    "pe_ar_inflation_relief": ["ar_inflation_relief_credit"],
     "pe_ga_surplus_rebate": ["ga_surplus_tax_rebate"],
     "pe_az_families_rebate": ["az_families_tax_rebate"],
     # WI nets the homestead credit (rent/property-tax based, one-sided for
     # us -- no rent data) into wi_income_tax; exported for the KD predicate.
     "pe_wi_homestead": ["wi_homestead_credit"],
     "pe_ct_rebate": ["ct_child_tax_rebate"],
+    # NE Child Care Tax Credit (77-7203, TY2024+): application-based, $15M
+    # first-come annual cap, licensed-care condition. PE pays it to every
+    # household with care expenses or at/below poverty; exported for the KD row
+    "pe_ne_refundable_ctc": ["ne_refundable_ctc"],
     "pe_ri_child_rebate": ["ri_child_tax_rebate"],
     # New Mexico ran THREE one-time 2021 rebates and PE nets all three into
     # state_income_tax for TY2021 only. The variables still compute nonzero
@@ -136,10 +175,85 @@ OUTPUT_VARS = {
     # TAXSIM leg as a Tier-1-blocked class (no rent in the PUF); PE models it
     # too and had no equivalent row until 2026-08-22.
     "pe_ri_property_tax_credit": ["ri_property_tax_credit"],
+    # MI-1040CR homestead credit and MI-1040CR-7 home heating credit, the MO
+    # property tax credit (all paid by PE on real_estate_taxes = salt_prop
+    # with no rent input; ours read the S43 overlays and are inert in the
+    # harness; home heating is outside our concept, S46), and the OR kicker
+    # guard (PE's prior-year base is an input the driver never passes, so it
+    # pays zero; the provision is deferred on our side, S46). 2026-10-13
+    "pe_mi_homestead": ["mi_homestead_property_tax_credit"],
+    "pe_mi_home_heating": ["mi_home_heating_credit"],
+    "pe_mo_property_tax_credit": ["mo_property_tax_credit"],
+    # Arizona Form 140PTC property tax credit (A.R.S. 43-1072, 65+ or SSI,
+    # very low household income): PE pays it on real_estate_taxes = salt_prop;
+    # ours is documented-not-modeled pending the rent / property-tax overlays
+    # (crosswalk item 1). 2026-10-20
+    "pe_az_property_tax_credit": ["az_property_tax_credit"],
+    # Montana Elderly Homeowner/Renter Credit (Form 2EC): PE pays it on
+    # real_estate_taxes = salt_prop; ours is documented-not-modeled pending the
+    # rent / property-tax overlays. 2026-10-21
+    "pe_mt_elderly_hrc": ["mt_elderly_homeowner_or_renter_credit"],
+    # PolicyEngine's federal charitable deduction, which its Massachusetts
+    # Part B deductions take in every year although the MA deduction was
+    # suspended TY2002-2022 (P53). 2026-10-21
+    "pe_charitable_deduction": ["charitable_deduction"],
+    # Massachusetts senior circuit breaker (Schedule CB): PE pays it on
+    # real_estate_taxes = salt_prop with no rent input; ours is
+    # documented-not-modeled pending the rent / property-tax overlays. 2026-10-21
+    "pe_ma_senior_cb": ["ma_senior_circuit_breaker"],
+    # New York's one-time supplemental payments issued in 2022-2023 (Tax Law
+    # 606(d)(8): 25% of the TY2021 Empire State EITC; 606(c-1)(4)-(5): a
+    # percentage of the TY2021 / TY2022 Empire State child credit), which PE
+    # nets into ny refundable credits for the base tax year (P5 class). PE's
+    # supplemental EITC takes 25% of the FEDERAL credit (P56). 2026-10-22
+    "pe_ny_supplemental_eitc": ["ny_supplemental_eitc"],
+    "pe_ny_additional_ctc": ["ny_additional_ctc"],
+    "pe_or_kicker": ["or_kicker"],
+    # Maine's 2025 affordability payment ($300 per person, H.P. 1491 Part T):
+    # a direct payment from a special revenue fund, not a tax credit, which PE
+    # nets into me_refundable_credits for TY2025 (P5 class). 2026-10-13
+    "pe_me_affordability_payment": ["me_affordability_payment"],
+    # Maine property tax fairness credit (36 M.R.S. 5219-KK): PE pays it on
+    # real_estate_taxes = salt_prop with no rent input; ours is documented-
+    # not-modeled pending the rent / property-tax overlays (crosswalk item 1)
+    "pe_me_ptfc": ["me_property_tax_fairness_credit"],
+    # New Mexico child day care credit (7-2-18.1): documented-not-modeled on
+    # our side (provider-payment base), refundable in PE. 2026-10-14
+    "pe_nm_cdcc": ["nm_cdcc"],
+    # New Mexico LICTR (7-2-14), so the MGI-class rows key on the rebate gap
+    "pe_nm_lictr": ["nm_low_income_comprehensive_tax_rebate"],
+    # Benefits PE SIMULATES from the household inputs. They enter New
+    # Mexico's LICTR modified gross income (7-2-2(L)); ours reads them from
+    # the hh_resources_inc overlay, unpublished. One SPM unit per record, so
+    # the spm_unit array is in record order like the tax-unit arrays
+    # West Virginia Homestead Excess Property Tax Credit (11-21-23),
+    # refundable, documented-not-modeled on our side. 2026-10-14
+    "pe_wv_heptc": ["wv_homestead_excess_property_tax_credit"],
+    # Hawaii: the N-311 flat amount for minor children supported by public
+    # agencies (unobserved on our side), and PE's own-tax SALT deduction
+    # (its simulated withholding; ours is the liability fixed point). 2026-10-15
+    "pe_hi_food_minor_child": ["hi_food_excise_credit_minor_child_amount"],
+    "pe_hi_salt": ["hi_salt_deduction"],
+    # D.C. Schedule H property tax credit (47-1806.06) and Keep Child Care
+    # Affordable credit (47-1806.15): refundable, omitted on our side (rent /
+    # licensed-facility expenses unobserved). 2026-10-15
+    "pe_dc_ptc": ["dc_ptc"],
+    "pe_dc_kccatc": ["dc_kccatc"],
+    # D.C. EITC, for the separate-filer rows (47-1806.04(f) follows IRC 32
+    # eligibility, which bars childless separate filers). 2026-10-15
+    "pe_dc_eitc": ["dc_eitc"],
+    # D.C. addback of pass-through losses above $12,000 (paired with the D-30
+    # unincorporated business carve-out), omitted on our side, modelled by PE
+    "pe_dc_loss_addback": ["dc_self_employment_loss_addition"],
+    "pe_tanf": ["tanf"],
+    "pe_ssi": ["ssi"],
     # PE's own federal results, used by the harness's clean-subset metrics
     "pe_fed_agi": ["adjusted_gross_income"],
     "pe_fed_taxable": ["taxable_income"],
     "pe_fed_eitc": ["eitc", "earned_income_tax_credit"],
+    # Federal income tax before refundable credits: compared with ours where a
+    # state deducts federal tax (AL, IA, LA, MO, MT, OR)
+    "pe_fed_income_tax": ["income_tax_before_refundable_credits"],
 }
 
 GROUP_PLURALS = {
@@ -149,6 +263,10 @@ GROUP_PLURALS = {
     "family": "families",
     "marital_unit": "marital_units",
 }
+
+
+# Input columns already reported missing, so each is warned about once
+_MISSING_INPUT_COLS = set()
 
 
 def resolve(candidates, required=True):
@@ -179,12 +297,25 @@ def build_situation(rows, year):
         joint = int(float(row["joint"])) == 1
         primary = f"p{rid}"
         members = [primary]
-        situation["people"][primary] = {"age": {yr: max(0, int(float(row["page"])))}}
+        # Head and spouse are INPUTS, set on every person. Left to its
+        # formula, PolicyEngine 1.775.7 picks them by age among the unit's
+        # members without regard to is_tax_unit_dependent, so an adult
+        # dependent became the "spouse" of a single filer (or the head of a
+        # separate filer) and drew per-head-or-spouse benefits -- AR's
+        # Inflationary Relief credit paid twice (2026-10-02, AR triage; the
+        # same inference behind what was filed as P9). Every person gets both
+        # flags because a partially supplied input vector falls back to the
+        # default for the rest (see the filing_status note below)
+        situation["people"][primary] = {"age": {yr: max(0, int(float(row["page"])))},
+                                        "is_tax_unit_head": {yr: True},
+                                        "is_tax_unit_spouse": {yr: False}}
 
         if joint:
             spouse = f"s{rid}"
             sage = int(float(row["sage"]))
-            situation["people"][spouse] = {"age": {yr: max(18, sage)}}
+            situation["people"][spouse] = {"age": {yr: max(18, sage)},
+                                           "is_tax_unit_head": {yr: False},
+                                           "is_tax_unit_spouse": {yr: True}}
             members.append(spouse)
 
         dep_ages = [a for a in str(row["dep_ages"]).split(";") if a != ""]
@@ -194,7 +325,17 @@ def build_situation(rows, year):
             ages.append(ages[-1] if ages else 10)
         for k, age in enumerate(ages[:n_dep]):
             child = f"c{rid}_{k}"
-            situation["people"][child] = {"age": {yr: max(0, age)}}
+            # Dependency is an INPUT: the record says who is claimed. Left to
+            # its formula, PolicyEngine 1.775.7 counts no one aged 18+ as a
+            # dependent (no qualifying-child-under-19/24 or qualifying-relative
+            # path), which silently removed every such dependent's federal
+            # $500 credit and every state per-dependent benefit -- the whole
+            # of what was filed as P9 (verified 2026-09-30: IL tax identical
+            # at dependent ages 17/18/19/23 once the flag is supplied)
+            situation["people"][child] = {"age": {yr: max(0, age)},
+                                          "is_tax_unit_dependent": {yr: True},
+                                          "is_tax_unit_head": {yr: False},
+                                          "is_tax_unit_spouse": {yr: False}}
             members.append(child)
 
         # Person-level money inputs
@@ -207,11 +348,34 @@ def build_situation(rows, year):
         group_values = {}
         for col, candidates in PRIMARY_VARS.items():
             var, entity = resolve(candidates)
-            val = float(row[col])
+            # .get: input files written before a column was added still load,
+            # but say so once -- a renamed or dropped column would otherwise
+            # zero that income on the PolicyEngine side for every record
+            if col not in row and col not in _MISSING_INPUT_COLS:
+                _MISSING_INPUT_COLS.add(col)
+                print(f"WARNING: input column '{col}' absent from the harness "
+                      f"input; treating it as 0", file=sys.stderr, flush=True)
+            val = float(row.get(col) or 0)
             if entity == "person":
+                # Pension and IRA income is held at tax-unit level, so who
+                # owns it is unobserved. Our state calculator pools it against
+                # both spouses' per-person exclusions, as TAXSIM does (probe
+                # 2026-10-02: AR joint 70/70, $20,000 pension -> both $6,000
+                # exemptions); handing it all to the head gave PolicyEngine one
+                # exclusion per couple. Split evenly to mirror the pooling
+                if joint and col in EVEN_SPLIT_COLS:
+                    situation["people"][primary].setdefault(var, {})[yr] = val / 2
+                    situation["people"][spouse].setdefault(var, {})[yr] = val / 2
+                    continue
                 situation["people"][primary].setdefault(var, {})[yr] = val
             else:
                 group_values.setdefault(entity, {})[var] = {yr: val}
+
+        if row["state"] in PE_PRIVATE_PENSION_STATES:
+            for person in [primary] + ([spouse] if joint else []):
+                pens = situation["people"][person].get("taxable_pension_income")
+                if pens is not None:
+                    situation["people"][person]["taxable_private_pension_income"] = dict(pens)
 
         # Group entities: one instance of each per record.
         #
@@ -273,6 +437,13 @@ def main():
         k: resolve(v, required=False)[0] for k, v in OUTPUT_VARS.items()
         if k != "pe_state_income_tax"
     }
+    # An extra that resolves to nothing is written as zeros, which silently
+    # disables any known-difference predicate keyed on it (a misnamed AR
+    # relief export did exactly that on 2026-10-01) -- say so in the log
+    missing = [k for k, v in extra_vars.items() if not v]
+    if missing:
+        print(f"pe_state_tax: WARNING no policyengine-us {PE_VERSION} variable "
+              f"for {missing}; writing zeros", file=sys.stderr, flush=True)
     liab_var = resolve(OUTPUT_VARS["pe_state_income_tax"])[0]
     # Entity of each extra, so PERSON-level variables are summed to the tax unit
     # instead of being read by tax-unit position. Indexing a person-indexed

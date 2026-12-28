@@ -40,7 +40,8 @@ test_state_calc = function() {
     'st_pct_credit', 'st_cli', 'st_ded_credit', 'st_age_credit',
     'st_retire_credit', 'st_senior_credit', 'st_jfc', 'st_forgive_credit',
     'st_percap_credit', 'st_marriage_credit', 'st_twoearner_credit',
-    'st_item_credit', 'st_stfc', 'st_lic', 'st_kg_credit'
+    'st_item_credit', 'st_stfc', 'st_lic', 'st_kg_credit', 'st_pov_credit',
+    'st_elderly_credit'
   )
   case_exercised = new.env()
   case_exercised$sets = list()
@@ -157,6 +158,38 @@ test_state_calc = function() {
            expect = list(st_eitc = 600, st_ctc = 240),
            label = 'IL-5 child credit as share of EITC')
 
+  # IL-6: from TY2023 workers without children aged 18-24 or 65 and over get
+  # the credit (35 ILCS 5/212(b-5)). Federal credit without an age test:
+  # 7.65% x 6,000 = 459 -> 20% = 91.80
+  run_case('IL', 2023,
+           list(age1 = 70, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 91.80),
+           label = 'IL-6a childless credit at 70')
+  run_case('IL', 2023,
+           list(age1 = 18, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 91.80),
+           label = 'IL-6b childless credit at 18')
+  run_case('IL', 2023,
+           list(age1 = 17, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 0),
+           label = 'IL-6c childless credit barred at 17')
+  run_case('IL', 2022,
+           list(age1 = 70, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 0),
+           label = 'IL-6d childless credit at 70 barred before 2023')
+
   #--------------------------------------------------------------------------
   # New York (IT-201)
   #--------------------------------------------------------------------------
@@ -177,10 +210,14 @@ test_state_calc = function() {
   # Household credit (Table 2, 7k-20k row, 4 exemptions): 60 + 15x3 = 105.
   # NYS EITC = 30%x5,000 - min(105, 78) = 1,422 (IT-215 line 15 caps the
   # household-credit reduction at remaining tax). ESCC (style 1, 2023+ ages
-  # 0-16): 33% x (1,000x2) = 660 (no phase-out; > $100x2 floor).
+  # 0-16): 33% x (1,000x2) = 660 (no phase-out; > $100x2 floor). The
+  # pre-TCJA federal credit is allowed in full: no federal tax, so all of it
+  # is additional child tax credit, capped at 15% x (20,000 - 3,000) = 2,550
+  # (IT-213 Worksheet C) -- hence the 20,000 of wages.
   # Liab = max(0, 78-105) - (1,422+660) = -2,082
   run_case('NY', 2024,
            list(agi = 20000, filing_status = 2, n_dep = 2,
+                wages1 = 20000, ei1 = 20000,
                 dep_age1 = 5, dep_age2 = 8, eitc = 5000),
            expect = list(st_txbl_inc = 1950, st_hh_credit = 105,
                          st_eitc = 1422, st_ctc = 660,
@@ -203,6 +240,88 @@ test_state_calc = function() {
                          liab_st_iit = 188175),
            label = 'NY-3 charitable-only limitation + full recapture')
 
+  # NY-10..13: the 2019 IT-201-I tax computation worksheets (pages 58-60),
+  # with the instructions' whole-dollar base amounts (hence the $1 tolerance).
+  #
+  # NY-10: single, AGI 1,085,550, TI 1,077,550 (worksheet 7). Tax on the rate
+  # schedule 72,524; line 6 is 1,288, the recapture at 6.85%, although the law
+  # table repeats the 8.82% bracket; 16% phased in
+  run_case('NY', 2019, list(agi = 1085550),
+           expect = list(st_txbl_inc = 1077550,
+                         st_tax_pre_credit = 72524 + 1288 +
+                           (0.0882 * 1077550 - 72524 - 1288) * 0.16),
+           tol = 1, label = 'NY-10 recapture in the top bracket')
+
+  # NY-11: joint, AGI 2,171,400, TI 2,155,350 (worksheet 4), line 6 = 2,193
+  run_case('NY', 2019, list(agi = 2171400, filing_status = 2),
+           expect = list(st_txbl_inc = 2155350,
+                         st_tax_pre_credit = 145448 + 2193 +
+                           (0.0882 * 2155350 - 145448 - 2193) * 0.321),
+           tol = 1, label = 'NY-11 joint recapture in the top bracket')
+
+  # NY-12: head of household, AGI 117,650, TI 106,450 (worksheet 8): the line
+  # 3 rate is 6.49% although taxable income is still in the 6.21% bracket
+  run_case('NY', 2019, list(agi = 117650, filing_status = 4),
+           expect = list(st_txbl_inc = 106450,
+                         st_tax_pre_credit = 1568 + 0.0621 * 74250 +
+                           (0.0649 * 106450 - 1568 - 0.0621 * 74250) * 0.2),
+           tol = 1, label = 'NY-12 taxable income below the recapture bracket')
+
+  # NY-13: single, AGI 1,080,000, TI 1,072,000 (worksheet 7): AGI over
+  # 1,077,550 brings in 8.82% although taxable income is below it
+  run_case('NY', 2019, list(agi = 1080000),
+           expect = list(st_txbl_inc = 1072000,
+                         st_tax_pre_credit = 13467 + 0.0685 * 856600 + 1288 +
+                           (0.0882 * 1072000 - 13467 - 0.0685 * 856600 - 1288) *
+                             0.049),
+           tol = 1, label = 'NY-13 AGI above the top bracket, taxable income below')
+
+  # NY-14: single, AGI 25,010,000, TI 25,002,000 in 2023: over $25 million of AGI
+  # the top rate applies to all income. This law table holds states with more
+  # brackets than New York, whose last bracket columns are empty for New York
+  run_case('NY', 2023, list(agi = 25010000),
+           expect = list(st_tax_pre_credit = 0.109 * 25002000),
+           label = 'NY-14 top rate on all income above $25 million')
+
+  # ME-IDX, LA-IDX: Maine's and Louisiana's amounts are entered through 2026 and
+  # indexed from 2027, on prices that grow 2.5 percent a year here. An index chain
+  # cannot start late, so i_measure runs from 2017 and only i_base_year waits.
+  # Maine rounds down to $50; its standard deduction is the federal one from 2027
+  indexed = function(st, name, years, status = 1) {
+    law %>%
+      filter(state == st, filing_status == status, year %in% years) %>%
+      arrange(year) %>%
+      pull(all_of(name))
+  }
+  stopifnot(
+    'ME-IDX exemption' =
+      all.equal(indexed('ME', 'st_exempt.personal_amount', 2025:2027),
+                c(5150, 5300, 5400)),
+    'ME-IDX standard deduction' =
+      all.equal(indexed('ME', 'st_ded.std_amount', 2025:2026), c(15000, 15700)),
+    'ME-IDX federal standard deduction from 2027' =
+      all.equal(as.numeric(indexed('ME', 'st_ded.std_equals_federal', 2025:2028)),
+                c(0, 0, 1, 1)),
+    'ME-IDX surcharge threshold' =
+      all.equal(indexed('ME', 'st_surtax.taxable_income_threshold', c(2026, 2028)),
+                c(1000000, 1050600)),
+    'ME-IDX surcharge threshold, separate is half of joint' =
+      all.equal(indexed('ME', 'st_surtax.taxable_income_threshold', 2026, status = 3),
+                750000),
+    'ME-IDX child credit under 6 is twice the other' =
+      all.equal(indexed('ME', 'st_credits.ctc_young_amount', 2026:2035),
+                2 * indexed('ME', 'st_credits.ctc_old_amount', 2026:2035)),
+    'LA-IDX exemption' =
+      all.equal(indexed('LA', 'st_exempt.personal_amount', 2025:2027),
+                c(12500, 12838, 13159)),
+    'LA-IDX joint exemption is twice the single one' =
+      all.equal(indexed('LA', 'st_exempt.personal_amount', 2024:2035, status = 2),
+                2 * indexed('LA', 'st_exempt.personal_amount', 2024:2035)),
+    'LA-IDX retirement exclusion' =
+      all.equal(indexed('LA', 'st_agi.pension_excl_65plus', 2025:2027),
+                c(12000, 12324, 12632))
+  )
+
   # NY-4: 2026 ESCC style 2: MFJ AGI 113,000, deps ages 2 and 6.
   # 1,000 + 500 = 1,500 minus 16.50 x floor(3,000/1,000) = 49.50 -> 1,450.50
   run_case('NY', 2026,
@@ -213,12 +332,52 @@ test_state_calc = function() {
 
   # NY-5: 2024 dependent-care credit (IT-216 Worksheet 1 share table): at
   # NYAGI 45,000 the share segment [40,000, 50,000) is flat at 1.00, so the
-  # NY credit equals the federal credit (500)
+  # NY credit equals its own federal-formula base, .20 x 2,500 = 500 (IT-216
+  # line 11, before any federal limitation)
   run_case('NY', 2024,
            list(agi = 45000, n_dep = 1, dep_age1 = 4, cdctc_nonref = 500,
-                care_exp = 2500),
+                wages1 = 45000, ei1 = 45000, care_exp = 2500),
            expect = list(st_cdctc = 500),
            label = 'NY-5 dependent-care share table')
+
+  # NY-6..9: ESCC style 1 with the IT-213 worksheet limits (ctc_fed_limit).
+  # NY-6: 2019 HoH, no income, one child aged 8: the pre-TCJA federal credit
+  # allowed is 0 (no tax, no earned income), so the $100 floor pays (line 15)
+  run_case('NY', 2019,
+           list(filing_status = 4, n_dep = 1, n_dep_ctc = 1, dep_age1 = 8),
+           expect = list(st_ctc = 100),
+           label = 'NY-6 ESCC floor at zero earnings')
+
+  # NY-7: 2017 HoH, wages 5,000, child aged 8, no federal tax: Worksheet C
+  # 15% x (5,000 - 3,000) = 300; 33% x 300 = 99 < $100 floor -> 100 (TAXSIM
+  # probe 2026-10-22: siitax -610 = EITC 510 + 100)
+  run_case('NY', 2017,
+           list(filing_status = 4, agi = 5000, wages1 = 5000, ei1 = 5000,
+                n_dep = 1, n_dep_ctc = 1, dep_age1 = 8),
+           expect = list(st_ctc = 100),
+           label = 'NY-7 ESCC earned-income limit')
+
+  # NY-8: 2019 MFJ, wages 10,000, children 2 and 8, no federal tax. Line 4
+  # counts both (federal CTC children under 17): 2,000, all refundable-side,
+  # capped at 15% x 7,000 = 1,050; prorated to the one child aged 4-16
+  # (lines 9-12): 525; x 33% = 173.25 (> $100 floor)
+  run_case('NY', 2019,
+           list(filing_status = 2, age2 = 40, agi = 10000, wages1 = 10000,
+                ei1 = 10000, n_dep = 2, n_dep_ctc = 2, dep_age1 = 2,
+                dep_age2 = 8),
+           expect = list(st_ctc = 0.33 * 1050 / 2),
+           label = 'NY-8 ESCC proration to children aged 4-16')
+
+  # NY-9: 2018 MFJ, earned income 20,000, three children 5/8/10, no federal
+  # tax: 15% x 17,000 = 2,550 < Schedule 8812 line 13 alternative (employee
+  # payroll tax 4,000 - EITC 500 = 3,500), so the full 3,000 is allowed:
+  # 33% x 3,000 = 990
+  run_case('NY', 2018,
+           list(filing_status = 2, age2 = 40, agi = 20000, wages1 = 20000,
+                ei1 = 20000, n_dep = 3, n_dep_ctc = 3, dep_age1 = 5,
+                dep_age2 = 8, dep_age3 = 10, liab_pr_ee = 4000, eitc = 500),
+           expect = list(st_ctc = 990),
+           label = 'NY-9 ESCC three-child payroll alternative')
 
   #--------------------------------------------------------------------------
   # Colorado (DR 0104)
@@ -230,6 +389,55 @@ test_state_calc = function() {
            list(agi = 60000, txbl_inc = 45400, char_cash = 1000),
            expect = list(st_agi = 44900, liab_st_iit = 44900 * 0.0425),
            label = 'CO-1 charitable subtraction + 2024 TABOR rate')
+
+  # CO-C1..C3 (2026-10-14): child care expenses credits, DR 0347.
+  # C1: 2019 HoH, federal AGI 30,000, federal credit as claimed 600 ->
+  # line 7 .50 (flat from 2019) -> 300, refundable
+  run_case('CO', 2019,
+           list(filing_status = 4, agi = 30000, wages1 = 30000, ei1 = 30000,
+                n_dep = 1, dep_age1 = 5, care_exp = 3000, cdctc_nonref = 600,
+                liab_bc = 1500),
+           expect = list(st_cdctc = 300),
+           label = 'CO-C1 child care credit, 50% of the federal credit')
+  # C2: the same unit in 2018 sits in the 2017-2018 Table A band
+  # $25,001-35,000 -> .30 -> 180
+  run_case('CO', 2018,
+           list(filing_status = 4, agi = 30000, wages1 = 30000, ei1 = 30000,
+                n_dep = 1, dep_age1 = 5, care_exp = 3000, cdctc_nonref = 600,
+                liab_bc = 1500),
+           expect = list(st_cdctc = 180),
+           label = 'CO-C2 child care credit, 2018 Table A .30 band')
+  # C3: low-income credit (Part IV): 2019 HoH, AGI 15,000, no federal tax, one
+  # child, expenses 3,000 -> 25% x min(3,000, 15,000) = 750 -> Table A $500
+  run_case('CO', 2019,
+           list(filing_status = 4, agi = 15000, wages1 = 15000, ei1 = 15000,
+                n_dep = 1, dep_age1 = 5, care_exp = 3000, cdctc_nonref = 0,
+                liab_bc = 0),
+           expect = list(st_cdctc = 500),
+           label = 'CO-C3 low-income child care credit, one-child cap')
+  # CO-F1 (2026-10-14): Family Affordability credit steps down 6.875% of the
+  # full amount per started $5,000 band over $15,000 (DOR ITT FATC 2025
+  # table: $20,001-25,000 -> $2,117 for a child 6-16). 2025 HoH, AGI
+  # 20,452, one child aged 10 (no CO CTC above age 5): 2,455 x (1 - 2 x
+  # 0.06875) = 2,117.44
+  run_case('CO', 2025,
+           list(filing_status = 4, agi = 20452, wages1 = 20452, ei1 = 20452,
+                n_dep = 1, dep_age1 = 10),
+           expect = list(st_ctc = 2455 * (1 - 2 * 0.06875)),
+           label = 'CO-F1 family affordability credit stepped phase-out')
+
+  # CO-F2: the expanded credit of HB26-1223 from TY2027, at the projected 195
+  # for a child 6-16. One started 5,000 over 16,000; nothing above 86,000
+  run_case('CO', 2027,
+           list(filing_status = 4, agi = 20452, wages1 = 20452, ei1 = 20452,
+                n_dep = 1, dep_age1 = 10),
+           expect = list(st_ctc = 195 * (1 - 0.06875)),
+           label = 'CO-F2a expanded family affordability credit')
+  run_case('CO', 2027,
+           list(filing_status = 4, agi = 86001, wages1 = 86001, ei1 = 86001,
+                n_dep = 1, dep_age1 = 10),
+           expect = list(st_ctc = 0),
+           label = 'CO-F2b expanded credit fully phased out')
 
   # CO-2: 2023 MFJ itemizer, AGI 500,000, fed taxable 460,000, itemized
   # 40,000 (SALT 10,000 = 3,000 income + 7,000 property), fed std 27,700.
@@ -262,18 +470,221 @@ test_state_calc = function() {
   # CO-4: 2024 MFJ, AGI 30,000, fed taxable 8,800, deps ages 3 and 7,
   # federal EITC 6,000. Tax = 8,800 x 4.25% = 374. EITC = 50% x 6,000 =
   # 3,000. CTC (style 2, tier 1 joint <= 35,000): 1,200 x 1 under-6.
-  # FATC: (3,200 + 2,400) x (95,000-30,000)/(95,000-25,000) = 5,200.
-  # Liab = 374 - (3,000 + 1,200 + 5,200) = -9,026
+  # FATC: the DR 0104CN joint table's $25,001-30,000 band, one started
+  # $5,000 step over $25,000: 2,980 (under 6) + 2,235 (6-16) = 5,215
+  # (corrected 2026-10-14 from a linear 5,200).
+  # Liab = 374 - (3,000 + 1,200 + 5,215) = -9,041
   run_case('CO', 2024,
            list(agi = 30000, txbl_inc = 8800, filing_status = 2, n_dep = 2,
                 dep_age1 = 3, dep_age2 = 7, eitc = 6000),
-           expect = list(st_eitc = 3000, st_ctc = 1200 + 5200,
-                         liab_st_iit = 8800 * 0.0425 - 9400),
+           expect = list(st_eitc = 3000, st_ctc = 1200 + 2980 + 2235,
+                         liab_st_iit = 8800 * 0.0425 - 9415),
            label = 'CO-4 EITC/CTC/FATC')
 
   #--------------------------------------------------------------------------
   # First broad-IIT rollout states
   #--------------------------------------------------------------------------
+
+  # AZ-X1 (2026-10-15): the age-65 exemption ($2,100 per taxpayer/spouse,
+  # Form 140 line 8) survives the TY2019 repeal of personal exemptions.
+  # TY2019 MFJ both 70, no other exemptions: st_exempt = 2 x 2,100
+  run_case('AZ', 2019,
+           list(filing_status = 2, age1 = 70, age2 = 70, agi = 60000,
+                txbl_pens_dist = 60000),
+           expect = list(st_exempt = 4200),
+           label = 'AZ-X1 age-65 exemption after the personal-exemption repeal')
+  # AZ-X2 (2026-10-15): TY2018 joint return with two dependents: personal
+  # exemption $6,600 (the with-dependents tier) + 2 x $2,300 (Form 140 line
+  # 41) = 11,200, TAXSIM's v33 exactly
+  run_case('AZ', 2018,
+           list(filing_status = 2, age1 = 40, age2 = 40, agi = 60000,
+                wages1 = 60000, ei1 = 60000, n_dep = 2, dep_age1 = 5, dep_age2 = 8),
+           expect = list(st_exempt = 11200),
+           label = 'AZ-X2 joint-with-dependents personal exemption + $2,300 dependents')
+  # AZ-X3 (2026-10-20): TY2021 single, taxable income 350,000 -- the 2021
+  # Form 140 booklet's own Table X example: regular tax 10,029 + 1% x 100,000
+  # = 11,029 (line 46a) plus the Prop. 208 surcharge 3.5% x 100,000 = 3,500
+  # (line 46b). The table's base 10,029 is the unrounded 10,029.25.
+  # AGI = 350,000 + the 12,550 standard deduction
+  run_case('AZ', 2021, list(agi = 362550),
+           expect = list(st_txbl_inc = 350000,
+                         liab_st_iit = 10029.25 + 1000 + 3500),
+           label = 'AZ-X3 TY2021 regular 1% + Prop. 208 surcharge = 4.5% top rate')
+  # AZ-X4 (2026-10-20): TY2023 single, AGI 200,000 including 40,000 net
+  # long-term gain (Form 140 lines 23-24: 25% x 40,000 = 10,000 subtracted,
+  # every gain treated as post-2011). Taxable = 200,000 - 10,000 - 13,850
+  # = 176,150 at 2.5%
+  run_case('AZ', 2023, list(agi = 200000, kg_lt = 40000),
+           expect = list(st_sub_capgain = 10000, st_txbl_inc = 176150,
+                         liab_st_iit = 176150 * 0.025),
+           label = 'AZ-X4 25% net long-term capital gain subtraction')
+  # AZ-X4b: the worksheet ignores short-term items. 40,000 LT gain with a
+  # 10,000 ST loss: the subtraction is still 25% x 40,000 = 10,000 (the ND/SC
+  # base would give 25% x 30,000). AGI 190,000; taxable 190,000 - 10,000 -
+  # 13,850 = 166,150
+  run_case('AZ', 2023, list(agi = 190000, kg_lt = 40000, kg_st = -10000),
+           expect = list(st_sub_capgain = 10000, st_txbl_inc = 166150),
+           label = 'AZ-X4b LT gain subtraction ignores a short-term loss')
+  # AZ-X5 (2026-10-20): the $100 amount is an age test. Two dependents aged 6
+  # and 10 with n_dep_ctc = 0 (as on some Tax-Data records): 2 x 100 = 200,
+  # not 2 x 25
+  run_case('AZ', 2023,
+           list(agi = 80000, n_dep = 2, n_dep_ctc = 0, dep_age1 = 6, dep_age2 = 10),
+           expect = list(st_dep_credit = 200),
+           label = 'AZ-X5 dependent credit young amount by age, not n_dep_ctc')
+  # AZ-X5b: from TY2026, 125 for a dependent under 17 and still 25 for others
+  run_case('AZ', 2026,
+           list(agi = 80000, n_dep = 2, dep_age1 = 6, dep_age2 = 18),
+           expect = list(st_dep_credit = 150),
+           label = 'AZ-X5b dependent credit from TY2026')
+  # AZ-X6 (2026-10-20): TY2025 MCTCP worksheet line 5 -- a single filer aged
+  # 70 subtracts the federal enhanced senior deduction (6,000) on item V.
+  # Taxable = 50,000 - 6,000 - 15,750 - the 2,100 age-65 exemption = 26,150;
+  # TY2024 has no such subtraction
+  run_case('AZ', 2025, list(agi = 50000, age1 = 70, senior_ded = 6000),
+           expect = list(st_subtractions = 6000, st_txbl_inc = 26150),
+           label = 'AZ-X6 TY2025 federal senior deduction subtracted')
+  run_case('AZ', 2024, list(agi = 50000, age1 = 70, senior_ded = 6000),
+           expect = list(st_subtractions = 0),
+           label = 'AZ-X6b no senior-deduction subtraction before TY2025')
+  # AZ-X6c: MCTCP lines 2-3 -- federal tips (4,000) and overtime (3,000)
+  # deductions subtracted in TY2025
+  run_case('AZ', 2025, list(agi = 60000, tip_ded = 4000, ot_ded = 3000),
+           expect = list(st_subtractions = 7000),
+           label = 'AZ-X6c TY2025 federal tips and overtime deductions subtracted')
+  # AZ-X6d (2026-10-22): MCTCP line 4 -- the federal vehicle-loan interest
+  # deduction (2,500), below the federal line since the PR #132 fix
+  run_case('AZ', 2025, list(agi = 60000, auto_int_ded = 2500),
+           expect = list(st_subtractions = 2500),
+           label = 'AZ-X6d TY2025 federal vehicle-loan interest deduction subtracted')
+  # S1A (2026-12-26): each state's treatment of the four federal Schedule 1-A
+  # deductions -- tips 4,000, overtime 3,000, vehicle-loan interest 1,000,
+  # senior 6,000 -- on either side of every start and end date
+  s1a = list(agi = 60000, tip_ded = 4000, ot_ded = 3000, auto_int_ded = 1000, senior_ded = 6000)
+  run_case('AZ', 2024, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A AZ TY2024 Schedule 1-A deductions allowed')
+  run_case('AZ', 2025, s1a, expect = list(st_subtractions = 14000),
+           label = 'S1A AZ TY2025 Schedule 1-A deductions allowed')
+  run_case('AZ', 2026, s1a, expect = list(st_subtractions = 13000),
+           label = 'S1A AZ TY2026 Schedule 1-A deductions allowed')
+  run_case('DC', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A DC TY2025 Schedule 1-A deductions allowed')
+  run_case('DC', 2026, s1a, expect = list(st_subtractions = 14000),
+           label = 'S1A DC TY2026 Schedule 1-A deductions allowed')
+  run_case('HI', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A HI TY2025 Schedule 1-A deductions allowed')
+  run_case('HI', 2026, s1a, expect = list(st_subtractions = 4000),
+           label = 'S1A HI TY2026 Schedule 1-A deductions allowed')
+  run_case('IN', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A IN TY2025 Schedule 1-A deductions allowed')
+  run_case('IN', 2026, s1a, expect = list(st_subtractions = 8000),
+           label = 'S1A IN TY2026 Schedule 1-A deductions allowed')
+  run_case('IN', 2027, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A IN TY2027 Schedule 1-A deductions allowed')
+  run_case('NY', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A NY TY2025 Schedule 1-A deductions allowed')
+  run_case('NY', 2026, s1a, expect = list(st_subtractions = 4000),
+           label = 'S1A NY TY2026 Schedule 1-A deductions allowed')
+  run_case('MI', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A MI TY2025 Schedule 1-A deductions allowed')
+  run_case('MI', 2026, s1a, expect = list(st_subtractions = 7000),
+           label = 'S1A MI TY2026 Schedule 1-A deductions allowed')
+  run_case('MI', 2028, s1a, expect = list(st_subtractions = 7000),
+           label = 'S1A MI TY2028 Schedule 1-A deductions allowed')
+  run_case('MI', 2029, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A MI TY2029 Schedule 1-A deductions allowed')
+  run_case('MT', 2024, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A MT TY2024 Schedule 1-A deductions allowed')
+  run_case('MT', 2025, s1a, expect = list(st_subtractions = 14000),
+           label = 'S1A MT TY2025 Schedule 1-A deductions allowed')
+  run_case('MT', 2026, s1a, expect = list(st_subtractions = 14000),
+           label = 'S1A MT TY2026 Schedule 1-A deductions allowed')
+  run_case('OR', 2024, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A OR TY2024 Schedule 1-A deductions allowed')
+  run_case('OR', 2025, s1a, expect = list(st_subtractions = 8000),
+           label = 'S1A OR TY2025 Schedule 1-A deductions allowed')
+  run_case('OR', 2026, s1a, expect = list(st_subtractions = 7000),
+           label = 'S1A OR TY2026 Schedule 1-A deductions allowed')
+  run_case('GA', 2025, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A GA TY2025 Schedule 1-A deductions allowed')
+  run_case('GA', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A GA TY2026 Schedule 1-A deductions allowed')
+  run_case('AL', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A AL TY2026 Schedule 1-A deductions allowed')
+  run_case('MN', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A MN TY2026 Schedule 1-A deductions allowed')
+  run_case('ME', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A ME TY2026 Schedule 1-A deductions allowed')
+  run_case('WI', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A WI TY2026 Schedule 1-A deductions allowed')
+  run_case('VA', 2026, s1a, expect = list(st_subtractions = 0),
+           label = 'S1A VA TY2026 Schedule 1-A deductions allowed')
+  # Georgia, HB 463: per person, 1,750 of tips and 1,750 of overtime premium.
+  # Tips 5,000 and 1,000 -> 1,750 + 1,000; overtime pay 9,000 and 3,000 is a
+  # premium of 3,000 and 1,000 -> 1,750 + 1,000. Total 5,500
+  ga_own = list(filing_status = 2, age1 = 40, age2 = 40, agi = 400000,
+                tips1 = 5000, tips2 = 1000, ot1 = 9000, ot2 = 3000)
+  run_case('GA', 2025, ga_own, expect = list(st_subtractions = 0),
+           label = 'S1A GA TY2025 no own tips or overtime subtraction')
+  run_case('GA', 2026, ga_own, expect = list(st_subtractions = 5500),
+           label = 'S1A GA TY2026 own caps per person, no income phase-out')
+  run_case('GA', 2029, ga_own, expect = list(st_subtractions = 0),
+           label = 'S1A GA TY2029 own subtractions ended')
+  # Alabama: the whole 6,000 of overtime pay exempt in TY2024 and half of it
+  # in TY2025; in TY2026 the premium of 2,000 is capped at 1,000 and comes off
+  # below AGI on top of the 2,500 standard deduction
+  al_own = list(agi = 50000, wages1 = 50000, ei1 = 50000, ot1 = 6000)
+  run_case('AL', 2023, al_own, expect = list(st_agi = 50000),
+           label = 'S1A AL TY2023 overtime taxable')
+  run_case('AL', 2024, al_own, expect = list(st_agi = 44000),
+           label = 'S1A AL TY2024 overtime exempt')
+  run_case('AL', 2025, al_own, expect = list(st_agi = 47000),
+           label = 'S1A AL TY2025 overtime exempt to June 30')
+  run_case('AL', 2026, al_own, expect = list(st_agi = 50000, st_ded = 3500),
+           label = 'S1A AL TY2026 overtime premium deduction with the standard deduction')
+  run_case('AL', 2029, al_own, expect = list(st_agi = 50000, st_ded = 2500),
+           label = 'S1A AL TY2029 overtime premium deduction ended')
+  # Alabama Schedule A line 11: a couple with 8,000 of mortgage interest and
+  # 3,000 of vehicle-loan interest itemizes 11,000, whether it files jointly
+  # or the two columns each claim half
+  al_auto = list(filing_status = 2, age1 = 40, age2 = 40, agi = 90000,
+                 wages1 = 50000, wages2 = 40000, ei1 = 50000, ei2 = 40000,
+                 mort_int_item_ded = 8000, auto_int_ded = 3000)
+  run_case('AL', 2024, al_auto, expect = list(st_item_ded = 8000),
+           label = 'S1A AL TY2024 vehicle-loan interest not itemized')
+  run_case('AL', 2025, al_auto, expect = list(st_item_ded = 11000),
+           label = 'S1A AL TY2025 vehicle-loan interest itemized')
+  # Montana to TY2023: the first spouse's 10,000 of restaurant tips come off,
+  # the second spouse's 2,000 earned elsewhere do not
+  mt_own = list(filing_status = 2, age1 = 40, age2 = 40, agi = 80000,
+                wages1 = 40000, wages2 = 40000, ei1 = 40000, ei2 = 40000,
+                tips1 = 10000, tips_lh1 = 1, tips2 = 2000, tips_lh2 = 0)
+  run_case('MT', 2023, mt_own, expect = list(st_subtractions = 10000),
+           label = 'S1A MT TY2023 hospitality tips exempt')
+  run_case('MT', 2024, mt_own, expect = list(st_subtractions = 0),
+           label = 'S1A MT TY2024 tip exemption repealed')
+  # Oregon SB 1507: earned income credit match 9% to 14%, and 12% to 17% with
+  # a child under 3
+  run_case('OR', 2025, list(agi = 15000, eitc = 1000, n_dep = 1, n_dep_ctc = 1, dep_age1 = 8),
+           expect = list(st_eitc = 90), label = 'S1A OR TY2025 EITC match')
+  run_case('OR', 2026, list(agi = 15000, eitc = 1000, n_dep = 1, n_dep_ctc = 1, dep_age1 = 8),
+           expect = list(st_eitc = 140), label = 'S1A OR TY2026 EITC match')
+  run_case('OR', 2026, list(agi = 15000, eitc = 1000, n_dep = 1, n_dep_ctc = 1, dep_age1 = 1),
+           expect = list(st_eitc = 170), label = 'S1A OR TY2026 EITC match, child under 3')
+  # AZ-X7 (2026-10-20): Increased Excise Tax Credit worksheet, TY2023.
+  # Joint, three dependents, AGI 20,000: 25 x (2 + 3) = 125, capped at 100.
+  # Single at AGI 12,000: 25; at 13,000: over the $12,500 limit, nothing
+  run_case('AZ', 2023,
+           list(filing_status = 2, age1 = 40, age2 = 40, agi = 20000, n_dep = 3,
+                dep_age1 = 3, dep_age2 = 6, dep_age3 = 9),
+           expect = list(st_percap_credit = 100),
+           label = 'AZ-X7 excise credit capped at $100 per household')
+  run_case('AZ', 2023, list(agi = 12000),
+           expect = list(st_percap_credit = 25, liab_st_iit = -25),
+           label = 'AZ-X7b excise credit, single under $12,500')
+  run_case('AZ', 2023, list(agi = 13000),
+           expect = list(st_percap_credit = 0),
+           label = 'AZ-X7c excise credit, single over $12,500')
 
   # AZ-1: 2025 single, AGI 100,000. Standard deduction is 15,750, leaving
   # 84,250 at the 2.5% flat rate.
@@ -296,6 +707,16 @@ test_state_calc = function() {
            expect = list(st_dep_credit = 118.75,
                          liab_st_iit = (201000 - 15750) * 0.025 - 118.75),
            label = 'AZ-3 dependent-credit phaseout')
+
+  # GA-IT1 (2026-10-15): Resident Itemizer Tax Credit, $300 per taxpayer for a
+  # Georgia itemizer from TY2024 (Form 500 line 19). TY2024 MFJ itemizing ->
+  # st_item_credit 600
+  run_case('GA', 2024,
+           list(filing_status = 2, agi = 300000, wages1 = 300000, ei1 = 300000,
+                itemizing = 1, item_ded = 40000, item_ded_ex_limits = 40000,
+                mort_int_item_ded = 30000, char_item_ded = 10000, char_cash = 10000),
+           expect = list(st_item_credit = 600),
+           label = 'GA-IT1 Resident Itemizer Tax Credit, two taxpayers')
 
   # GA-1: age-66 single with $5,000 wages and $60,000 pension income. The
   # $65,000 exclusion takes earned income first, then pension income. Taxable
@@ -339,6 +760,23 @@ test_state_calc = function() {
   run_case('GA', 2021, list(agi = 50000),
            expect = list(st_std_ded = 4600, liab_st_iit = 2282.75),
            label = 'GA-5 2021 pre-HB593 standard deduction')
+
+  # GA-6: from TY2026, $250 for each child under 6, no more than the tax
+  # (O.C.G.A. 48-7-29.27). Joint, children 3 and 8: one credit
+  run_case('GA', 2026,
+           list(agi = 90000, filing_status = 2, age2 = 40, n_dep = 2,
+                dep_age1 = 3, dep_age2 = 8),
+           expect = list(st_ctc = 250, st_credits_nonref = 250),
+           label = 'GA-6a 2026 child credit under 6')
+  run_case('GA', 2026,
+           list(agi = 9000, filing_status = 4, n_dep = 1, dep_age1 = 3),
+           expect = list(st_ctc = 250, liab_st_iit = 0),
+           label = 'GA-6b child credit is not refundable')
+  run_case('GA', 2025,
+           list(agi = 90000, filing_status = 2, age2 = 40, n_dep = 1,
+                dep_age1 = 3),
+           expect = list(st_ctc = 0),
+           label = 'GA-6c no child credit before 2026')
 
   # NC-1: at exactly $30,000 AGI in 2025, two qualifying children receive the
   # $2,500 table amount each. TI = 30,000 - 12,750 - 5,000 = 12,250.
@@ -403,6 +841,15 @@ test_state_calc = function() {
                          liab_st_iit = (50000 - 17500) * 0.05499),
            label = 'NC-5b 2018 pre-SB99 standard deduction')
 
+  # NC-6: mortgage interest plus property tax capped at $20,000 together
+  # (G.S. 105-153.5(a)(2)). 2025 single: mortgage interest 30,000, property
+  # tax 12,000 (itself capped at 10,000), charity 2,000 -> 20,000 + 2,000
+  run_case('NC', 2025,
+           list(agi = 200000, mort_int_item_ded = 30000,
+                char_item_ded = 2000, salt_prop = 12000),
+           expect = list(st_ded = 22000),
+           label = 'NC-6 combined mortgage and property tax cap')
+
   #--------------------------------------------------------------------------
   # Second broad-IIT rollout states
   #--------------------------------------------------------------------------
@@ -434,12 +881,84 @@ test_state_calc = function() {
                          liab_st_iit = 48000 * 0.0323),
            label = 'IN-3 universal aged exemption')
 
+  # IN-4: unemployment compensation deduction (IC 6-3-2-10, Schedule 2 line
+  # 10 worksheet). 2021 head of household (single base $12,000), federal AGI
+  # 217,854 of which 206,047 is unemployment: taxable = min(206,047,
+  # 0.5 x (217,854 - 12,000) = 102,927) -> deduction 103,120 (PolicyEngine
+  # record 57026)
+  run_case('IN', 2021,
+           list(agi = 217854, filing_status = 4, n_dep = 1, dep_age1 = 10,
+                wages1 = 11807, ei1 = 11807, ui = 206047),
+           expect = list(st_agi = 217854 - 103120),
+           label = 'IN-4 unemployment compensation deduction')
+  # IN-5: TY2017-2022 decoupled EIC (Schedule IN-EIC): at most two children
+  # and the single phase-out start for every status. 2022 joint, three
+  # children, earned income = AGI = 40,000, federal EIC 3,000 (claimed):
+  # Indiana recomputes with two children: 6,164 - 0.2106 x (40,000 -
+  # 20,130) = 1,979.38 -> 10% = 197.94 (9% before 2022)
+  run_case('IN', 2022,
+           list(agi = 40000, filing_status = 2, age2 = 35, wages1 = 40000,
+                ei1 = 40000, n_dep = 3, n_dep_eitc = 3, dep_age1 = 4,
+                dep_age2 = 7, dep_age3 = 10, eitc = 3000),
+           expect = list(st_eitc = 0.10 * (6164 - 0.2106 * (40000 - 20130))),
+           label = 'IN-5 decoupled EIC: two children, no joint bonus')
+  # IN-6: unified tax credit for the elderly, joint both 65+, line 1 income
+  # 5,373 (Table A, $3,000-$9,999 band) -> $80, refundable
+  run_case('IN', 2025,
+           list(agi = 5373, filing_status = 2, age1 = 67, age2 = 71,
+                txbl_pens_dist = 5373),
+           expect = list(st_elderly_credit = 80),
+           label = 'IN-6 unified tax credit for the elderly')
+
+  # KY-15 (2026-10-15): from TY2018 Schedule A is mortgage/investment
+  # interest, contributions and gambling/other -- no taxes, no medical -- and
+  # a federal NON-itemizer may itemize. TY2023 single, AGI 60,000, mortgage
+  # interest 6,000 + charity 1,000 + property tax 4,000 (not deductible):
+  # itemized 7,000 > the 2,980 standard deduction
+  run_case('KY', 2023,
+           list(agi = 60000, wages1 = 60000, ei1 = 60000, itemizing = 0,
+                mort_int_item_ded = 6000, char_item_ded = 1000, char_cash = 1000,
+                salt_prop = 4000),
+           expect = list(st_itemizing = 1, st_item_ded = 7000),
+           label = 'KY-15 post-2018 Schedule A components and independent election')
+
   # KY-1: 2025 single at MGI $16,000 is in the 90% family-size-credit band.
   # Tax is ($16,000 - $3,270) x 4% = $509.20; the credit is $458.28.
   run_case('KY', 2025, list(agi = 16000),
            expect = list(st_family_credit = 509.2 * 0.9,
                          liab_st_iit = 509.2 * 0.1),
            label = 'KY-1 family-size percentage-of-tax credit')
+  # KY-13a..c (2026-10-13): family size counts qualifying children only
+  # (KRS 141.066(1)(b)). A 72-year-old dependent parent does not count (size
+  # 1 -> 90% band, liab 50.92); a 10-year-old does (size 2 -> 100%, liab 0);
+  # a 22-year-old counts under the student proxy
+  run_case('KY', 2025, list(agi = 16000, n_dep = 1, dep_age1 = 72),
+           expect = list(liab_st_iit = 509.2 * 0.1),
+           label = 'KY-13a family size excludes a dependent parent')
+  run_case('KY', 2025, list(agi = 16000, n_dep = 1, dep_age1 = 10),
+           expect = list(liab_st_iit = 0),
+           label = 'KY-13b family size counts a qualifying child')
+  run_case('KY', 2025, list(agi = 16000, n_dep = 1, dep_age1 = 22),
+           expect = list(liab_st_iit = 0),
+           label = 'KY-13c family size counts a student-age child')
+  # KY-14a..d: married-separate living together (KRS 141.066(4)). TY2025 MFS
+  # AGI 12,000, std 3,270, 4% -> tax 349.20. Inert: size 1, 100% -> 0. Live
+  # with spouse AGI 12,000: size 2, MGI 24,000 in the 60% band -> credit
+  # 209.52, liab 139.68. Apart: back to 0. Spouse with no income: size 2 on
+  # MGI 12,000 -> 100% -> 0 (the has_ gate is what makes 14d differ in path)
+  run_case('KY', 2025, list(filing_status = 3, agi = 12000),
+           expect = list(liab_st_iit = 0),
+           label = 'KY-14a MFS family-size credit, overlay absent')
+  run_case('KY', 2025, list(filing_status = 3, agi = 12000, spouse_agi_mfs = 12000),
+           expect = list(st_family_credit = 349.20 * 0.6, liab_st_iit = 139.68),
+           label = 'KY-14b MFS living together combines spouse AGI (overlay live)')
+  run_case('KY', 2025, list(filing_status = 3, agi = 12000, spouse_agi_mfs = 12000,
+                            living_apart = TRUE),
+           expect = list(liab_st_iit = 0),
+           label = 'KY-14c MFS living apart keeps own income')
+  run_case('KY', 2025, list(filing_status = 3, agi = 12000, spouse_agi_mfs = 0),
+           expect = list(liab_st_iit = 0),
+           label = 'KY-14d MFS spouse with no income still counts in family size')
 
   # KY-2: 2017 graduated schedule (2/3/4/5/5.8/6%), single, AGI 50,000.
   # Std ded 2,480 -> taxable 47,520 -> $280 + 5.8% x 39,520 = 2,572.16;
@@ -499,6 +1018,25 @@ test_state_calc = function() {
            expect = list(st_agi = 28890,
                          liab_st_iit = (28890 - 2530) * 0.05),
            label = 'KY-8 pension exclusion cap')
+  # KY-12a..c (2026-10-13): Schedule P Part I pre-1998 government service is
+  # excluded in full outside the $31,110 cap, from the pension_public and
+  # pension_public_pre1998_share overlays. 12a: 40,000 public, 25% pre-1998
+  # -> 10,000 exempt + min(30,000, 31,110) -> st_agi 20,000, liab 873.50.
+  # 12b: no pre-1998 service -> the cap only (= KY-8). 12c: plus a 5,000 IRA
+  # -> Part II 35,000 -> 31,110; total 41,110 -> st_agi 23,890, liab 1,068
+  run_case('KY', 2018, list(agi = 60000, txbl_pens_dist = 40000,
+                            pension_public = 40000, pension_public_pre1998_share = 0.25),
+           expect = list(st_agi = 20000, st_sub_pens = 40000,
+                         liab_st_iit = (20000 - 2530) * 0.05),
+           label = 'KY-12a pre-1998 government pension excluded outside the cap (overlay live)')
+  run_case('KY', 2018, list(agi = 60000, txbl_pens_dist = 40000,
+                            pension_public = 40000, pension_public_pre1998_share = 0),
+           expect = list(st_agi = 28890, liab_st_iit = (28890 - 2530) * 0.05),
+           label = 'KY-12b post-1998 government pension takes the cap only')
+  run_case('KY', 2018, list(agi = 65000, txbl_pens_dist = 40000, txbl_ira_dist = 5000,
+                            pension_public = 40000, pension_public_pre1998_share = 0.25),
+           expect = list(st_agi = 23890, liab_st_iit = (23890 - 2530) * 0.05),
+           label = 'KY-12c pre-1998 exemption with an IRA in the capped pool')
 
   # KY-9: 2023 aged credit ($40, Schedule ITC Section B, unchanged from
   # the 2017 four-box system): single 70, AGI 30,000 ->
@@ -513,6 +1051,16 @@ test_state_calc = function() {
   run_case('KY', 2024, list(agi = 40000, cdctc_nonref = 600),
            expect = list(st_cdctc = 120, liab_st_iit = 1473.60 - 120),
            label = 'KY-10 CDCTC 20% match')
+
+  # KY-11: TY2021 Form 2441-K: pre-ARPA recomputation limited by federal tax.
+  # Single, one child, wages = AGI = 30,000, expenses 3,000, ARPA federal
+  # credit 1,500, federal tax 500: min(.27 x 3,000 = 810, 500) x 20% = 100
+  run_case('KY', 2021,
+           list(agi = 30000, wages1 = 30000, ei1 = 30000, n_dep = 1,
+                dep_age1 = 4, care_exp = 3000, cdctc_ref = 1500,
+                liab_bc = 500),
+           expect = list(st_cdctc = 100),
+           label = 'KY-11 TY2021 Form 2441-K pre-ARPA, liability-limited')
 
   # KY-11: 2017 combined-return itemizers: wages 60,000/40,000, federal
   # itemized 20,000 divided by income share (Schedule A rule): columns
@@ -532,6 +1080,19 @@ test_state_calc = function() {
            expect = list(st_exempt = 5800, st_eitc = 300,
                          liab_st_iit = (50000 - 5800) * 0.0425 - 300),
            label = 'MI-1 exemption and refundable EITC')
+  # MI-12 (2026-10-13): blind special exemption (MI-1040 line 9b, $3,400 in
+  # 2025) from the Tax-Data blind1 column: exemption 5,800 + 3,400 = 9,200
+  run_case('MI', 2025, list(agi = 50000, eitc = 1000, blind1 = 1),
+           expect = list(st_exempt = 9200,
+                         liab_st_iit = (50000 - 9200) * 0.0425 - 300),
+           label = 'MI-12 blind special exemption')
+  # MI-13 (2026-10-22): Schedule 1 line 2 adds back the federal deduction
+  # for half of self-employment tax. 2025 single, AGI 46,468 after a 3,532
+  # deduction: Michigan income 50,000, less the 5,800 exemption
+  run_case('MI', 2025, list(agi = 46468, liab_seca_er = 3532),
+           expect = list(st_additions = 3532,
+                         liab_st_iit = (50000 - 5800) * 0.0425),
+           label = 'MI-13 half of SE tax added back')
 
   # MI-2: 2019 Tier 1 (born before 1946 = age 74+): single 75, pension
   # 60,000 capped at the Form 4884 maximum 52,808; senior investment cap
@@ -544,6 +1105,21 @@ test_state_calc = function() {
            expect = list(st_agi = 65000 - 52808 - 750,
                          liab_st_iit = (65000 - 52808 - 750 - 4400) * 0.0425),
            label = 'MI-2 Tier 1 pension cap')
+  # MI-11a/b (2026-10-13): Tier 1 public pensions are unlimited (MCL
+  # 206.30(9)(a); Form 4884 Section A) from the pension_public overlay. 11a:
+  # all 60,000 public -> subtracted in full -> st_agi 4,250 -> no tax. 11b:
+  # 30,000 public + private up to the cap less public = 52,808 (= MI-2)
+  run_case('MI', 2019,
+           list(agi = 65000, age1 = 75, txbl_pens_dist = 60000,
+                txbl_int = 5000, pension_public = 60000),
+           expect = list(st_sub_pens = 60000, st_agi = 4250, liab_st_iit = 0),
+           label = 'MI-11a Tier 1 all-public pension unlimited (overlay live)')
+  run_case('MI', 2019,
+           list(agi = 65000, age1 = 75, txbl_pens_dist = 60000,
+                txbl_int = 5000, pension_public = 30000),
+           expect = list(st_agi = 65000 - 52808 - 750,
+                         liab_st_iit = (65000 - 52808 - 750 - 4400) * 0.0425),
+           label = 'MI-11b Tier 1 mixed pension: the cap bounds public plus private')
 
   # MI-3: 2019 Tier 2 (born 1946-1952 = ages 67-73): single 68, pension
   # 30,000 capped at 20,000 (the 67+ Michigan Standard Deduction amount,
@@ -551,6 +1127,10 @@ test_state_calc = function() {
   run_case('MI', 2019, list(agi = 40000, age1 = 68, txbl_pens_dist = 30000),
            expect = list(st_agi = 20000),
            label = 'MI-3 Tier 2 $20k cap')
+  run_case('MI', 2019, list(agi = 40000, age1 = 68, txbl_pens_dist = 30000,
+                            pension_public = 30000),
+           expect = list(st_agi = 20000),
+           label = 'MI-11c Tier 2 gets no unlimited public pension')
 
   # MI-4: 2019 Tier 3 (born after 1952, under 67): no retirement
   # subtraction at all
@@ -661,19 +1241,33 @@ test_state_calc = function() {
            expect = list(st_earned_credit = 0, st_yctc = 1083,
                          liab_st_iit = -1083),
            label = 'CA-6 YCTC zero-income expansion')
+  # CA-6b: the same claimant as Tax-Data supplies it -- zero EITC children,
+  # since the federal credit needs earnings. The young dependent itself
+  # qualifies (PolicyEngine 2025 record 338706: $1,189)
+  run_case('CA', 2025,
+           list(agi = 214, filing_status = 2, age2 = 40, n_dep = 2,
+                n_dep_eitc = 0, dep_age1 = 5, dep_age2 = 12),
+           expect = list(st_yctc = 1189, liab_st_iit = -1189),
+           label = 'CA-6b YCTC zero-income path without an EITC child count')
 
   # CA-7: the state aggregate path must retain the table attribute and pass
   # the selected schedule into the per-state calculator.
   ca_law = law %>% filter(state == 'CA')
   attr(ca_law, 'credit_tables') = credit_tables
+  ca_unit = st_test_unit(list(
+    id = 1, year = 2025, agi = 9825, ei1 = 9825, n_dep = 2,
+    n_dep_eitc = 2, dep_age1 = 7, dep_age2 = 8
+  ))
+  # CA's conformity group 2 is ready (S44) and references the enacted
+  # federal baseline, so under baseline law its reference context IS the
+  # scenario context: hand the unit in as the group-2 context, as run.R
+  # would after build_state_reference_contexts()
   ca_total = get_state_totals(
-    tax_units_calc = st_test_unit(list(
-      id = 1, year = 2025, agi = 9825, ei1 = 9825, n_dep = 2,
-      n_dep_eitc = 2, dep_age1 = 7, dep_age2 = 8
-    )),
+    tax_units_calc = ca_unit,
     state_tax_law = ca_law,
     state_weights = tibble(id = 1, state = 'CA', weight = 1),
-    yr = 2025
+    yr = 2025,
+    state_tax_contexts = list('2' = ca_unit)
   )
   stopifnot(
     'CA-7 aggregate table integration failed' =
@@ -698,11 +1292,30 @@ test_state_calc = function() {
                          liab_st_individual_net = 65.5),
            label = 'CA-8b dependent filer excluded from CalEITC')
 
-  # CA-8c: a married-filing-separately filer is barred from the refundable
-  # CalEITC (earned_credit_mfs_eligible = 0), mirroring the federal EITC.
+  # CA-8c: a married-filing-separately filer WITHOUT a qualifying child is
+  # barred from the refundable CalEITC in every year: the separated-spouse
+  # rule (FTB 3514, TY2021+) requires a qualifying child.
   run_case('CA', 2025, list(filing_status = 3, agi = 10000, ei1 = 3000),
            expect = list(st_earned_credit = 0),
-           label = 'CA-8c MFS filer barred from CalEITC')
+           label = 'CA-8c childless MFS filer barred from CalEITC')
+
+  # CA-8d: from TY2021 a separate filer WITH a qualifying child qualifies
+  # under the separated-spouse rule (living apart assumed). The FTB 3514
+  # table does not vary by filing status, so the credit equals CA-4's
+  # single-filer amount on the same income: $1,162.
+  run_case('CA', 2025,
+           list(filing_status = 3, agi = 10000, ei1 = 7000, n_dep = 1,
+                n_dep_eitc = 1, dep_age1 = 8),
+           expect = list(st_earned_credit = 1162),
+           label = 'CA-8d MFS filer with a qualifying child, TY2025')
+
+  # CA-8e: through TY2020 FTB 3514 bars separate filers outright ("Is your
+  # filing status married filing separately? Yes, stop here"), child or not.
+  run_case('CA', 2020,
+           list(filing_status = 3, agi = 10000, ei1 = 7000, n_dep = 1,
+                n_dep_eitc = 1, dep_age1 = 8),
+           expect = list(st_earned_credit = 0),
+           label = 'CA-8e MFS filer barred from CalEITC, TY2020')
 
   # CA-9: the Schedule CA limitation protects $20,000 medical, $10,000
   # investment interest, and $5,000 casualty deductions. The reduction is
@@ -788,24 +1401,45 @@ test_state_calc = function() {
 
   # CA-17: FTB 3506 child/dependent care credit: 43% of the federal CDCTC
   # in the $40,001-70,000 federal-AGI tier, nonrefundable. 2023 single,
-  # AGI 67,868, federal credit 600: st_cdctc = 258. Schedule X tax on
+  # AGI 67,868: the FTB 3506 base .20 x 3,000 = 600, x 43% = 258. Schedule X tax on
   # 62,505 (std 5,363) = 2,541.80, less exemption credits (144 personal +
   # 446 dependent) and the 258 care credit.
   run_case('CA', 2023,
-           list(agi = 67868, n_dep = 1, dep_age1 = 6, care_exp = 5000,
+           list(agi = 67868, wages1 = 67868, ei1 = 67868, n_dep = 1, dep_age1 = 6,
+                care_exp = 5000,
                 cdctc_nonref = 600),
            expect = list(st_cdctc = 258, liab_st_iit = 1693.80),
            label = 'CA-17 CDCTC 43% tier, nonrefundable')
 
+  # CA-17d: FTB 3506 builds its own base, so a family with no federal tax
+  # still gets the credit. 2023 single, one child aged 6, wages = AGI =
+  # 20,000, expenses 3,000, no federal credit claimed: .32 x 3,000 = 960
+  # (19,000-21,000 band), x 50% = 480
+  run_case('CA', 2023,
+           list(agi = 20000, wages1 = 20000, ei1 = 20000, n_dep = 1,
+                dep_age1 = 6, care_exp = 3000, cdctc_nonref = 0),
+           expect = list(st_cdctc = 480),
+           label = 'CA-17d CDCTC with no federal tax')
+  # CA-17e: CA did not conform to ARPA in TY2021 (FTB 3506 instructions).
+  # AGI 30,000, expenses 8,000, ARPA federal credit 4,000: the pre-ARPA base
+  # .27 x 3,000 = 810, x 50% = 405
+  run_case('CA', 2021,
+           list(agi = 30000, wages1 = 30000, ei1 = 30000, n_dep = 1,
+                dep_age1 = 6, care_exp = 8000, cdctc_ref = 4000),
+           expect = list(st_cdctc = 405),
+           label = 'CA-17e CDCTC pre-ARPA in TY2021')
+
   # CA-17b: tier edges -- 34% through exactly $100,000 of federal AGI,
   # zero above.
   run_case('CA', 2023,
-           list(agi = 100000, n_dep = 1, dep_age1 = 6, care_exp = 5000,
+           list(agi = 100000, wages1 = 100000, ei1 = 100000, n_dep = 1, dep_age1 = 6,
+                care_exp = 5000,
                 cdctc_nonref = 600),
            expect = list(st_cdctc = 204),
            label = 'CA-17b CDCTC 34% tier upper edge')
   run_case('CA', 2023,
-           list(agi = 100001, n_dep = 1, dep_age1 = 6, care_exp = 5000,
+           list(agi = 100001, wages1 = 100001, ei1 = 100001, n_dep = 1, dep_age1 = 6,
+                care_exp = 5000,
                 cdctc_nonref = 600),
            expect = list(st_cdctc = 0),
            label = 'CA-17c CDCTC zero above $100,000')
@@ -1003,6 +1637,25 @@ test_state_calc = function() {
                          liab_st_iit = 1360.85),
            label = 'ND-9 2019 marriage penalty credit below the cap')
 
+  # ND-9c: qualified income includes taxable pensions/IRAs and Social
+  # Security (ND-1 instructions), split evenly between the spouses because
+  # whose they are is unobserved. Wages 15,000 (one spouse) + pensions 90,000:
+  # spouse incomes 60,000 / 45,000, the same as ND-9 -> 59.69
+  run_case('ND', 2019,
+           list(filing_status = 2, agi = 105000, txbl_inc = 100000,
+                ei1 = 15000, wages1 = 15000, txbl_pens_dist = 90000),
+           expect = list(st_marriage_credit = 59.69),
+           label = 'ND-9c marriage credit with pensions split')
+  # ND-9d: Social Security the state subtracts (ND-1 line 15; all of it
+  # from TY2021) is not qualified income: one earner plus Social Security
+  # leaves the other spouse with nothing -> no credit
+  run_case('ND', 2022,
+           list(filing_status = 2, agi = 90000, txbl_inc = 70000,
+                ei1 = 60000, wages1 = 60000, gross_ss = 35000,
+                txbl_ss = 29750),
+           expect = list(st_marriage_credit = 0),
+           label = 'ND-9d Social Security netted out of qualified income')
+
   # ND-9b: at the cap. ei 200,000/200,000, ND taxable income 400,000:
   #   line 6  187,800; line 7  = 3,672.58
   #   line 8  212,200; line 9  = 4,274.375
@@ -1036,6 +1689,20 @@ test_state_calc = function() {
   run_case('ND', 2019, list(agi = 100000, txbl_inc = 100000, ei1 = 100000),
            expect = list(st_marriage_credit = 0),
            label = 'ND-9e 2019 single filer ineligible')
+
+  # ND-10 (2026-12-26): TY2026 schedules (Form ND-1ES). Single, taxable
+  # 100,000: 1.95% x 50,425 = 983.29
+  run_case('ND', 2026, list(agi = 116100, txbl_inc = 100000),
+           expect = list(liab_st_iit = 983.29),
+           label = 'ND-10a TY2026 single schedule')
+  # Marriage credit, two 90,000 earners, joint taxable 180,000: joint tax
+  # 1.95% x 97,200 = 1,895.40; single tax on 73,900 and 106,100 = 1,576.58;
+  # credit 318.83, under the derived 319 maximum
+  run_case('ND', 2026,
+           list(filing_status = 2, agi = 212200, txbl_inc = 180000,
+                ei1 = 90000, ei2 = 90000),
+           expect = list(st_marriage_credit = 318.83, liab_st_iit = 1576.58),
+           label = 'ND-10b TY2026 marriage penalty credit')
 
   #--------------------------------------------------------------------------
   # South Carolina (SC1040) -- federal-taxable-income start, one schedule for
@@ -1127,6 +1794,77 @@ test_state_calc = function() {
                 ei1 = 60000, ei2 = 20000),
            expect = list(st_twoearner_credit = 140),
            label = 'SC-11 two wage earner credit below the cap')
+  # SC-12 (2026-10-21): line t -- a dependent under 6 on December 31 adds a
+  # second dependent amount. TY2023 joint, dependents aged 3 and 8:
+  # 2 x 4,610 + 4,610 = 13,830
+  run_case('SC', 2023,
+           list(filing_status = 2, age1 = 35, age2 = 35, agi = 80000,
+                txbl_inc = 52300, n_dep = 2, dep_age1 = 3, dep_age2 = 8),
+           expect = list(st_exempt = 13830),
+           label = 'SC-12 under-6 dependent deduction (line t)')
+  # SC-13: TY2025 OBBBA nonconformity (line e). Single federal non-itemizer
+  # with the $15,750 standard deduction and a $5,000 federal tips deduction:
+  # add back 750 + 5,000 = 5,750; none of it in TY2024
+  run_case('SC', 2025,
+           list(agi = 60000, txbl_inc = 39250, std_ded = 15750,
+                tip_ded = 5000),
+           expect = list(st_additions = 5750),
+           label = 'SC-13 TY2025 OBBBA deductions added back')
+  run_case('SC', 2024,
+           list(agi = 60000, txbl_inc = 40400, std_ded = 14600,
+                tip_ded = 5000),
+           expect = list(st_additions = 0),
+           label = 'SC-13b no OBBBA add-back before TY2025')
+  # SC-14 (2026-10-21): child and dependent care credit, 7% of capped
+  # federal expenses. Joint, two children under 13, $8,000 of care, both
+  # earning: 7% x 6,000 = 420. One child with $2,000: 140. Separate filers: 0
+  run_case('SC', 2023,
+           list(filing_status = 2, age1 = 35, age2 = 35, agi = 90000,
+                txbl_inc = 62300, wages1 = 50000, wages2 = 40000,
+                ei1 = 50000, ei2 = 40000, n_dep = 2, dep_age1 = 4,
+                dep_age2 = 9, care_exp = 8000),
+           expect = list(st_care_credit = 420),
+           label = 'SC-14a care credit $420 cap for two children')
+  run_case('SC', 2023,
+           list(agi = 50000, txbl_inc = 36150, filing_status = 4,
+                wages1 = 50000, ei1 = 50000, n_dep = 1, dep_age1 = 6,
+                care_exp = 2000),
+           expect = list(st_care_credit = 140),
+           label = 'SC-14b care credit 7% of expenses')
+  run_case('SC', 2023,
+           list(agi = 50000, txbl_inc = 36150, filing_status = 3,
+                wages1 = 50000, ei1 = 50000, n_dep = 1, dep_age1 = 6,
+                care_exp = 2000),
+           expect = list(st_care_credit = 0),
+           label = 'SC-14c no care credit for separate filers')
+  # SC-15 (2026-12-26): TY2026 Act 110. Federal-AGI start, Income Adjusted
+  # Deduction, 1.99% / 5.21%. Single, AGI 60,000: 15,000 - 3/11 x 20,000 =
+  # 9,545.45; taxable 50,454.55 -> 597 + 5.21% x 20,454.55 = 1,662.68. (The
+  # statute rounds the reduction to 5,450, giving 1,662.45.) The federal
+  # deductions no longer matter, so nothing is added back
+  run_case('SC', 2026,
+           list(agi = 60000, txbl_inc = 38900, std_ded = 16100, tip_ded = 5000),
+           expect = list(st_additions = 0, st_std_ded = 9545.45,
+                         st_txbl_inc = 50454.55, liab_st_iit = 1662.68),
+           label = 'SC-15 TY2026 federal-AGI start and income adjusted deduction')
+  # SC-15b: the deduction phases out on FEDERAL AGI, Social Security included.
+  # Joint, AGI 90,000 with 10,000 of taxable benefits, one child aged 3:
+  # deduction 30,000 - 3/11 x 10,000 = 27,272.73; exemptions 2 x 5,040;
+  # taxable 80,000 - 27,272.73 - 10,080 = 42,647.27 -> 1,255.92
+  run_case('SC', 2026,
+           list(filing_status = 2, age2 = 40, agi = 90000, txbl_ss = 10000,
+                gross_ss = 12000, n_dep = 1, dep_age1 = 3),
+           expect = list(st_agi = 80000, st_std_ded = 27272.73,
+                         st_exempt = 10080, liab_st_iit = 1255.92),
+           label = 'SC-15b TY2026 deduction reads federal AGI')
+  # SC-16: TY2026 EITC cap. Head of household, AGI 45,000, one child aged 8,
+  # federal credit 1,000: taxable 45,000 - 22,500 - 5,040 = 17,460 -> 347.45
+  # of tax, less min(1,250, 200)
+  run_case('SC', 2026,
+           list(filing_status = 4, agi = 45000, wages1 = 45000, ei1 = 45000,
+                n_dep = 1, dep_age1 = 8, eitc = 1000),
+           expect = list(st_eitc = 200, liab_st_iit = 147.45),
+           label = 'SC-16 TY2026 $200 EITC cap')
 
   #--------------------------------------------------------------------------
   # Connecticut (CT-1040) -- federal-AGI start, graduated rates with stepped
@@ -1207,6 +1945,23 @@ test_state_calc = function() {
                 eitc = 3000),
            expect = list(st_eitc = 1450, liab_st_iit = -1410),
            label = 'CT-7 2025 EITC child bonus')
+  # CT-7b (2026-12-26): the TY2026 $500 child care home credit is refundable and
+  # reads optional data, so it is zero without it. Same return as CT-7
+  run_case('CT', 2026,
+           list(agi = 20000, n_dep = 1, n_dep_eitc = 1, dep_age1 = 5,
+                eitc = 3000, child_care_homes_owned = 1),
+           expect = list(st_care_home_credit = 500, liab_st_iit = -1910),
+           label = 'CT-7b 2026 family child care home credit')
+  run_case('CT', 2026,
+           list(agi = 20000, n_dep = 1, n_dep_eitc = 1, dep_age1 = 5,
+                eitc = 3000),
+           expect = list(st_care_home_credit = 0, liab_st_iit = -1410),
+           label = 'CT-7c 2026 no credit without the optional input')
+  # CT-7d: the IRA subtraction reaches 100% in TY2026. Single, 66, AGI 60,000
+  # with 20,000 of IRA distributions -> CT AGI 40,000
+  run_case('CT', 2026, list(agi = 60000, age1 = 66, txbl_ira_dist = 20000),
+           expect = list(st_agi = 40000),
+           label = 'CT-7d 2026 IRA subtraction at 100%')
 
   # CT-8: fractional CT AGI rounds to whole dollars before the Table E
   # lookup (the booklet's own instruction; adopted with the dense-table
@@ -1258,6 +2013,20 @@ test_state_calc = function() {
            expect = list(st_ded = 8500, st_eitc = 900, st_cli = 0,
                          liab_st_iit = -344.50),
            label = 'VA-4 refundable EITC option')
+
+  # VA-4b: the refundable 20% ends after TY2029. Same family in 2029 (std
+  # 9,300): taxable 12,910 -> 120 + 5% x 7,910 = 515.50, less 1,200. In 2030
+  # the credit only offsets tax
+  run_case('VA', 2029,
+           list(filing_status = 4, agi = 25000, n_dep = 2, dep_age1 = 8,
+                dep_age2 = 10, eitc = 6000),
+           expect = list(st_eitc = 1200, liab_st_iit = -684.50),
+           label = 'VA-4b refundable EITC in TY2029')
+  run_case('VA', 2030,
+           list(filing_status = 4, agi = 25000, n_dep = 2, dep_age1 = 8,
+                dep_age2 = 10, eitc = 6000),
+           expect = list(liab_st_iit = 0),
+           label = 'VA-4c nonrefundable EITC from TY2030')
 
   # VA-5: 2022 single, AGI 30,000, 1 dep, federal EITC 1,500. TI = 30,000
   # - 8,000 - 1,860 = 20,140 -> tax 720 + 5.75% x 3,140 = 900.55. Choice:
@@ -1453,6 +2222,13 @@ test_state_calc = function() {
                          liab_st_iit = 360.69 + 0.0275 * 31800),
            label = 'OH-1 base-amount schedule')
 
+  # OH-1b: the same unit as a federal non-filer files no state return
+  # (decision 2026-10-26): liability, state AGI and the filer flags all zero
+  run_case('OH', 2024, list(agi = 60000, filer = 0),
+           expect = list(st_agi = 0, liab_st_iit = 0, st_filer = 0,
+                         st_tax_filer = 0, liab_st_individual_net = 0),
+           label = 'OH-1b federal non-filer gated out')
+
   # OH-2: zero-bracket cliff, 2024 single. OAGI 28,000: TI = 25,600 <=
   # 26,050 -> tax 0. OAGI 30,000: TI = 27,600 -> tax = 360.69 + 2.75% x
   # 1,550 = 403.315; $20 credit allowed (27,600 < 30,000) -> liab 383.315
@@ -1529,10 +2305,23 @@ test_state_calc = function() {
   # Liab = 437.725 - 300 - 40 = 97.725
   run_case('OH', 2017,
            list(agi = 30000, filing_status = 4, n_dep = 1, dep_age1 = 4,
-                care_exp = 3000, cdctc_nonref = 1200),
+                care_exp = 3000, cdctc_nonref = 1200, cdctc_potential = 1200),
            expect = list(st_cdctc = 300, st_exempt_credit = 40,
                          liab_st_iit = 97.725),
            label = 'OH-9 2017 CDCTC tiers + $20 credit')
+
+  # OH-9b/9c: TY2019 tiers: below $20,000 100% of the TENTATIVE credit (2441
+  # line 9); $20,000-$40,000 25% of the CLAIMED credit (line 11)
+  run_case('OH', 2019,
+           list(agi = 15000, filing_status = 4, n_dep = 1, dep_age1 = 4,
+                care_exp = 3000, cdctc_nonref = 0, cdctc_potential = 1050),
+           expect = list(st_cdctc = 1050),
+           label = 'OH-9b care credit below 20,000 on the tentative base')
+  run_case('OH', 2019,
+           list(agi = 30000, filing_status = 4, n_dep = 1, dep_age1 = 4,
+                care_exp = 3000, cdctc_nonref = 200, cdctc_potential = 810),
+           expect = list(st_cdctc = 50),
+           label = 'OH-9c care credit 20,000-40,000 on the claimed base')
 
   #--------------------------------------------------------------------------
   # Pennsylvania (PA-40) -- own-base state: eight income classes, class-level
@@ -1548,9 +2337,20 @@ test_state_calc = function() {
   # -20,000 (floored); rents +5,000; capital loss -3,000 (floored).
   # Base = 65,000 x 3.07% = 1,995.50
   run_case('PA', 2024,
-           list(wages1 = 60000, sole_prop = -20000, rent = 5000, kg_lt = -3000),
+           list(wages1 = 60000, sole_prop = -20000, rent = 5000, net_rent = 5000,
+                kg_lt = -3000),
            expect = list(st_agi = 65000, liab_st_iit = 65000 * 0.0307),
            label = 'PA-2 no cross-class loss offset')
+
+  # PA-2b: a partnership's losses net against its own income first. Wages
+  # 50,000; partnership income 20,000 and losses 25,000 (net -5,000), so the
+  # business class floors at zero and the base is 50,000. The gross field
+  # alone used to add 20,000
+  run_case('PA', 2024,
+           list(wages1 = 50000, part_active = 20000, part_active_loss = 25000,
+                part = -5000),
+           expect = list(st_agi = 50000, liab_st_iit = 50000 * 0.0307),
+           label = 'PA-2b partnership losses net within the class')
 
   # PA-3: 2024 MFJ retirees. Pensions 40,000, taxable SS 20,000, UI 5,000 all
   # PA-exempt; wages 10,000 -> base 10,000, tax 307. Eligibility income
@@ -1570,6 +2370,19 @@ test_state_calc = function() {
            expect = list(st_forgive_credit = 214.90 * 0.8,
                          liab_st_iit = 214.90 * 0.2),
            label = 'PA-4 forgiveness step-down')
+  # PA-8a/b (2026-10-13): elective deferrals are PA compensation (72 P.S.
+  # 7301(d)), read from the elective_deferral overlays (Tax-Data
+  # trad_contr_er1/2 once filled). 8a: 7,000 + 1,000 -> tax 245.60;
+  # eligibility 8,000 -> 40% forgiveness (SP Table 1) -> liab 147.36.
+  # 8b: joint 20,000 + 10,000 + 2,000 + 500 = 32,500 -> 997.75, no forgiveness
+  run_case('PA', 2024, list(wages1 = 7000, elective_deferral1 = 1000),
+           expect = list(st_agi = 8000, st_forgive_credit = 245.60 * 0.4,
+                         liab_st_iit = 245.60 * 0.6),
+           label = 'PA-8a elective deferral added to compensation (overlay live)')
+  run_case('PA', 2024, list(filing_status = 2, age2 = 40, wages1 = 20000, wages2 = 10000,
+                            elective_deferral1 = 2000, elective_deferral2 = 500),
+           expect = list(st_agi = 32500, liab_st_iit = 997.75),
+           label = 'PA-8b joint deferrals in compensation')
 
   # PA-5: 2024 MFJ, 2 deps, wages 30,000, exempt interest 2,000. Base =
   # 30,000 + 25% x 2,000 (other-state muni share) = 30,500, tax 936.35.
@@ -1580,6 +2393,36 @@ test_state_calc = function() {
                 dep_age2 = 9, wages1 = 30000, exempt_int = 2000),
            expect = list(st_agi = 30500, liab_st_iit = 0),
            label = 'PA-5 forgiveness at exact limit w/ exempt interest')
+  # PA-9a/b: nontaxable support (SP lines 4-10) enters eligibility income
+  # from the nontax_support_inc overlay. 9a: +1,000 -> 33,000, excess 1,000
+  # -> 4 steps -> 60% -> credit 561.81, liab 374.54. 9b: +3,000 -> 35,000,
+  # excess 3,000 > 2,250 -> 0% -> liab 936.35
+  run_case('PA', 2024,
+           list(filing_status = 2, age2 = 40, n_dep = 2, dep_age1 = 5,
+                dep_age2 = 9, wages1 = 30000, exempt_int = 2000,
+                nontax_support_inc = 1000),
+           expect = list(st_forgive_credit = 936.35 * 0.6, liab_st_iit = 936.35 * 0.4),
+           label = 'PA-9a nontaxable support reduces forgiveness (overlay live)')
+  run_case('PA', 2024,
+           list(filing_status = 2, age2 = 40, n_dep = 2, dep_age1 = 5,
+                dep_age2 = 9, wages1 = 30000, exempt_int = 2000,
+                nontax_support_inc = 3000),
+           expect = list(st_forgive_credit = 0, liab_st_iit = 936.35),
+           label = 'PA-9b nontaxable support beyond the table')
+  # PA-10a..c: married-separate joint eligibility income (72 P.S.
+  # 7304(d)(1)) from spouse_agi_mfs. Wages 10,000 -> tax 307.00; Table 2
+  # (0 dependents) 100% at 13,000, 10% column 15,250. Inert: 10,000 ->
+  # full forgiveness. Spouse 10,000 -> 20,000 -> none. Spouse 4,000 ->
+  # 14,000, excess 1,000 -> 60% -> credit 184.20, liab 122.80
+  run_case('PA', 2024, list(filing_status = 3, wages1 = 10000),
+           expect = list(liab_st_iit = 0),
+           label = 'PA-10a MFS forgiveness on own income (overlay absent)')
+  run_case('PA', 2024, list(filing_status = 3, wages1 = 10000, spouse_agi_mfs = 10000),
+           expect = list(st_forgive_credit = 0, liab_st_iit = 307.00),
+           label = 'PA-10b MFS joint eligibility income ends forgiveness (overlay live)')
+  run_case('PA', 2024, list(filing_status = 3, wages1 = 10000, spouse_agi_mfs = 4000),
+           expect = list(st_forgive_credit = 307.00 * 0.6, liab_st_iit = 122.80),
+           label = 'PA-10c MFS joint eligibility income steps forgiveness down')
 
   # PA-6: CDCTC enhancement. MFJ, 1 dep, wages 40,000, federal CDCTC 600:
   # tax 1,228; no forgiveness (40,000 > 22,500 + 2,250). 2023+: 100% match
@@ -1587,13 +2430,13 @@ test_state_calc = function() {
   run_case('PA', 2023,
            list(filing_status = 2, age2 = 40, n_dep = 1, dep_age1 = 4,
                 wages1 = 25000, wages2 = 15000, care_exp = 3000,
-                cdctc_nonref = 600),
+                cdctc_nonref = 600, cdctc_potential = 600),
            expect = list(st_cdctc = 600, liab_st_iit = 1228 - 600),
            label = 'PA-6a 2023 CDCTC 100%')
   run_case('PA', 2022,
            list(filing_status = 2, age2 = 40, n_dep = 1, dep_age1 = 4,
                 wages1 = 25000, wages2 = 15000, care_exp = 3000,
-                cdctc_nonref = 600),
+                cdctc_nonref = 600, cdctc_potential = 600),
            expect = list(st_cdctc = 180, liab_st_iit = 1228 - 180),
            label = 'PA-6b 2022 CDCTC 30%')
 
@@ -1763,6 +2606,59 @@ test_state_calc = function() {
            expect = list(st_earned_credit = 1650, liab_st_iit = -1650),
            label = 'MN-7 WFC triangular schedule')
 
+  # MN-7b/7c: the childless WFC age band. A childless filer must not have
+  # attained 65 (IRC 32 through TY2018; 290.0671 subd. 1(a)(1) from 2019):
+  # at 70 the credit is zero; at 60, 2.1% x 5,000 = 105 (below the 136
+  # maximum and the 8,530 phase-out start)
+  run_case('MN', 2018,
+           list(agi = 5000, age1 = 70, wages1 = 5000, ei1 = 5000),
+           expect = list(st_earned_credit = 0),
+           label = 'MN-7b childless WFC barred at 65+')
+  run_case('MN', 2018,
+           list(agi = 5000, age1 = 60, wages1 = 5000, ei1 = 5000),
+           expect = list(st_earned_credit = 105),
+           label = 'MN-7c childless WFC inside the age band')
+
+  # MN-7d/7e: the childless floor drops from 21 to 19 in TY2021 (Laws 2021
+  # 1Sp ch. 14 art. 1 s. 10). Single aged 20, wages 5,000: 2020 zero;
+  # 2021 3.9% x 5,000 = 195 (below the 286 maximum and the 8,960
+  # phase-out start)
+  run_case('MN', 2020,
+           list(agi = 5000, age1 = 20, wages1 = 5000, ei1 = 5000),
+           expect = list(st_earned_credit = 0),
+           label = 'MN-7d childless WFC barred at 20 in 2020')
+  run_case('MN', 2021,
+           list(agi = 5000, age1 = 20, wages1 = 5000, ei1 = 5000),
+           expect = list(st_earned_credit = 195),
+           label = 'MN-7e childless WFC at 20 from 2021')
+
+  # MN-7f/7g: the WFC investment-income limit (2022 M1WFC: $10,300).
+  # Single, two children, wages 15,000: interest 10,000 -> 11% x 15,000
+  # = 1,650 (AGI 25,000 x 11% exceeds the 2,283 maximum, so earned
+  # binds); interest 11,000 -> zero
+  run_case('MN', 2022,
+           list(agi = 25000, wages1 = 15000, ei1 = 15000, txbl_int = 10000,
+                n_dep = 2, n_dep_eitc = 2, dep_age1 = 8, dep_age2 = 10),
+           expect = list(st_earned_credit = 1650),
+           label = 'MN-7f WFC investment income under the limit')
+  run_case('MN', 2022,
+           list(agi = 26000, wages1 = 15000, ei1 = 15000, txbl_int = 11000,
+                n_dep = 2, n_dep_eitc = 2, dep_age1 = 8, dep_age2 = 10),
+           expect = list(st_earned_credit = 0),
+           label = 'MN-7g WFC investment income over the limit')
+
+  # MN-7h: AGI below earned income does not reduce the credit in the
+  # phase-in (phase-in on earned income, phase-out on the greater of earned
+  # income or AGI). 2021 joint, two children, earned 21,733, AGI 18,660:
+  # 11% x 21,733 = 2,390.63, capped at the 2,213 maximum (both incomes
+  # below the 33,720 phase-out start)
+  run_case('MN', 2021,
+           list(agi = 18660, filing_status = 2, age2 = 40, wages1 = 21733,
+                ei1 = 21733, n_dep = 2, n_dep_eitc = 2, dep_age1 = 8,
+                dep_age2 = 10),
+           expect = list(st_earned_credit = 2213),
+           label = 'MN-7h WFC phase-in on earned income when AGI is lower')
+
   # MN-8: 2024 M1CWFC: MFJ, 2 kids under 18, earned = AGI = 50,000:
   # 2 x 1,750 + 4% x 9,220 = 3,868.80, less 12% x (50,000 - 36,880) =
   # 1,574.40 -> 2,294.40 refundable. Taxable = 50,000 - 29,150 - 10,100
@@ -1775,6 +2671,33 @@ test_state_calc = function() {
                          liab_st_iit = 10750 * 0.0535 - 2294.4),
            label = 'MN-8 M1CWFC combined credit')
 
+  # MN-8b: from TY2023 a separate filer with a qualifying child qualifies
+  # for M1CWFC under the separated-spouse exception (2024 M1CWFC
+  # instructions; living apart assumed). One child aged 8, earned = AGI =
+  # 10,000: 1,750 + 4% x 9,220 = 2,118.80, below the 31,090 threshold
+  run_case('MN', 2024,
+           list(agi = 10000, filing_status = 3, n_dep = 1, n_dep_ctc = 1,
+                dep_age1 = 8, wages1 = 10000, ei1 = 10000),
+           expect = list(st_ctc = 2118.8),
+           label = 'MN-8b M1CWFC separate filer with a qualifying child')
+
+  # MN-8c: a childless separate filer stays ineligible for M1CWFC (the
+  # exception requires a qualifying child), so even the 4% earned-income
+  # part is zero
+  run_case('MN', 2024,
+           list(agi = 10000, filing_status = 3, wages1 = 10000, ei1 = 10000),
+           expect = list(st_ctc = 0),
+           label = 'MN-8c M1CWFC childless separate filer barred')
+
+  # MN-8d: through TY2022 Minnesota reads the IRC as of December 31, 2018
+  # (290.01 subd. 31; 290.0111 adopts only ARPA sec. 9042), so the pre-ARPA
+  # 32(d) bar holds: a separate filer with two children gets no WFC
+  run_case('MN', 2022,
+           list(agi = 15000, filing_status = 3, wages1 = 15000, ei1 = 15000,
+                n_dep = 2, n_dep_eitc = 2, dep_age1 = 8, dep_age2 = 10),
+           expect = list(st_earned_credit = 0),
+           label = 'MN-8d WFC separate filer barred through TY2022')
+
   # MN-9: 2022 marriage credit: MFJ earned 60,000/40,000, AGI 100,000.
   # Taxable 74,200; share1 = 40,000 - 12,900 = 27,100 (single tax
   # 1,449.85), share2 = 47,100 (single tax 2,795.64); joint tax 4,450.375
@@ -1785,6 +2708,16 @@ test_state_calc = function() {
            expect = list(st_marriage_credit = 204.885,
                          liab_st_iit = 4450.375 - 204.885),
            label = 'MN-9 marriage credit')
+
+  # MN-9b: M1MA lines 3-4 count taxable pensions and Social Security, whose
+  # owner is unobserved, so each spouse is credited half. Wages 20,000 (one
+  # spouse) + taxable pensions 80,000: spouse incomes 60,000 / 40,000, the
+  # same lesser income and taxable income (74,200) as MN-9 -> 204.885
+  run_case('MN', 2022,
+           list(agi = 100000, filing_status = 2, age2 = 40,
+                wages1 = 20000, ei1 = 20000, txbl_pens_dist = 80000),
+           expect = list(st_marriage_credit = 204.885),
+           label = 'MN-9b marriage credit with retirement income split')
 
   # MN-10: 2024 NIIT + flat 80% deduction cut: single, AGI 2.1M (NII =
   # 1.65M -> 1% x 650,000 = 6,500); AGI > 1,053,750 -> std = 20% x 14,575.
@@ -1799,9 +2732,10 @@ test_state_calc = function() {
                                        6500),
            label = 'MN-10 NIIT + flat 80% limitation')
 
-  # MN-11: 2023 dependent care cap: MFJ AGI 70,000, federal CDCTC 1,200:
-  # cap = 1,200 - 5% x 10,790 = 660.50. M1CWFC fully phased out at this
-  # income (3,850 - 4,200 < 0). Taxable = 70,000 - 27,650 - 9,600
+  # MN-11: 2023 dependent care cap: MFJ AGI 70,000, expenses 6,000: M1CD
+  # credit .20 x 6,000 = 1,200; cap = 1,200 - 5% x 10,790 = 660.50.
+  # M1CWFC fully phased out at this income (3,850 - 4,200 < 0). Taxable =
+  # 70,000 - 27,650 - 9,600
   run_case('MN', 2023,
            list(agi = 70000, filing_status = 2, age2 = 40, n_dep = 2,
                 n_dep_ctc = 2, n_dep_eitc = 2, dep_age1 = 5, dep_age2 = 8,
@@ -1810,6 +2744,28 @@ test_state_calc = function() {
            expect = list(st_cdctc = 660.5, st_ctc = 0,
                          liab_st_iit = 32750 * 0.0535 - 660.5),
            label = 'MN-11 dependent care cap')
+
+  # MN-11b: the M1CD credit does not depend on the federal credit being
+  # claimed. 2023 head of household, one child aged 4, wages = AGI =
+  # 18,439, expenses 3,000, no federal tax (federal credit claimed 0):
+  # Table 3 decimal .33 (17,000-19,000) x 3,000 = 990, refundable
+  run_case('MN', 2023,
+           list(agi = 18439, filing_status = 4, n_dep = 1, n_dep_ctc = 1,
+                dep_age1 = 4, wages1 = 18439, ei1 = 18439, care_exp = 3000,
+                cdctc_nonref = 0),
+           expect = list(st_cdctc = 990),
+           label = 'MN-11b M1CD paid without a federal credit')
+
+  # MN-11c: Minnesota did not adopt the ARPA 2021 expansion. Head of
+  # household, one child aged 4, AGI 30,000, expenses 8,000: 2021 M1CD
+  # Table 3 decimal .27 (29,000-31,000) x the $3,000 limit = 810, where
+  # the ARPA federal credit would be 50% x 8,000 = 4,000
+  run_case('MN', 2021,
+           list(agi = 30000, filing_status = 4, n_dep = 1, n_dep_ctc = 1,
+                dep_age1 = 4, wages1 = 30000, ei1 = 30000, care_exp = 8000,
+                cdctc_ref = 4000),
+           expect = list(st_cdctc = 810),
+           label = 'MN-11c M1CD pre-ARPA in 2021')
 
   # MN-12: M1CWFC childless phase-out at the GENERAL 12% rate (2024 form
   # line 13: 9% only with older children and no young children --
@@ -1820,6 +2776,65 @@ test_state_calc = function() {
            list(agi = 33000, txbl_inc = 18400, wages1 = 33000, ei1 = 33000),
            expect = list(st_ctc = 139.60),
            label = 'MN-12 childless M1CWFC 12% phase-out')
+
+  # MN-12b/12c: the M1CWFC childless age band, 19-64 (290.0671 subd.
+  # 1(a)(1); 2024 M1CWFC "Am I eligible?"). Single, wages 5,000: aged 19,
+  # 4% x 5,000 = 200; aged 70, zero
+  run_case('MN', 2024,
+           list(agi = 5000, age1 = 19, wages1 = 5000, ei1 = 5000),
+           expect = list(st_ctc = 200),
+           label = 'MN-12b childless M1CWFC at 19')
+  run_case('MN', 2024,
+           list(agi = 5000, age1 = 70, wages1 = 5000, ei1 = 5000),
+           expect = list(st_ctc = 0),
+           label = 'MN-12c childless M1CWFC barred at 65+')
+
+  # MN-12d/12e: the investment-income limit gates the whole schedule,
+  # child amounts included (290.0661 subd. 2; 2024 limit $11,600). Single,
+  # one child aged 8, wages 10,000: interest 11,000 -> 1,750 + 4% x 9,220
+  # = 2,118.80 (AGI 21,000 below the 31,090 threshold); interest 12,000
+  # -> zero
+  run_case('MN', 2024,
+           list(agi = 21000, wages1 = 10000, ei1 = 10000, txbl_int = 11000,
+                n_dep = 1, n_dep_ctc = 1, n_dep_eitc = 1, dep_age1 = 8),
+           expect = list(st_ctc = 2118.8),
+           label = 'MN-12d M1CWFC investment income under the limit')
+  run_case('MN', 2024,
+           list(agi = 22000, wages1 = 10000, ei1 = 10000, txbl_int = 12000,
+                n_dep = 1, n_dep_ctc = 1, n_dep_eitc = 1, dep_age1 = 8),
+           expect = list(st_ctc = 0),
+           label = 'MN-12e M1CWFC investment income over the limit')
+
+  # MN-12f/12g: a qualifying older child must be younger than the filer
+  # (IRC 152(c)(3)(A)). Head of household with a 21-year-old dependent,
+  # wages 10,000: filer aged 45 -> 970 + 4% x 9,220 = 1,338.80; filer aged
+  # 20 -> no qualifying child, the childless 368.80 only
+  run_case('MN', 2024,
+           list(agi = 10000, filing_status = 4, age1 = 45, n_dep = 1,
+                dep_age1 = 21, wages1 = 10000, ei1 = 10000),
+           expect = list(st_ctc = 1338.8),
+           label = 'MN-12f M1CWFC older child younger than the filer')
+  run_case('MN', 2024,
+           list(agi = 10000, filing_status = 4, age1 = 20, n_dep = 1,
+                dep_age1 = 21, wages1 = 10000, ei1 = 10000),
+           expect = list(st_ctc = 368.8),
+           label = 'MN-12g M1CWFC older dependent not younger than the filer')
+
+  # MN-13: 2026 M1CWFC amounts. Joint, two children, earned = AGI = 50,000:
+  # 2 x 1,800 + 4% x 9,690 = 3,987.60, less 12% x (50,000 - 38,770) =
+  # 1,347.60 -> 2,640. Head with a 21-year-old: 1,020 + 387.60, less 9% x
+  # (40,000 - 32,680) = 658.80 -> 748.80
+  run_case('MN', 2026,
+           list(agi = 50000, filing_status = 2, age2 = 40, n_dep = 2,
+                n_dep_ctc = 2, n_dep_eitc = 2, dep_age1 = 5, dep_age2 = 8,
+                wages1 = 30000, wages2 = 20000, ei1 = 30000, ei2 = 20000),
+           expect = list(st_ctc = 2640),
+           label = 'MN-13a 2026 M1CWFC amounts, joint')
+  run_case('MN', 2026,
+           list(agi = 40000, filing_status = 4, age1 = 45, n_dep = 1,
+                dep_age1 = 21, wages1 = 40000, ei1 = 40000),
+           expect = list(st_ctc = 748.80),
+           label = 'MN-13b 2026 M1CWFC amounts, older child')
 
   #--------------------------------------------------------------------------
   # Maryland (Form 502, state lines only) -- 15%-of-AGI std deduction,
@@ -1864,14 +2879,47 @@ test_state_calc = function() {
                          liab_st_iit = (90 + 0.0475 * 6550) - 530),
            label = 'MD-4 childless EITC capped')
 
+  # MD-4b: the 100% childless credit starts in TY2020 (10-704(b)(3) as
+  # enacted by 2021 ch. 39: "after December 31, 2019"), capped at 530
+  run_case('MD', 2020,
+           list(agi = 15000, age1 = 30, wages1 = 15000, ei1 = 15000,
+                eitc = 1000),
+           expect = list(st_eitc = 530),
+           label = 'MD-4b childless EITC in TY2020')
+
+  # MD-4c/4d/4e: from TY2018 a childless filer under the federal minimum age
+  # claims the state EITC on the federal credit recomputed without the age
+  # test (10-704(b)(3), 2018 ch. 612). Single aged 22, wages 5,000, no
+  # federal EIC: recomputed credit 7.65% x 5,000 = 382.50 (phase-in). 2019:
+  # tax 2% x (5,000 - 1,500 - 3,200) = 6, so the refundable 28% option
+  # (107.10) beats the 50% nonrefundable one (benefit 6). Checked on
+  # liability: since 2026-10-09 st_eitc reports the line-22 credit plus the
+  # refundable excess (191.25 + 101.10), not the chosen option. 2017: no
+  # disregard yet. Aged 66: over the federal maximum age, still barred
+  run_case('MD', 2019,
+           list(agi = 5000, age1 = 22, wages1 = 5000, ei1 = 5000, eitc = 0),
+           expect = list(liab_st_iit = 6 - 0.28 * 382.5),
+           label = 'MD-4c childless EITC under 25 from TY2018')
+  run_case('MD', 2017,
+           list(agi = 5000, age1 = 22, wages1 = 5000, ei1 = 5000, eitc = 0),
+           expect = list(st_eitc = 0),
+           label = 'MD-4d childless EITC under 25 barred in TY2017')
+  run_case('MD', 2019,
+           list(agi = 5000, age1 = 66, wages1 = 5000, ei1 = 5000, eitc = 0),
+           expect = list(st_eitc = 0),
+           label = 'MD-4e childless EITC over the federal maximum age')
+
   # MD-5: 2023 EITC option choice: HoH, 2 kids, federal EIC 6,000, FAGI
   # 25,000. Tax 500.875; alt (45% refundable = 2,700) beats the capped
-  # nonrefundable benefit -> refundable 2,700. CTC zero (FAGI > 15,000)
+  # nonrefundable benefit -> refundable 2,700. Since 2026-10-09 st_eitc is
+  # line 22 (3,000, absorbing the tax) plus the refundable excess (2,700 -
+  # tax); liability unchanged. CTC zero (FAGI > 15,000)
   run_case('MD', 2023,
            list(agi = 25000, filing_status = 4, n_dep = 2, n_dep_eitc = 2,
                 n_dep_ctc = 2, dep_age1 = 3, dep_age2 = 5, wages1 = 25000,
                 ei1 = 25000, eitc = 6000),
-           expect = list(st_eitc = 2700, st_ctc = 0,
+           expect = list(st_eitc = 3000 + (2700 - (90 + 0.0475 * 8650)),
+                         st_ctc = 0,
                          liab_st_iit = (90 + 0.0475 * 8650) - 2700),
            label = 'MD-5 refundable EITC option + CTC cliff')
 
@@ -1880,7 +2928,8 @@ test_state_calc = function() {
   run_case('MD', 2023,
            list(agi = 12000, n_dep = 1, n_dep_eitc = 1, n_dep_ctc = 1,
                 dep_age1 = 2, wages1 = 12000, ei1 = 12000, eitc = 3000),
-           expect = list(st_ctc = 500, st_eitc = 1350,
+           expect = list(st_ctc = 500,
+                         st_eitc = 1500 + (1350 - (90 + 0.0475 * 800)),
                          liab_st_iit = (90 + 0.0475 * 800) - 1350 - 500),
            label = 'MD-6 CTC under-6')
 
@@ -1933,6 +2982,119 @@ test_state_calc = function() {
            expect = list(st_agi = 58800, st_ded = 8550,
                          liab_st_iit = 90 + 0.0475 * 34450),
            label = 'MD-10 dependent-care expense subtraction')
+
+  # MD-11: child and dependent care credit (Form 502CR Part B; 10-716).
+  # (a) 2021 single, FAGI 66,601, federal ARPA credit 4,000 claimed: 19
+  #     $2,000 steps over $30,000 -> decimal 0.32 - 19 x 0.0032 = 0.2592
+  #     -> 1,036.80 (PolicyEngine record 157421: 1,037); FAGI over the
+  #     $52,100 refund limit, so nonrefundable
+  run_case('MD', 2021,
+           list(agi = 66601, wages1 = 66601, ei1 = 66601, n_dep = 1,
+                dep_age1 = 5, care_exp = 14329, cdctc_ref = 4000),
+           expect = list(st_cdctc = 0.2592 * 4000),
+           label = 'MD-11a care credit, individual chart')
+  # (b) 2024 joint, FAGI 60,000, federal credit 600: 4 $3,000 steps over
+  #     $50,000 -> 0.3072 (2024 joint chart row $59,001-$62,000) -> 184.32
+  run_case('MD', 2024,
+           list(agi = 60000, filing_status = 2, age2 = 40, wages1 = 30000,
+                wages2 = 30000, ei1 = 30000, ei2 = 30000, n_dep = 1,
+                dep_age1 = 4, care_exp = 3000, cdctc_nonref = 600),
+           expect = list(st_cdctc = 0.3072 * 600),
+           label = 'MD-11b care credit, joint chart')
+  # (c) 2024 head of household uses the INDIVIDUAL cap: FAGI 109,500 >
+  #     $109,300 -> no credit
+  run_case('MD', 2024,
+           list(agi = 109500, filing_status = 4, wages1 = 109500,
+                ei1 = 109500, n_dep = 1, dep_age1 = 4, care_exp = 3000,
+                cdctc_nonref = 600),
+           expect = list(st_cdctc = 0),
+           label = 'MD-11c care credit, head of household above the cap')
+  # (d) 2018 old law: 32.5% less 10% of itself per $1,000 over $41,000;
+  #     FAGI 45,500 -> 5 steps -> 0.1625 x 600 = 97.50
+  run_case('MD', 2018,
+           list(agi = 45500, wages1 = 45500, ei1 = 45500, n_dep = 1,
+                dep_age1 = 4, care_exp = 3000, cdctc_nonref = 600),
+           expect = list(st_cdctc = 0.1625 * 600),
+           label = 'MD-11d care credit, pre-2019 law')
+  # (e) 2021 head of household, FAGI 8,000, federal ARPA credit 4,000: full
+  #     0.32 -> 1,280, refundable (FAGI under $52,100) against zero tax
+  #     (Worksheet 21B). Filer aged 70 so the childless earned income
+  #     credit (ages 25-64) cannot ride along
+  run_case('MD', 2021,
+           list(agi = 8000, filing_status = 4, age1 = 70, wages1 = 8000, ei1 = 8000,
+                n_dep = 1, dep_age1 = 4, care_exp = 9000, cdctc_ref = 4000),
+           expect = list(st_cdctc = 1280, liab_st_iit = -1280),
+           label = 'MD-11e care credit refunded below the income limit')
+  # (f) Worksheet 21B refunds only the excess over Maryland tax before
+  #     credits. PolicyEngine record 12337 (2023 single, FAGI 22,982, one
+  #     child, $3,310 of care, federal care credit 913, federal EIC 3,769):
+  #     Maryland AGI 19,982 after the $3,000 care subtraction; deduction
+  #     2,550; exemptions 6,400; taxable 11,032 -> tax 471.52. The 50% EIC
+  #     absorbs it; the care credit (0.32 x 913 = 292.16) is below the tax,
+  #     so nothing is refundable and it is lost; the refundable EIC option
+  #     pays 0.45 x 3,769 - 471.52. PolicyEngine: -1,224
+  run_case('MD', 2023,
+           list(agi = 22982, wages1 = 22982, ei1 = 22982, n_dep = 1,
+                n_dep_eitc = 1, dep_age1 = 5, care_exp = 3310,
+                cdctc_nonref = 913, eitc = 3769),
+           expect = list(st_cdctc = 0.32 * 913,
+                         liab_st_iit = 471.52 - 0.45 * 3769),
+           label = 'MD-11f care credit refundable only above pre-credit tax')
+
+  # MD-12: poverty level credit (10-709, Worksheet 18B). (a) PolicyEngine
+  # record 94312, 2024 single aged 22, wages 18,817, one adult dependent
+  # (no EIC child; the childless EIC is phased out at this income): two
+  # persons, guideline $20,440 > 18,817 -> 5% x 18,817 = 940.85, capped
+  # at the 409 of tax -> zero (PolicyEngine: 0)
+  run_case('MD', 2024,
+           list(agi = 18817, age1 = 22, wages1 = 18817, ei1 = 18817,
+                n_dep = 1, dep_age1 = 24),
+           expect = list(st_pov_credit = 0.05 * 18817, liab_st_iit = 0),
+           label = 'MD-12a poverty level credit, adult dependent')
+  # (b) one person, wages 16,000 >= the $15,060 guideline -> none
+  run_case('MD', 2024,
+           list(agi = 16000, age1 = 40, wages1 = 16000, ei1 = 16000),
+           expect = list(st_pov_credit = 0),
+           label = 'MD-12b poverty level credit, above the guideline')
+  # (c) childless credit and poverty credit together, PolicyEngine record
+  #     11515 (2021 single aged 33, wages 11,552, federal EIC 1,502): tax
+  #     90 + 4.75% x (11,552 - 1,733 - 3,200 - 3,000) = 261.90; childless
+  #     credit 530 (capped) absorbs it on line 22 and refunds only 530 -
+  #     261.90; the poverty credit (577.60) finds no tax left.
+  #     PolicyEngine: -268
+  run_case('MD', 2021,
+           list(agi = 11552, age1 = 33, wages1 = 11552, ei1 = 11552,
+                eitc = 1502),
+           expect = list(st_pov_credit = 0.05 * 11552,
+                         liab_st_iit = (90 + 0.0475 * 3619) - 530),
+           label = 'MD-12c childless credit refundable only above the tax')
+  # (d) Worksheet 18B line 2 excludes a business loss: 2024 single, wages
+  #     15,000 and a Schedule C loss of 5,000 (AGI 10,000). Earned income
+  #     is 15,000, under the $15,060 guideline -> 5% x 15,000 = 750, not
+  #     5% of the netted 10,000
+  run_case('MD', 2024,
+           list(agi = 10000, age1 = 40, wages1 = 15000, sole_prop = -5000, sole_prop1 = -5000,
+                ei1 = 10000),
+           expect = list(st_pov_credit = 750),
+           label = 'MD-12d poverty level credit ignores a Schedule C loss')
+  # (e) the loss cannot buy eligibility: wages 20,000 and a 15,000 loss
+  #     (AGI 5,000). Line 4 takes the larger of 20,000 and the income base,
+  #     above the guideline -> none
+  run_case('MD', 2024,
+           list(agi = 5000, age1 = 40, wages1 = 20000, sole_prop = -15000, sole_prop1 = -15000,
+                ei1 = 5000),
+           expect = list(st_pov_credit = 0),
+           label = 'MD-12e poverty level credit, loss does not create eligibility')
+
+  # MD-13: dependent aged 65+ earns a second dependent exemption (Form
+  # 502B). PolicyEngine record 45802 (2024 single, FAGI 51,571, one
+  # dependent aged 80): exemptions 3 x 3,200 = 9,600 (PolicyEngine owes
+  # 3,200 x 4.75% = 152 less than we did without it)
+  run_case('MD', 2024,
+           list(agi = 51571, age1 = 54, wages1 = 51571, ei1 = 51571,
+                n_dep = 1, dep_age1 = 80),
+           expect = list(st_exempt = 9600),
+           label = 'MD-13 extra exemption for a dependent 65 or over')
 
   #--------------------------------------------------------------------------
   # Wisconsin (Form 1) -- sliding standard deduction (HoH single-floor),
@@ -2018,9 +3180,28 @@ test_state_calc = function() {
   # CDCTC, nonrefundable. Federal credit 600 -> WI 300
   run_case('WI', 2022,
            list(agi = 40000, wages1 = 40000, ei1 = 40000, n_dep = 1,
-                dep_age1 = 4, cdctc_nonref = 600, care_exp = 3000),
+                dep_age1 = 4, cdctc_nonref = 600, cdctc_potential = 600, care_exp = 3000),
            expect = list(st_cdctc = 300),
            label = 'WI-8 dependent-care 50% match')
+
+  # WI-9: TY2024 Schedule WI-2441: 100% of a federal-formula credit on up to
+  # $10,000 of expenses (one child). Wages = AGI = 40,000, expenses 12,000:
+  # .22 x 10,000 = 2,200
+  run_case('WI', 2024,
+           list(agi = 40000, wages1 = 40000, ei1 = 40000, n_dep = 1,
+                dep_age1 = 4, care_exp = 12000, cdctc_nonref = 600),
+           expect = list(st_cdctc = 2200),
+           label = 'WI-9 2024 Schedule WI-2441 own computation')
+
+  # WI-10: unemployment compensation worksheet (Schedule SB line 3). 2021
+  # head of household, wages 12,000 and benefits 20,000 (AGI 32,000): line 7
+  # = 32,000 - 12,000 = 20,000, half = 10,000, taxable = min(20,000,
+  # 10,000), subtraction 10,000
+  run_case('WI', 2021,
+           list(agi = 32000, filing_status = 4, wages1 = 12000, ei1 = 12000,
+                ui = 20000, n_dep = 1, dep_age1 = 12),
+           expect = list(st_subtractions = 10000),
+           label = 'WI-10 unemployment compensation worksheet')
 
   # WI-9: net capital loss addback (71.05(10)(c)): the federal return
   # deducts the full $3,000 net loss; WI allows $500/year through 2022,
@@ -2041,6 +3222,42 @@ test_state_calc = function() {
   # KS-1: 2017 SB 30 retroactive schedule, single top bracket. TI =
   # 40,000 - 3,000 - 2,250 = 34,750 -> 1,170 + 5.2% x 4,750 = 1,417
   # (2017 worksheet: 5.2% x 34,750 - 390 = 1,417)
+  # KS-F1..F4 (2026-10-13): food sales tax credit (79-32,271) on the generic
+  # per-person credit with the eligibility gate. F1: 2020 MFJ, filer 60, one
+  # dependent aged 10, AGI 25,000 -> 3 qualified exemptions x $125 = 375,
+  # nonrefundable. F2: the same couple at AGI 30,616 is $1 over the ceiling.
+  # F3: a childless 30-year-old single at AGI 20,000 fails the gate. F4: a
+  # dependent aged 19 does not count (under-18 rule) but a 56-year-old filer
+  # still qualifies; and TY2025 pays nothing.
+  run_case('KS', 2020, list(filing_status = 2, age1 = 60, age2 = 58, agi = 25000,
+                            n_dep = 1, dep_age1 = 10),
+           expect = list(st_percap_credit = 375),
+           label = 'KS-F1 2020 food sales tax credit, 3 exemptions')
+  run_case('KS', 2020, list(filing_status = 2, age1 = 60, age2 = 58, agi = 30616,
+                            n_dep = 1, dep_age1 = 10),
+           expect = list(st_percap_credit = 0),
+           label = 'KS-F2 2020 food credit: AGI one dollar over $30,615')
+  run_case('KS', 2020, list(age1 = 30, agi = 20000),
+           expect = list(st_percap_credit = 0),
+           label = 'KS-F3 2020 food credit: childless under-55 single ineligible')
+  run_case('KS', 2020, list(age1 = 56, agi = 20000, n_dep = 1, dep_age1 = 19),
+           expect = list(st_percap_credit = 125),
+           label = 'KS-F4 2020 food credit: 56-year-old qualifies, 19-year-old dependent does not count')
+  run_case('KS', 2025, list(age1 = 56, agi = 20000),
+           expect = list(st_percap_credit = 0),
+           label = 'KS-F5 2025 food credit gone')
+  # KS-F3b: the same childless under-55 single qualifies through the disabled
+  # prong once the disabled1 optional data column is live (S43 overlay)
+  run_case('KS', 2020, list(age1 = 30, agi = 20000, disabled1 = TRUE),
+           expect = list(st_percap_credit = 125),
+           label = 'KS-F3b 2020 food credit: disabled prong live via the overlay')
+  # KS-F6: ordering without an EITC -- a 60-year-old single at AGI 20,000
+  # (2020 TI 20,000 - 3,000 - 2,250 = 14,750 -> 3.1% x 14,750 = 457.25,
+  # i.e. 457.25 of tax) takes the full $125 against tax: 332.25
+  run_case('KS', 2020, list(age1 = 60, agi = 20000),
+           expect = list(st_percap_credit = 125, liab_st_iit = 332.25),
+           label = 'KS-F6 2020 food credit nets against tax when no EITC precedes it')
+
   run_case('KS', 2017, list(agi = 40000),
            expect = list(st_agi = 40000, st_txbl_inc = 34750,
                          liab_st_iit = 1417.00),
@@ -2069,7 +3286,11 @@ test_state_calc = function() {
   # KS-4/KS-4b: 2021 HoH SS $75k cliff pair + 17% refundable EITC.
   # Under: AGI 25,000 -> subtract taxable SS 5,000; TI = 20,000 - 6,000 -
   # (4,500 HoH base+addl + 2 x 2,250) = 5,000 -> 77.50 + 3.1% x 2,500 =
-  # 155; EITC 17% x 5,000 = 850 refundable -> -695.
+  # 155; EITC 17% x 5,000 = 850 refundable -> -695. The food sales tax
+  # credit (3 exemptions x $125 = 375, nonrefundable) is computed but
+  # ORDERED AFTER the EITC (K-40 lines 17-19): the EITC already covers the
+  # 155 of tax, so the food credit applies to nothing and the refund stays
+  # 850 - 155 = 695.
   # Over: AGI 76,000 -> no subtraction; TI = 61,000 -> 1,252.50 + 5.7% x
   # 31,000 = 3,019.50
   run_case('KS', 2021,
@@ -2077,8 +3298,19 @@ test_state_calc = function() {
                 gross_ss = 6000, n_dep = 2, dep_age1 = 8, dep_age2 = 10,
                 ei1 = 20000, wages1 = 20000, eitc = 5000),
            expect = list(st_agi = 20000, st_txbl_inc = 5000, st_eitc = 850,
-                         liab_st_iit = -695.00),
-           label = 'KS-4 2021 HoH: SS subtraction under the cliff + 17% EITC')
+                         st_percap_credit = 375, liab_st_iit = -695.00),
+           label = 'KS-4 2021 HoH: SS subtraction under the cliff + 17% EITC; food credit ordered after')
+  # KS-4c (2026-10-24): ordering after a NONREFUNDABLE EITC subtracts it
+  # once. Same unit with a federal EITC of 500 (state 85) and the EITC made
+  # nonrefundable: the food credit takes the 155 - 85 = 70 left, so the
+  # liability is zero (subtracting the EITC twice left it 70)
+  run_case('KS', 2021,
+           list(filing_status = 4, agi = 25000, txbl_ss = 5000,
+                gross_ss = 6000, n_dep = 2, dep_age1 = 8, dep_age2 = 10,
+                ei1 = 20000, wages1 = 20000, eitc = 500),
+           expect = list(st_eitc = 85, liab_st_iit = 0),
+           law_overrides = list(st_credits.eitc_refundable = 0),
+           label = 'KS-4c food credit after a nonrefundable EITC')
   run_case('KS', 2021,
            list(filing_status = 4, agi = 76000, txbl_ss = 5000,
                 gross_ss = 6000, n_dep = 2, dep_age1 = 8, dep_age2 = 10),
@@ -2102,6 +3334,27 @@ test_state_calc = function() {
   # per-exemption CREDIT, two-tier age-60 retirement exclusion, combined
   # separate filing, 20%-nonrefundable/4.5%-refundable EITC election
   #--------------------------------------------------------------------------
+
+  # DE-R1 (2026-10-15): the 60+ exclusion's eligible retirement income is
+  # dividends, net gains, interest, net rental income from real property and
+  # qualified plans (PIT-RES Line 6) -- not passive pass-through income.
+  # TY2019 MFJ aged 61/62, wages 69,000 + 12,500 of passive partnership
+  # income and nothing eligible: no exclusion
+  run_case('DE', 2019,
+           list(filing_status = 2, age1 = 61, age2 = 62, agi = 81500,
+                wages1 = 69000, ei1 = 69000, part_passive = 12500),
+           expect = list(st_retirement_excl = 0),
+           label = 'DE-R1 passive pass-through income is not eligible retirement income')
+  # DE-E1 (2026-10-15): the 20% nonrefundable EITC option can only absorb the
+  # tax left AFTER the $110 personal credits. TY2021 single, one dependent,
+  # federal EITC 3,621: tax 237.95, personal credits 220 leave 17.95, so the
+  # 20% option is worth 17.95 against 4.5% x 3,621 = 162.94 refundable ->
+  # the refundable option: 237.95 - 220 - 162.94 = -144.99 (PE agrees)
+  run_case('DE', 2021,
+           list(agi = 12659, wages1 = 12659, ei1 = 12659, eitc = 3621,
+                n_dep = 1, dep_age1 = 5),
+           expect = list(st_eitc = 162.94, liab_st_iit = -144.99),
+           label = 'DE-E1 EITC option valued after the personal credits')
 
   # DE-1: 2024 single, AGI 50,000, two dependents. Std 3,250 -> taxable
   # 46,750 in the 5.55% band: 1,001 + 5.55% x 21,750 = 2,208.125; less
@@ -2234,6 +3487,63 @@ test_state_calc = function() {
                          liab_st_iit = 39050 * 0.0375 - 300),
            label = 'RI-5 2024 25% nonrefundable care credit')
 
+  # RI-6 (2026-12-26): TY2026 indexed values. Joint, 2 dependents, AGI
+  # 265,000: 4,000 over 261,000 is one started 7,450 step -> 80%. Std 17,920,
+  # exemptions 16,800, taxable 230,280 -> 3.75% x 82,050 + 4.75% x 104,400 +
+  # 5.99% x 43,830 = 10,661.29
+  run_case('RI', 2026,
+           list(filing_status = 2, age2 = 40, agi = 265000, n_dep = 2,
+                dep_age1 = 8, dep_age2 = 12, wages1 = 265000, ei1 = 265000),
+           expect = list(st_std_ded = 17920, st_exempt = 16800, st_ctc = 0,
+                         st_txbl_inc = 230280, liab_st_iit = 10661.29),
+           label = 'RI-6 TY2026 schedule and stepped phase-out')
+  # RI-7: the Social Security age test. Age 66 is below full retirement age in
+  # TY2026 (born 1960), and the test is repealed from TY2027
+  run_case('RI', 2026,
+           list(agi = 60000, age1 = 66, txbl_ss = 12000, gross_ss = 14000,
+                wages1 = 48000, ei1 = 48000),
+           expect = list(st_agi = 60000),
+           label = 'RI-7a TY2026 Social Security modification denied at 66')
+  run_case('RI', 2027,
+           list(agi = 60000, age1 = 63, txbl_ss = 12000, gross_ss = 14000,
+                wages1 = 48000, ei1 = 48000),
+           expect = list(st_agi = 48000),
+           label = 'RI-7b TY2027 Social Security modification at any age')
+  run_case('RI', 2026,
+           list(agi = 110000, age1 = 67, txbl_pens_dist = 60000,
+                wages1 = 50000, ei1 = 50000),
+           expect = list(st_agi = 60000),
+           label = 'RI-7c TY2026 pension modification under the 110,500 limit')
+  # RI-8: TY2027 child credit. Head, AGI 92,000, children 2, 10 and 18: 3,500
+  # over 88,500 is two started 2,875 steps -> 60% x 330 x 3 = 594. Taxable
+  # 92,000 - 17,350 - 4 x 5,400 = 53,050 -> 1,989.38 - 594
+  run_case('RI', 2027,
+           list(filing_status = 4, agi = 92000, wages1 = 92000, ei1 = 92000,
+                n_dep = 3, dep_age1 = 2, dep_age2 = 10, dep_age3 = 18),
+           expect = list(st_ctc = 594, liab_st_iit = 1395.38),
+           label = 'RI-8a TY2027 child credit, two phase-out steps')
+  # Joint uses 110,640 and 3,590: AGI 125,000 is exactly four steps -> 20%
+  run_case('RI', 2027,
+           list(filing_status = 2, age2 = 40, agi = 125000, wages1 = 125000,
+                ei1 = 125000, n_dep = 1, dep_age1 = 5),
+           expect = list(st_ctc = 66, liab_st_iit = 3155.38),
+           label = 'RI-8b TY2027 child credit, joint threshold and step')
+  # Refundable: no tax, full credit
+  run_case('RI', 2027,
+           list(filing_status = 4, agi = 15000, wages1 = 15000, ei1 = 15000,
+                n_dep = 1, dep_age1 = 5),
+           expect = list(st_ctc = 330, liab_st_iit = -330),
+           label = 'RI-8c TY2027 child credit is refundable')
+  # RI-9: high-income surtax, 1% in TY2027 and 3% from TY2029, on taxable
+  # income over 1,000,000. Ordinary tax on 1,500,000 is 86,615.38
+  run_case('RI', 2027, list(agi = 1500000, wages1 = 1500000, ei1 = 1500000),
+           expect = list(st_taxable_income_surtax = 5000,
+                         liab_st_iit = 91615.38),
+           label = 'RI-9a TY2027 surtax at 1%')
+  run_case('RI', 2029, list(agi = 1500000, wages1 = 1500000, ei1 = 1500000),
+           expect = list(st_taxable_income_surtax = 15000),
+           label = 'RI-9b TY2029 surtax at 3%')
+
   #--------------------------------------------------------------------------
   # West Virginia (IT-140) -- NO standard deduction and NO itemized deduction,
   # flat $2,000 exemptions, five brackets with an exact half-bracket MFS
@@ -2320,6 +3630,16 @@ test_state_calc = function() {
            expect = list(st_agi = 42500, st_txbl_inc = 38500,
                          liab_st_iit = 1507.50),
            label = 'WV-5 2019 senior citizen modification, 8,000 x 2')
+  # WV-5c (2026-10-14): box (c) caps each qualifying spouse's $8,000 at that
+  # spouse's OWN income. Same couple, but all 60,000 is the primary's wages:
+  # the spouse has no income, so the modification is 8,000, not 16,000.
+  # st_agi 52,000; taxable 48,000 -> 900 + 4.5% x 15,000 + 6% x 8,000 = 2,055
+  run_case('WV', 2019,
+           list(filing_status = 2, age1 = 70, age2 = 68, agi = 60000,
+                wages1 = 60000, ei1 = 60000),
+           expect = list(st_agi = 52000, st_txbl_inc = 48000,
+                         liab_st_iit = 2055),
+           label = 'WV-5c senior modification capped at the spouse\'s own income')
 
   # WV-5b: the SS NETTING that age_ded_less_ss_sub exists for. Same couple in
   # 2023 with taxable SS 20,000. Schedule M line 47 box (d) nets each spouse's
@@ -2402,6 +3722,52 @@ test_state_calc = function() {
   # one exemption. Taxable 28,000 - 12,200 - 1,300 = 14,500, on the four-bracket
   # 2017-2020 schedule: 5,500 x 1.7% = 93.50, 5,500 x 3.2% = 176.00,
   # 3,500 x 4.7% = 164.50
+  # NM-L1..L6 (2026-10-13): Low Income Comprehensive Tax Rebate (7-2-14),
+  # PIT-RC Table 1, values transcribed from the TY2017-2025 instructions.
+  # L1: 2024 single, MGI 5,000, one exemption -> 246. L2: 2024 MFJ with two
+  # dependents (four exemptions), MGI 20,000 -> 185. L3: 2024 single aged 70
+  # (1 + 2 aged exemptions), MGI 5,000 -> 454. L4: married filing separately
+  # takes one-half of L1. L5: MGI above the $36,000 ceiling -> 0. L6: 2017
+  # vintage, single, MGI 5,000 -> 125; nontaxable Social Security and a
+  # Schedule C loss count toward MGI (2021 MFJ: federal AGI 20,000 already
+  # nets a 5,000 Schedule C loss, which MGI adds back, plus 5,000 nontaxable
+  # SS -> MGI 30,000, two exemptions -> 55).
+  run_case('NM', 2024, list(agi = 5000, wages1 = 5000, ei1 = 5000),
+           expect = list(st_lictr = 246),
+           label = 'NM-L1 2024 LICTR single, one exemption')
+  run_case('NM', 2024, list(filing_status = 2, age2 = 40, agi = 20000, wages1 = 20000, ei1 = 20000,
+                            n_dep = 2, n_dep_ctc = 2, dep_age1 = 4, dep_age2 = 9),
+           expect = list(st_lictr = 185),
+           label = 'NM-L2 2024 LICTR joint with two dependents')
+  run_case('NM', 2024, list(age1 = 70, agi = 5000, txbl_pens_dist = 5000),
+           expect = list(st_lictr = 454),
+           label = 'NM-L3 2024 LICTR aged filer adds two exemptions')
+  run_case('NM', 2024, list(filing_status = 3, agi = 5000, wages1 = 5000, ei1 = 5000),
+           expect = list(st_lictr = 123.0),
+           label = 'NM-L4 2024 LICTR married filing separately takes half')
+  run_case('NM', 2024, list(agi = 40000, wages1 = 40000, ei1 = 40000),
+           expect = list(st_lictr = 0),
+           label = 'NM-L5 2024 LICTR above the ceiling')
+  run_case('NM', 2017, list(agi = 5000, wages1 = 5000, ei1 = 5000),
+           expect = list(st_lictr = 125),
+           label = 'NM-L6 2017 LICTR pre-HB 291 table')
+  run_case('NM', 2021, list(filing_status = 2, age2 = 40, agi = 20000, wages1 = 25000, ei1 = 25000,
+                            sole_prop = -5000, gross_ss = 5000, txbl_ss = 0),
+           expect = list(st_lictr = 55),
+           label = 'NM-L7 2021 LICTR: losses un-netted and nontaxable SS added to MGI')
+  # NM-L8: TANF/SSI/child support enter MGI once hh_resources_inc is live:
+  # 2024 single, AGI 5,000 + 25,000 of resources = 30,000, one exemption
+  run_case('NM', 2024, list(agi = 5000, wages1 = 5000, ei1 = 5000, hh_resources_inc = 25000),
+           expect = list(st_lictr = 44),
+           label = 'NM-L8 2024 LICTR: household resources live via the overlay')
+  # NM-L9 (2026-10-14): a net operating loss is added back to MGI (7-2-2(L),
+  # "undiminished by losses"): wages 40,000 less a 50,000 NOL is AGI -10,000,
+  # which floored to MGI 0 drew the first-band $218; with the NOL added back
+  # MGI is 40,000, above the $36,000 ceiling -> no rebate
+  run_case('NM', 2024, list(agi = -10000, wages1 = 40000, ei1 = 40000, other_inc = -50000),
+           expect = list(st_lictr = 0),
+           label = 'NM-L9 2024 LICTR adds back a net operating loss')
+
   run_case('NM', 2019,
            list(agi = 28000, wages1 = 28000, ei1 = 28000, std_ded = 12200),
            expect = list(st_exempt = 1300, st_txbl_inc = 14500,
@@ -2461,6 +3827,59 @@ test_state_calc = function() {
            expect = list(st_child_ded = 0),
            law_overrides = list(st_ded.std_amount = 13850),
            label = 'NM-2c dependent deduction denied to single filers')
+  # NM-2d (2026-10-14): the deduction counts every dependent, not only CTC
+  # children -- a joint return with one child and one 19-year-old student
+  # gets 4,000 x (2 - 1) = 4,000
+  run_case('NM', 2023,
+           list(filing_status = 2, age2 = 38, agi = 45000, wages1 = 45000, ei1 = 45000,
+                n_dep = 2, n_dep_ctc = 1, dep_age1 = 8, dep_age2 = 19, std_ded = 27700),
+           expect = list(st_child_ded = 4000),
+           law_overrides = list(st_ded.std_amount = 27700),
+           label = 'NM-2d dependent deduction counts an adult dependent')
+  # NM-6c (2026-10-14): married filing separately takes half the child income
+  # tax credit (7-2-18.34(E)): one child, AGI 20,000 -> band 1 $600 -> $300
+  run_case('NM', 2023, list(filing_status = 3, agi = 20000, wages1 = 20000, ei1 = 20000,
+                            n_dep = 1, n_dep_ctc = 1, dep_age1 = 8),
+           expect = list(st_ctc = 300),
+           label = 'NM-6c child income tax credit halved for married filing separately')
+  # NM-7 (2026-10-14): the Working Families Tax Credit reaches a childless
+  # filer aged 18-24 (7-2-18.15(A), 2021+) on the federal childless credit
+  # recomputed without the federal age test: TY2023 single aged 22, earned
+  # income 6,000 -> federal childless credit 7.65% x 6,000 = 459 -> 25% = 114.75
+  run_case('NM', 2023, list(age1 = 22, agi = 6000, wages1 = 6000, ei1 = 6000, eitc = 0,
+                            eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                            eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                            eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 114.75),
+           label = 'NM-7 WFTC for a childless 22-year-old')
+  # NM-8 (2026-10-14): PIT-1 line 10 SALT addback is PRO-RATED, not
+  # property-first. TY2023 single itemizer: income tax 20,000 + property tax
+  # 5,000 = 25,000 paid, 10,000 claimed under the cap; line 12 is the federal
+  # itemized 25,000 (SALT 10,000 + mortgage 15,000). Addback = 10,000 x
+  # 20,000/25,000 = 8,000, inside the 25,000 - 13,850 excess
+  nm8_unit = list(agi = 200000, wages1 = 200000, ei1 = 200000, itemizing = 1,
+                  mort_int_item_ded = 15000, salt_prop = 5000, salt_inc_sales = 20000,
+                  salt_item_ded = 10000, item_ded = 25000, item_ded_ex_limits = 25000,
+                  std_ded = 13850)
+  run_case('NM', 2023, nm8_unit,
+           expect = list(st_ded = 25000, st_addback = 8000),
+           label = 'NM-8 SALT addback pro-rated on the capped deduction')
+  # NM-8b: the addback is limited to the itemized-over-standard excess:
+  # income tax 19,000 + property 1,000, 10,000 claimed + charity 5,000 =
+  # 15,000 itemized. Share 9,500 > excess 15,000 - 13,850 = 1,150 -> 1,150
+  run_case('NM', 2023, list(agi = 200000, wages1 = 200000, ei1 = 200000, itemizing = 1,
+                            char_item_ded = 5000, salt_prop = 1000, salt_inc_sales = 19000,
+                            salt_item_ded = 10000, item_ded = 15000,
+                            item_ded_ex_limits = 15000, std_ded = 13850),
+           expect = list(st_ded = 15000, st_addback = 1150),
+           label = 'NM-8b SALT addback limited to the excess over the standard deduction')
+  # NM-9 (2026-10-14): a separate filer takes half the joint deduction
+  # (7-2-34): the $1,000 floor is $500. TY2023 MFS, 800 of long-term gain ->
+  # greater of 500 and 40% x 800 = 320 -> 500
+  run_case('NM', 2023, list(filing_status = 3, agi = 50000, wages1 = 49200, ei1 = 49200,
+                            kg_lt = 800),
+           expect = list(st_sub_capgain = 500),
+           label = 'NM-9 capital gains floor halved for married filing separately')
 
   # NM-3 TY2025 MFJ both aged 70, FAGI 72,000 including 22,000 of federally
   # taxable Social Security. THE CASE THAT JUSTIFIES start_point 1. The SS
@@ -2519,17 +3938,30 @@ test_state_calc = function() {
            expect = list(st_agi = 147500),
            law_overrides = list(st_ded.std_amount = 15000),
            label = 'NM-4b 2025 flat $2,500 capital gains floor replaces the share')
+  # NM-10 (2026-12-26): TY2026 indexed amounts, derived from the statutory
+  # formula. Head, AGI 20,000, one child: first band 656
+  run_case('NM', 2026,
+           list(filing_status = 4, agi = 20000, wages1 = 20000, ei1 = 20000,
+                n_dep = 1, dep_age1 = 8, std_ded = 24150),
+           expect = list(st_ctc = 656),
+           label = 'NM-10a TY2026 child credit')
+  # Rebate, one exemption, first band: 195 x 324.800 / 274.310 = 230.9 -> 230
+  run_case('NM', 2026, list(agi = 500, wages1 = 500, ei1 = 500),
+           expect = list(st_lictr = 230),
+           label = 'NM-10b TY2026 low-income rebate')
 
   # NM-5 TY2022 single aged 68, FAGI 24,000 with 6,000 of taxable SS. Both
   # senior provisions bite at once: the SS cliff exempts all 6,000, and the
   # aged deduction pays 8,000 - (24,000 - 20,500) = 4,500. st_agi
   # 24,000 - 6,000 - 4,500 = 13,500. LMI 2,500 - 0.15 x 4,000 = 1,900.
-  # Taxable 13,500 - 12,950 - 1,900 floors at zero
+  # Taxable 13,500 - 12,950 - 1,900 floors at zero. Since 2026-10-13 the
+  # LICTR pays too: MGI 24,000 + 1,000 nontaxable SS = 25,000 with three
+  # exemptions (one plus two for age 65+) -> $115 refundable (2021-22 table)
   run_case('NM', 2022,
            list(age1 = 68, agi = 24000, wages1 = 18000, ei1 = 18000,
                 txbl_ss = 6000, gross_ss = 7000, std_ded = 12950),
            expect = list(st_agi = 13500, st_exempt = 1900, st_txbl_inc = 0,
-                         liab_st_iit = 0),
+                         st_lictr = 115, liab_st_iit = -115),
            law_overrides = list(st_ded.std_amount = 12950),
            label = 'NM-5 2022 SS cliff and aged deduction ramp together')
 
@@ -2693,17 +4125,35 @@ test_state_calc = function() {
            expect = list(st_eitc = 1596),
            label = 'VT-5b 2025 match stays 38% with a qualifying child')
 
-  # VT-6 TY2019 the care credit is 24% of the federal credit and NONREFUNDABLE;
-  # TY2022 turns the same credit into 72% refundable. Single with one dependent
-  # and 20,000 of AGI: deduction 6,150, exemptions 2 x 4,250 = 8,500 (the
-  # dependent counts), so taxable 5,350 and tax 179.23. The 144 credit is
-  # nonrefundable and can only offset, leaving 35.23
+  # VT-6 TY2019: at 20,000 of federal AGI the Low Income Child and Dependent
+  # Care Credit applies (5828c: 50% of the federal credit, refundable, instead
+  # of the 24% nonrefundable credit; all care assumed accredited). Single with
+  # one dependent: deduction 6,150, exemptions 2 x 4,250 = 8,500 (the
+  # dependent counts), so taxable 5,350 and tax 179.23. 50% of 600 = 300
+  # beats the 144 (24%) credit and is refunded past the tax: -120.77
   run_case('VT', 2019,
            list(agi = 20000, wages1 = 20000, ei1 = 20000, n_dep = 1,
                 dep_age1 = 4, care_exp = 3000, cdctc_nonref = 600),
-           expect = list(st_cdctc = 144, st_exempt = 8500,
-                         st_txbl_inc = 5350, liab_st_iit = 35.23),
-           label = 'VT-6 2019 care credit at 24% nonrefundable')
+           expect = list(st_cdctc = 300, st_exempt = 8500,
+                         st_txbl_inc = 5350, liab_st_iit = 179.23 - 300),
+           label = 'VT-6 2019 low-income care credit, refundable')
+
+  # VT-6c: above the $30,000 limit the 24% credit, nonrefundable: 35,000 of
+  # AGI, federal credit 700 -> 168
+  run_case('VT', 2019,
+           list(agi = 35000, filing_status = 4, wages1 = 35000, ei1 = 35000,
+                n_dep = 1, dep_age1 = 4, care_exp = 3000, cdctc_nonref = 700),
+           expect = list(st_cdctc = 168),
+           label = 'VT-6c 2019 above the limit: the 24% credit')
+
+  # VT-6d: TY2021 the low-income credit is 50% of Form 2441 line 10, the full
+  # refundable ARPA credit: head of household, AGI 20,000, federal 4,000 ->
+  # 2,000 refundable
+  run_case('VT', 2021,
+           list(agi = 20000, filing_status = 4, wages1 = 20000, ei1 = 20000,
+                n_dep = 1, dep_age1 = 4, care_exp = 8000, cdctc_ref = 4000),
+           expect = list(st_cdctc = 2000, st_credits_ref = 2000),
+           label = 'VT-6d 2021 low-income care credit on the ARPA credit')
 
   # VT-6b the same return in TY2022: 72% of 600 = 432, REFUNDABLE. Deduction
   # 6,500 and exemptions 2 x 4,500 = 9,000 leave 4,500 taxable and 150.75 of
@@ -2718,6 +4168,21 @@ test_state_calc = function() {
            expect = list(st_cdctc = 432, st_ctc = 1000, st_txbl_inc = 4500,
                          liab_st_iit = -1281.25),
            label = 'VT-6b 2022 care credit at 72% refundable, plus the new CTC')
+
+  # VT-6e: TY2022 the 72% credit is ONLY the low-income 5828c credit (Act 138
+  # sec. 2-3 kept the $30,000/$40,000 cap and struck care from the 24%
+  # credit), so the VT-6c head of household at AGI 35,000 gets nothing; from
+  # TY2023 Act 72 of 2023 sec. 14 drops the cap: 72% x 700 = 504
+  run_case('VT', 2022,
+           list(agi = 35000, filing_status = 4, wages1 = 35000, ei1 = 35000,
+                n_dep = 1, dep_age1 = 4, care_exp = 3000, cdctc_nonref = 700),
+           expect = list(st_cdctc = 0),
+           label = 'VT-6e 2022 above the $30,000 cap: no Vermont care credit')
+  run_case('VT', 2023,
+           list(agi = 35000, filing_status = 4, wages1 = 35000, ei1 = 35000,
+                n_dep = 1, dep_age1 = 4, care_exp = 3000, cdctc_nonref = 700),
+           expect = list(st_cdctc = 504),
+           label = 'VT-6f 2023 cap removed: 72% above $30,000')
 
   #--------------------------------------------------------------------------
   # OKLAHOMA (Form 511, Schedules 511-A/B/D/F/G)
@@ -2736,6 +4201,37 @@ test_state_calc = function() {
   # $4,562 (2022-2025) and -- for the not-yet-published 2026 schedule -- an
   # expected $4,285
   ok_single_100k = list(agi = 107350, wages1 = 107350, ei1 = 107350)
+  # OK-S1..S4 (2026-10-13): sales tax relief credit (68 O.S. 5011) on the
+  # generic per-person credit. S1: single, 30, AGI 15,000 -> $40 refundable.
+  # S2: AGI 25,000 with no dependent exceeds the $20,000 base ceiling. S3:
+  # the same AGI with one dependent uses the $50,000 ceiling -> 2 x $40.
+  # S4: nontaxable Social Security counts toward household income (AGI
+  # 15,000 + 6,000 nontaxable SS = 21,000 > 20,000 for a 40-year-old).
+  run_case('OK', 2022, list(age1 = 30, agi = 15000),
+           expect = list(st_percap_credit = 40),
+           label = 'OK-S1 2022 sales tax relief credit, single')
+  run_case('OK', 2022, list(age1 = 30, agi = 25000),
+           expect = list(st_percap_credit = 0),
+           label = 'OK-S2 2022 sales tax relief: over $20,000 without a dependent')
+  run_case('OK', 2022, list(filing_status = 4, age1 = 30, agi = 25000, n_dep = 1, dep_age1 = 6),
+           expect = list(st_percap_credit = 80),
+           label = 'OK-S3 2022 sales tax relief: $50,000 ceiling with a dependent')
+  run_case('OK', 2022, list(age1 = 40, agi = 15000, gross_ss = 6000, txbl_ss = 0),
+           expect = list(st_percap_credit = 0),
+           label = 'OK-S4 2022 sales tax relief: nontaxable Social Security counts')
+  # OK-S5: nontaxable household resources (public assistance, child support)
+  # count once the hh_resources_inc optional column is live: 15,000 + 6,000
+  run_case('OK', 2022, list(age1 = 40, agi = 15000, hh_resources_inc = 6000),
+           expect = list(st_percap_credit = 0),
+           label = 'OK-S5 2022 sales tax relief: household resources live via the overlay')
+  # OK-S6: losses cannot reduce gross household income (538-S: negative
+  # amounts prohibited). AGI 15,000 after a 10,000 business loss is 25,000 of
+  # gross household income, over the $20,000 ceiling for a 30-year-old
+  run_case('OK', 2022, list(age1 = 30, agi = 15000, wages1 = 25000,
+                            ei1 = 25000, sole_prop = -10000),
+           expect = list(st_percap_credit = 0),
+           label = 'OK-S6 2022 sales tax relief: a business loss is un-netted')
+
   run_case('OK', 2017, ok_single_100k,
            expect = list(st_txbl_inc = 100000, liab_st_iit = 4811.50),
            label = 'OK-1 2017 single schedule reproduces the $4,812 constant')
@@ -2855,11 +4351,14 @@ test_state_calc = function() {
   # nothing (7,000 - 6,350 - 1,000 floors at zero), so the 5% of a 500 federal
   # credit is worth nothing in 2019 and pays out in 2022
   ok_eitc_unit = list(agi = 7000, wages1 = 7000, ei1 = 7000, eitc = 500)
+  # Since 2026-10-13 the $40 sales tax relief credit (538-S, refundable,
+  # household income under $20,000) also pays on this unit
   run_case('OK', 2019, ok_eitc_unit,
-           expect = list(st_eitc = 25, st_txbl_inc = 0, liab_st_iit = 0),
-           label = 'OK-7 2019 EITC nonrefundable, worth nothing at zero tax')
+           expect = list(st_eitc = 25, st_txbl_inc = 0, st_percap_credit = 40,
+                         liab_st_iit = -40),
+           label = 'OK-7 2019 EITC nonrefundable, worth nothing at zero tax; 538-S pays $40')
   run_case('OK', 2022, ok_eitc_unit,
-           expect = list(st_eitc = 25, liab_st_iit = -25),
+           expect = list(st_eitc = 25, st_percap_credit = 40, liab_st_iit = -65),
            label = 'OK-7b 2022 HB 2962 restored refundability')
 
   # OK-8 Social Security comes out in full, with no age or income test. A
@@ -2891,6 +4390,26 @@ test_state_calc = function() {
   # under the 2022 restructure. Both reproduce exactly from the marginal rates,
   # which is why DC needs no base_amounts family.
   #--------------------------------------------------------------------------
+
+  # DC-J1 (2026-10-15): Calculation J (married filing separately on the same
+  # return) lets the couple allocate the dependents' exemptions between the
+  # columns. TY2017, two earners at 23,064 / 23,063, three children: joint
+  # taxable 26,977 -> 1,418.62. Each column: 23,063.50 - 5,137.50 (half the
+  # 10,275 std) - 1,775 (own) - 2,662.50 (half of 3 x 1,775) = 13,488.50 ->
+  # 400 + 6% x 3,488.50 = 609.31; two columns 1,218.62, so J wins
+  run_case('DC', 2017,
+           list(filing_status = 2, agi = 46127, wages1 = 23064, wages2 = 23063,
+                ei1 = 23064, ei2 = 23063, n_dep = 3, dep_age1 = 3, dep_age2 = 6,
+                dep_age3 = 9),
+           expect = list(st_tax_pre_credit = 1218.62),
+           label = 'DC-J1 Calculation J allocates dependent exemptions')
+  # DC-U1/U2 (2026-10-15): unemployment insurance is excluded from District
+  # gross income from TY2021 and fully taxable before. Single, wages 30,000 +
+  # UI 10,000: DC AGI 30,000 in 2021, 40,000 in 2020
+  run_case('DC', 2021, list(agi = 40000, wages1 = 30000, ei1 = 30000, ui = 10000),
+           expect = list(st_agi = 30000), label = 'DC-U1 UI excluded from TY2021')
+  run_case('DC', 2020, list(agi = 40000, wages1 = 30000, ei1 = 30000, ui = 10000),
+           expect = list(st_agi = 40000), label = 'DC-U2 UI taxable through TY2020')
 
   # DC-1 TY2019 single, AGI 60,000, standard deduction 12,200 (federal
   # conformity years), no exemptions after TCJA. Taxable 47,800:
@@ -3015,15 +4534,37 @@ test_state_calc = function() {
                          liab_st_iit = 19480.00),
            label = 'DC-8 2019 itemized limitation, 5% of AGI over 200,000')
 
+  # DC-8b the same return filed married separately: Calculation F's
+  # threshold is $100,000, so the reduction is 5% x 200,000 = 10,000 and the
+  # deduction 57,000 - 10,000 = 47,000
+  run_case('DC', 2019,
+           list(agi = 300000, filing_status = 3, wages1 = 300000, ei1 = 300000,
+                itemizing = 1, item_ded = 57000, item_ded_ex_limits = 57000,
+                salt_item_ded = 10000, salt_prop = 12000,
+                salt_inc_sales = 15000, med_item_ded = 5000,
+                char_item_ded = 10000, mort_int_item_ded = 30000,
+                std_ded = 12200),
+           expect = list(st_ded = 47000),
+           label = 'DC-8b 2019 itemized limitation for MFS, 5% over 100,000')
+
   # DC-9 the care credit is 32% of the federal section 21 credit and
   # nonrefundable. Single with one young dependent at AGI 40,000: taxable
   # 27,800 gives 400 + 6% x 17,800 = 1,468 of tax, which absorbs the 192
   run_case('DC', 2019,
            list(agi = 40000, wages1 = 40000, ei1 = 40000, n_dep = 1,
-                dep_age1 = 4, care_exp = 3000, cdctc_nonref = 600),
+                dep_age1 = 4, care_exp = 3000, cdctc_nonref = 600, cdctc_potential = 600),
            expect = list(st_cdctc = 192, st_txbl_inc = 27800,
                          liab_st_iit = 1276.00),
            label = 'DC-9 2019 care credit at 32%, nonrefundable')
+
+  # DC-9b: 32% of the federal credit "regardless of the amount ... actually
+  # used to offset federal tax liability": tentative 600, claimed 0 -> 192
+  run_case('DC', 2019,
+           list(agi = 20000, wages1 = 20000, ei1 = 20000, n_dep = 1,
+                dep_age1 = 4, care_exp = 3000, cdctc_nonref = 0,
+                cdctc_potential = 600),
+           expect = list(st_cdctc = 192),
+           label = 'DC-9b care credit on the tentative federal credit')
 
   # DC-10 state income tax refunds taxed federally come back out of the DC
   # base ("Taxable refunds, credits or offsets of state and local income
@@ -3035,6 +4576,66 @@ test_state_calc = function() {
            expect = list(st_agi = 60000, st_txbl_inc = 47800,
                          liab_st_iit = 2707.00),
            label = 'DC-10 2019 state income tax refund subtracted')
+
+  # DC-11 (2026-12-26): the match for filers with children is 85% in
+  # TY2026-2028 and 100% again from TY2029. Head, wages 40,000, federal credit
+  # 2,000: taxable 17,500 -> 400 + 6% x 7,500 = 850, less 1,700. No D.C. child
+  # credit is in force for TY2026
+  run_case('DC', 2026,
+           list(filing_status = 4, agi = 40000, wages1 = 40000, ei1 = 40000,
+                n_dep = 1, n_dep_eitc = 1, dep_age1 = 8, eitc = 2000),
+           expect = list(st_eitc = 1700, st_ctc = 0, liab_st_iit = -850),
+           label = 'DC-11a TY2026 EITC match at 85%')
+  run_case('DC', 2029,
+           list(filing_status = 4, agi = 40000, wages1 = 40000, ei1 = 40000,
+                n_dep = 1, n_dep_eitc = 1, dep_age1 = 8, eitc = 2000),
+           expect = list(st_eitc = 2000),
+           label = 'DC-11b TY2029 EITC match back to 100%')
+  # DC-12: the federal Schedule 1-A deductions, denied in TY2025 and allowed
+  # from TY2026. Single, 67, AGI 50,000 with 4,000 of tips and the 6,000
+  # senior deduction: DC AGI 40,000; std 15,000 + 2,050
+  run_case('DC', 2026,
+           list(age1 = 67, agi = 50000, wages1 = 50000, ei1 = 50000,
+                tip_ded = 4000, senior_ded = 6000),
+           expect = list(st_agi = 40000, st_std_ded = 17050),
+           label = 'DC-12a TY2026 Schedule 1-A deductions allowed')
+  run_case('DC', 2025,
+           list(age1 = 67, agi = 50000, wages1 = 50000, ei1 = 50000,
+                tip_ded = 4000, senior_ded = 6000),
+           expect = list(st_agi = 50000),
+           label = 'DC-12b TY2025 Schedule 1-A deductions denied')
+
+  # DC-13 (2026-12-28): other states' municipal interest is taxable from
+  # TY2025 only. 25% of 4,000 is treated as out of state
+  run_case('DC', 2024,
+           list(agi = 50000, wages1 = 50000, ei1 = 50000, exempt_int = 4000),
+           expect = list(st_agi = 50000),
+           label = 'DC-13a TY2024 municipal interest not added back')
+  run_case('DC', 2025,
+           list(agi = 50000, wages1 = 50000, ei1 = 50000, exempt_int = 4000),
+           expect = list(st_agi = 51000),
+           label = 'DC-13b TY2025 out-of-state municipal interest added back')
+  # DC-14: the federal standard deduction returns in TY2030
+  run_case('DC', 2029,
+           list(agi = 60000, wages1 = 60000, ei1 = 60000, std_ded_potential = 18000),
+           expect = list(st_std_ded = 15000),
+           label = 'DC-14a TY2029 District standard deduction')
+  run_case('DC', 2030,
+           list(agi = 60000, wages1 = 60000, ei1 = 60000, std_ded_potential = 18000),
+           expect = list(st_std_ded = 18000),
+           label = 'DC-14b TY2030 federal standard deduction')
+  # DC-15: the federal investment income limit (11,950 in TY2025) applies to
+  # the childless-worker credit. 7.65% x 10,000 = 765, capped at 649
+  run_case('DC', 2025,
+           list(age1 = 40, agi = 21950, wages1 = 10000, ei1 = 10000,
+                txbl_int = 11950),
+           expect = list(st_earned_credit = 649),
+           label = 'DC-15a childless credit at the investment income limit')
+  run_case('DC', 2025,
+           list(age1 = 40, agi = 21951, wages1 = 10000, ei1 = 10000,
+                txbl_int = 11951),
+           expect = list(st_earned_credit = 0),
+           label = 'DC-15b childless credit over the investment income limit')
 
   #--------------------------------------------------------------------------
   # NEBRASKA (Form 1040N, Schedules I/II, Form 2441N)
@@ -3112,7 +4713,7 @@ test_state_calc = function() {
   # share family
   ne_care = function(agi) {
     list(agi = agi, wages1 = agi, ei1 = agi, n_dep = 1, dep_age1 = 4,
-         care_exp = 3000, cdctc_nonref = 1000)
+         care_exp = 3000, cdctc_nonref = 1000, cdctc_potential = 1000)
   }
   run_case('NE', 2019, ne_care(20000),
            expect = list(st_cdctc = 1000),
@@ -3120,6 +4721,30 @@ test_state_calc = function() {
   run_case('NE', 2019, ne_care(35000),
            expect = list(st_cdctc = 250),
            label = 'NE-5b care credit at the 25% match above 29,000')
+  # NE-5c/5d: at or below $29,000 Form 2441N works from the TENTATIVE federal
+  # credit (no federal tax needed); above it the claimed credit governs
+  run_case('NE', 2019, modifyList(ne_care(20000), list(cdctc_nonref = 0)),
+           expect = list(st_cdctc = 1000),
+           label = 'NE-5c care credit on the tentative base below 29,000')
+  run_case('NE', 2019, modifyList(ne_care(35000), list(cdctc_nonref = 0)),
+           expect = list(st_cdctc = 0),
+           label = 'NE-5d care credit on the claimed base above 29,000')
+
+  # NE-5e: itemized deductions = the federal total (SALT capped at 10,000)
+  # less the FULL state income tax on Schedule A line 5a (Form 1040N line 8,
+  # "even if the total ... was limited to $10,000"). Federal itemized 37,379
+  # (mortgage 26,847 + SALT 10,000 + charity 532), state income tax 15,000:
+  # 22,379 > the 7,350 standard deduction
+  run_case('NE', 2022,
+           list(agi = 300000, wages1 = 300000, ei1 = 300000, itemizing = TRUE,
+                item_ded = 37379, item_ded_potential = 37379,
+                item_ded_ex_limits_potential = 37379, salt_inc_sales = 15000,
+                salt_prop = 9000, salt_item_ded = 10000,
+                salt_item_ded_potential = 10000,
+                mort_int_item_ded_potential = 26847,
+                char_item_ded_potential = 532),
+           expect = list(st_ded = 22379),
+           label = 'NE-5e itemized less the uncapped income tax')
 
   # NE-6 the per-exemption credit is NONREFUNDABLE. A single filer at AGI
   # 13,000 in TY2024 has 4,650 of taxable income and 122.27 of tax, which the
@@ -3151,7 +4776,9 @@ test_state_calc = function() {
   # (single gate $30,000)
   run_case('HI', 2018, list(agi = 60000, wages1 = 60000, ei1 = 60000),
            expect = list(st_agi = 60000, liab_st_iit = 3927.72),
-           label = 'HI-1 2018 twelve-bracket schedule, standard deduction')
+           label = 'HI-1 2018 twelve-bracket schedule, standard deduction',
+           # schedule case: own-tax itemizing (HI-10) switched off
+           law_overrides = list(st_ded.salt_own_tax_impute = 0))
 
   # HI-2: 2017 nine-bracket year, MFJ 66/64, wages 40,000 + pension 30,000 +
   # taxable SS 10,000 (FAGI 80,000). Pension and SS fully subtracted -> HI
@@ -3166,6 +4793,47 @@ test_state_calc = function() {
            expect = list(st_agi = 40000, st_exempt = 3432,
                          liab_st_iit = 1592.22),
            label = 'HI-2 2017 schedule, pension/SS exclusions, aged exemption')
+  # HI-10 (2026-10-15): Worksheet A-2 deducts state income taxes paid on the
+  # independent Hawaii election; for a federal non-itemizer the unit's own
+  # Hawaii tax stands in (st_ded.salt_own_tax_impute). TY2019 MFJ, wages
+  # 120,000, nothing else deductible: without the deduction taxable income is
+  # 120,000 - 4,400 - 2 x 1,144 = 113,312 and tax 7,855.44 (8.25% bracket).
+  # Itemizing its own tax x: T = 7,855.44 - 0.0825 x (113,312 - (117,712 - x))
+  # = 8,218.44 - 0.0825x, and x = T gives x = 8,218.44 / 1.0825 = 7,592.09
+  run_case('HI', 2019,
+           list(filing_status = 2, agi = 120000, wages1 = 120000, ei1 = 120000,
+                itemizing = 0),
+           expect = list(st_itemizing = 1, liab_st_iit = 7592.09),
+           tol = 1, label = 'HI-10 own Hawaii tax deducted on the independent election')
+
+  # HI-9a..c (2026-10-13): N-11 line 13 excludes public pensions in full and
+  # only the employer-funded share of private plans, from the pension_public
+  # and pension_er_funded_share overlays. 9a: 10,000 public + 50% of the
+  # 20,000 private remainder = 20,000 excluded -> HI AGI 50,000, TI 42,168
+  # -> 2,016.00 + 7.2% x 3,768 = 2,287.30. 9b: all public -> = HI-2.
+  # 9c: pure 401(k) -> nothing excluded -> TI 62,168 -> 3,783.97
+  run_case('HI', 2017,
+           list(agi = 80000, filing_status = 2, age1 = 66, age2 = 64,
+                wages1 = 24000, wages2 = 16000, ei1 = 24000, ei2 = 16000,
+                txbl_pens_dist = 30000, txbl_ss = 10000, gross_ss = 12000,
+                pension_public = 10000, pension_er_funded_share = 0.5),
+           expect = list(st_agi = 50000, st_subtractions = 30000,
+                         liab_st_iit = 2287.30),
+           label = 'HI-9a employer-funded share of a mixed pension (overlay live)')
+  run_case('HI', 2017,
+           list(agi = 80000, filing_status = 2, age1 = 66, age2 = 64,
+                wages1 = 24000, wages2 = 16000, ei1 = 24000, ei2 = 16000,
+                txbl_pens_dist = 30000, txbl_ss = 10000, gross_ss = 12000,
+                pension_public = 30000, pension_er_funded_share = 0),
+           expect = list(st_agi = 40000, liab_st_iit = 1592.22),
+           label = 'HI-9b an all-public pension is excluded regardless of the share')
+  run_case('HI', 2017,
+           list(agi = 80000, filing_status = 2, age1 = 66, age2 = 64,
+                wages1 = 24000, wages2 = 16000, ei1 = 24000, ei2 = 16000,
+                txbl_pens_dist = 30000, txbl_ss = 10000, gross_ss = 12000,
+                pension_public = 0, pension_er_funded_share = 0),
+           expect = list(st_agi = 70000, liab_st_iit = 3783.97),
+           label = 'HI-9c a pure 401(k) distribution stays taxable')
 
   # HI-3: 2024 single, wages 100,000 + net LTCG 100,000, standard deduction.
   # TI = 194,456. Regular tax 13,878.60 + 10% x 19,456 = 15,824.20. Alternative
@@ -3187,7 +4855,8 @@ test_state_calc = function() {
            list(agi = 50000, wages1 = 20000, ei1 = 20000, kg_lt = 30000,
                 kg_pref = 30000, txbl_kg = 30000),
            expect = list(liab_st_iit = 2836.66),
-           label = 'HI-3b alternative tax with the $24,000 ordinary floor')
+           label = 'HI-3b alternative tax with the $24,000 ordinary floor',
+           law_overrides = list(st_ded.salt_own_tax_impute = 0))
 
   # HI-4: 2023 single, one dependent, wages 18,000, federal EITC 3,000. TI
   # = 18,000 - 2,200 - 2,288 = 13,512 -> 374.40 + 6.4% x 3,912 = 624.77
@@ -3222,7 +4891,8 @@ test_state_calc = function() {
                 wages2 = 30000, ei1 = 60000, ei2 = 30000, n_dep = 2,
                 dep_age1 = 3, dep_age2 = 5, care_exp = 12000),
            expect = list(st_cdctc = 1800, liab_st_iit = 3444.10),
-           label = 'HI-5 refundable care credit at the 15% floor, Act 163 caps')
+           label = 'HI-5 refundable care credit at the 15% floor, Act 163 caps',
+           law_overrides = list(st_ded.salt_own_tax_impute = 0))
 
   # HI-5b: the sliding rate one band in. 2019 single, HI AGI 27,500 -> rate
   # 25% - 1 x 1% = 24%; cap 2,400 (one qualifying person) -> credit 576.
@@ -3270,7 +4940,8 @@ test_state_calc = function() {
   # 74,456 -> 2,539.20 + 7.6% x 26,456 = 4,549.86 (continuous)
   run_case('HI', 2025, list(agi = 80000, wages1 = 80000, ei1 = 80000),
            expect = list(liab_st_iit = 4549.86),
-           label = 'HI-7 Act 46 TY2025 bracket step')
+           label = 'HI-7 Act 46 TY2025 bracket step',
+           law_overrides = list(st_ded.salt_own_tax_impute = 0))
 
   # HI-8: 2027 -- the second Act 46 bracket step plus the TY2026 standard-
   # deduction step ($8,000 single). TI = 80,000 - 8,000 - 1,144 = 70,856
@@ -3297,6 +4968,52 @@ test_state_calc = function() {
            expect = list(st_agi = 40000, st_exempt = 6000, st_ded = 2300,
                          st_txbl_inc = 31700, liab_st_iit = 1019.90),
            label = 'MS-1 2024 single, $10,000 zero bracket at 4.7%')
+  # MS-ADJ1: own adjustments repeating a federal item (lines 50-61) and
+  # out-of-state bond interest. 2024 single, $50,000 of wages, $3,000 IRA,
+  # $10,000 of federally exempt interest (assumed 25% out of state): 50,000
+  # - 3,000 + 2,500 = 49,500
+  run_case('MS', 2024, list(agi = 47000, wages1 = 50000, ei1 = 50000, trad_contr_ira = 3000, exempt_int = 10000),
+           expect = list(st_agi = 49500), label = 'MS-ADJ1 IRA adjustment and out-of-state bond interest')
+  # MS-CC1/CC2: the TY2023 child care credit is 25% of the federal credit up
+  # to $50,000 of federal AGI and nothing above it (a cliff)
+  run_case('MS', 2023, list(agi = 50000, wages1 = 50000, ei1 = 50000, filing_status = 4, n_dep = 1, n_dep_ctc = 1, dep_age1 = 5,
+                            care_exp = 3000, cdctc_nonref = 600),
+           expect = list(st_cdctc = 150), label = 'MS-CC1 care credit at the $50,000 bound')
+  run_case('MS', 2023, list(agi = 50001, wages1 = 50001, ei1 = 50001, filing_status = 4, n_dep = 1, n_dep_ctc = 1, dep_age1 = 5,
+                            care_exp = 3000, cdctc_nonref = 600),
+           expect = list(st_cdctc = 0), label = 'MS-CC2 care credit cliff one dollar over')
+  # MS-SALT1: Schedule A taxes keep the federal $10,000 limit, read off the
+  # federal calculation (item_salt_cap_fed). 2024 single, $200,000 of wages,
+  # $15,000 of property tax and $8,000 of mortgage interest; the federal
+  # capped SALT is 10,000: Mississippi itemized = 8,000 + 10,000 = 18,000
+  run_case('MS', 2024, list(agi = 200000, wages1 = 200000, ei1 = 200000, salt_prop = 15000,
+                            mort_int_item_ded_potential = 8000, item_ded_ex_limits_potential = 18000, salt_item_ded_potential = 10000),
+           expect = list(st_item_ded = 18000), label = 'MS-SALT1 itemized taxes capped at $10,000')
+  # MS-SALT2: the federal limit returns to $10,000 in 2030, and Mississippi
+  # follows it. $30,000 of property tax: federal capped SALT 10,000, so
+  # Mississippi itemized = 8,000 + 10,000 = 18,000 (a transcribed $40,000
+  # cap would give 38,000)
+  run_case('MS', 2030, list(agi = 200000, wages1 = 200000, ei1 = 200000, salt_prop = 30000,
+                            mort_int_item_ded_potential = 8000, item_ded_ex_limits_potential = 18000, salt_item_ded_potential = 10000),
+           expect = list(st_item_ded = 18000), label = 'MS-SALT2 2030 limit follows the federal reversion')
+  # MS-CP1/CP2: combined return, two columns on the single schedule with the
+  # $12,000 exemption and $4,600 standard deduction divided freely. 2024,
+  # $60,000 of wages. Two earners at 30,000 each: 30,000 - 6,000 - 2,300 =
+  # 21,700 per column -> 4.7% x 11,700 x 2 = 1,099.80. One earner: the other
+  # column has nothing, so 60,000 - 16,600 = 43,400 -> 4.7% x 33,400 = 1,569.80
+  run_case('MS', 2024,
+           list(agi = 60000, filing_status = 2, age2 = 40, wages1 = 30000, wages2 = 30000, ei1 = 30000, ei2 = 30000),
+           expect = list(liab_st_iit = 1099.80), label = 'MS-CP1 combined return, two earners')
+  run_case('MS', 2024,
+           list(agi = 60000, filing_status = 2, age2 = 40, wages1 = 60000, ei1 = 60000),
+           expect = list(liab_st_iit = 1569.80), label = 'MS-CP2 combined return, one earner')
+  # MS-1b: the same unit with $43,000 of wages and a $20,000 short-term
+  # capital loss. Mississippi follows the federal $3,000 loss limit (Form
+  # 80-105 line 40), so income is 40,000 and the tax is MS-1's 1,019.90
+  run_case('MS', 2024,
+           list(agi = 40000, wages1 = 43000, ei1 = 43000, kg_st = -20000),
+           expect = list(st_agi = 40000, liab_st_iit = 1019.90),
+           label = 'MS-1b capital loss limited to $3,000')
 
   # MS-2a / MS-2b: the zero bracket grew from nothing into the 3% band rather
   # than the 3% RATE being cut, which is what the phase-out actually was. The
@@ -3330,14 +5047,18 @@ test_state_calc = function() {
   # MS-4: exemptions do the work Mississippi's small standard deduction does
   # not. 2024 joint with two dependents and 80,000 of wages: 12,000 of
   # exemption plus 2 x 1,500 for the dependents, then a 4,600 standard
-  # deduction, leaves 60,400, of which 50,400 sits above the zero bracket
-  # and is taxed at 4.7% -> 2,368.80
+  # deduction, leaves 60,400 of joint taxable income. On the combined
+  # return (2026-10-02) the couple is taxed in two columns: the 19,600 of
+  # exemptions and deduction all go to the 50,000 column (the 20,000 gap
+  # exceeds them), leaving 30,400 and 30,000, each with its own zero
+  # bracket -> 4.7% x 20,400 + 4.7% x 20,000 = 1,898.80 (one zero bracket on
+  # the joint figure would give 2,368.80)
   run_case('MS', 2024,
            list(agi = 80000, filing_status = 2, age2 = 40, wages1 = 50000,
                 wages2 = 30000, ei1 = 50000, ei2 = 30000, n_dep = 2,
                 dep_age1 = 6, dep_age2 = 10),
            expect = list(st_exempt = 15000, st_ded = 4600,
-                         st_txbl_inc = 60400, liab_st_iit = 2368.80),
+                         st_txbl_inc = 60400, liab_st_iit = 1898.80),
            label = 'MS-4 2024 joint exemption and dependent amounts')
 
   # MS-5: the enacted rate path. The MS-1 unit a year later pays 4.4% rather
@@ -3385,7 +5106,109 @@ test_state_calc = function() {
   # AR-1: 2024 single, wages 52,410. The standard deduction is 2,410 (indexed
   # from 2,200 since TY2022), so net taxable income is 50,000. Tax = 592.44 +
   # 3.9% x 24,300 = 1,540.14, less the $29 personal credit = 1,511.14
-  run_case('AR', 2024,
+    # AR-ST1..ST3: filing status 4, separately on the same return (st_split.R),
+  # 2019. A single $50,000 earner owes 2,041.55; a couple earning $50,000 each
+  # owes twice that in two columns, 4,083.10, against more on the joint
+  # schedule; a one-earner couple keeps the joint computation (the second
+  # column would waste its standard deduction), 5,562.76. TAXSIM-35 gives the
+  # same three figures (2026-10-01 probe)
+  run_case('AR', 2019, list(agi = 50000, wages1 = 50000, ei1 = 50000),
+           expect = list(liab_st_iit = 2041.55), label = 'AR-ST1 single $50,000')
+  run_case('AR', 2019,
+           list(agi = 100000, filing_status = 2, age2 = 45, wages1 = 50000, wages2 = 50000, ei1 = 50000, ei2 = 50000),
+           expect = list(liab_st_iit = 4083.10), label = 'AR-ST2 two earners take the split')
+  run_case('AR', 2019,
+           list(agi = 100000, filing_status = 2, age2 = 45, wages1 = 100000, ei1 = 100000),
+           expect = list(liab_st_iit = 5562.76), label = 'AR-ST3 one earner keeps the joint computation')
+  # AR-ST4: credits come off the COMBINED column tax (AR1000F line 30). 2022,
+  # wages 40,000 and 3,000. Split tax 1,220.52 (4.9% x 37,730 - 628.25, and
+  # nothing on the second column's 730); credits 418 (each column $29
+  # personal and $150 Inflationary Relief, plus the second column's $60
+  # Qualified Individuals credit). Pooled: 1,220.52 - 418 = 802.52, beating
+  # the joint 898.29. Floored column by column the second column's $239
+  # would be lost (1,041.52) and the joint return would win
+  run_case('AR', 2022,
+           list(agi = 43000, filing_status = 2, age2 = 40, wages1 = 40000, wages2 = 3000, ei1 = 40000, ei2 = 3000),
+           expect = list(liab_st_iit = 802.52), label = 'AR-ST4 split columns pool their credits')
+
+  # AR-CL1: AR-ST1's unit with $53,000 of wages and a $20,000 short-term
+  # capital loss. The loss is limited to $3,000 (AR1000F line 13), so income
+  # is 50,000 and the tax is AR-ST1's 2,041.55
+  run_case('AR', 2019, list(agi = 50000, wages1 = 53000, ei1 = 53000, kg_st = -20000),
+           expect = list(st_agi = 50000, liab_st_iit = 2041.55), label = 'AR-CL1 capital loss limited to $3,000')
+
+  # AR-PT1: $70,000 of wages and a $20,000 S-corporation loss allowed on the
+  # federal return. AR1000F line 19 takes Schedule E as reported federally, so
+  # Arkansas income is 50,000 and the tax is AR-ST1's 2,041.55
+  run_case('AR', 2019, list(agi = 50000, wages1 = 70000, ei1 = 70000, scorp = -20000),
+           expect = list(st_agi = 50000, liab_st_iit = 2041.55), label = 'AR-PT1 pass-through loss as allowed federally')
+
+  # AR-MI1: the same unit with $10,000 of federally exempt interest. Arkansas
+  # taxes other states' bonds; the assumed out-of-state 25% (1 -
+  # OWN_STATE_MUNI_SHARE) is added back, so Arkansas income is 52,500
+  run_case('AR', 2019, list(agi = 50000, wages1 = 50000, ei1 = 50000, exempt_int = 10000),
+           expect = list(st_agi = 52500), label = 'AR-MI1 out-of-state bond interest added back')
+
+  # AR-CC1/CC2: TY2021 child care credit on the pre-ARPA federal credit.
+  # Head of household, $60,000 of federal AGI, one child, $5,000 of
+  # expenses: the pre-ARPA rate is at its 20% floor on $3,000, so 20% x 600
+  # = 120 (a single earner, so the status 4 split election stays out of
+  # it). Head of
+  # household at $20,000: 35% less 3 points ($5,000 over $15,000 is three
+  # $2,000 steps or fractions) = 32%, x $3,000 x 20% = 192
+  run_case('AR', 2021,
+           list(agi = 60000, filing_status = 4, wages1 = 60000, ei1 = 60000,
+                n_dep = 1, n_dep_ctc = 1, dep_age1 = 5, care_exp = 5000),
+           expect = list(st_cdctc = 120), label = 'AR-CC1 TY2021 pre-ARPA care credit, rate floor')
+  run_case('AR', 2021,
+           list(agi = 20000, filing_status = 4, wages1 = 20000, ei1 = 20000,
+                n_dep = 1, n_dep_ctc = 1, dep_age1 = 5, care_exp = 5000),
+           expect = list(st_cdctc = 192), label = 'AR-CC2 TY2021 pre-ARPA care credit, on the slide')
+
+  # AR-CG1/CG2: 2024 single, long-term gain only. AR1000D line 7b caps the
+  # gain at $10,000,000 and line 8 taxes half of it: a $12,000,000 gain gives
+  # Arkansas income of 5,000,000; an $8,000,000 gain stays on the 50% tier
+  run_case('AR', 2024, list(agi = 12000000, kg_lt = 12000000),
+           expect = list(st_agi = 5000000), label = 'AR-CG1 gain above $10,000,000 exempt')
+  run_case('AR', 2024, list(agi = 8000000, kg_lt = 8000000),
+           expect = list(st_agi = 4000000), label = 'AR-CG2 gain below $10,000,000 half taxed')
+
+  # AR-LT1..LT5: the Low Income Tax Tables (calc_st_alt_table), TY2019
+  # booklet. Single: zero through $12,492; $12,901-13,000 pays $60, less the
+  # $26 personal credit = 34; $15,000 is above the single table's $14,900
+  # ceiling and stays on the schedule (12,800 taxable, 201.03 - 26). Head of
+  # household with two dependents: $23,001-23,100 pays $316, less three $26
+  # credits = 238. LT5: $13,000 of wages with $5,000 of exempt Social
+  # Security fails the "total income from all sources" test
+  run_case('AR', 2019, list(agi = 12400, wages1 = 12400, ei1 = 12400),
+           expect = list(st_tax_pre_credit = 0, st_alt_table_used = 1), label = 'AR-LT1 zero band')
+  run_case('AR', 2019, list(agi = 13000, wages1 = 13000, ei1 = 13000),
+           expect = list(st_tax_pre_credit = 60, liab_st_iit = 34), label = 'AR-LT2 single in the table')
+  run_case('AR', 2019, list(agi = 15000, wages1 = 15000, ei1 = 15000),
+           expect = list(st_alt_table_used = 0, liab_st_iit = 175.03), label = 'AR-LT3 above the ceiling')
+  run_case('AR', 2019,
+           list(agi = 23050, wages1 = 23050, ei1 = 23050, filing_status = 4, n_dep = 2,
+                n_dep_ctc = 2, dep_age1 = 5, dep_age2 = 6),
+           expect = list(st_tax_pre_credit = 316, liab_st_iit = 238), label = 'AR-LT4 head of household, two dependents')
+  run_case('AR', 2019, list(agi = 13000, wages1 = 13000, ei1 = 13000, gross_ss = 5000),
+           expect = list(st_alt_table_used = 0), label = 'AR-LT5 exempt income counts toward the ceiling')
+
+  # AR-SC1..SC4: stepped flat credits on net taxable income (AR1000TC lines
+  # 6-7), 2022, standard deduction $2,270 single / $4,540 joint. Inflationary
+  # Relief: single, taxable ~52,700 -> $150; joint, taxable ~100,460 -> $300;
+  # single, wages 89,770 -> taxable 87,500, one step above $87,000 -> $140.
+  # Qualified Individuals: single, wages 26,620 -> taxable 24,350, one step
+  # above $24,300 -> $55, plus the $150 relief credit = $205
+  run_case('AR', 2022, list(agi = 55000, wages1 = 55000, ei1 = 55000),
+           expect = list(st_step_credit = 150), label = 'AR-SC1 inflationary relief single')
+  run_case('AR', 2022, list(agi = 105000, filing_status = 2, age2 = 40, wages1 = 105000, ei1 = 105000),
+           expect = list(st_step_credit = 300), label = 'AR-SC2 inflationary relief joint')
+  run_case('AR', 2022, list(agi = 89770, wages1 = 89770, ei1 = 89770),
+           expect = list(st_step_credit = 140), label = 'AR-SC3 one step above the threshold')
+  run_case('AR', 2022, list(agi = 26620, wages1 = 26620, ei1 = 26620),
+           expect = list(st_step_credit = 205), label = 'AR-SC4 qualified individuals + relief')
+
+run_case('AR', 2024,
            list(agi = 52410, wages1 = 52410, ei1 = 52410),
            expect = list(st_agi = 52410, st_ded = 2410, st_txbl_inc = 50000,
                          st_exempt_credit = 29, liab_st_iit = 1511.14),
@@ -3421,12 +5244,16 @@ test_state_calc = function() {
   # exemption applies at ANY age on the employer-plan branch. 2024 single aged
   # 70 with 20,000 of wages, 15,000 of pension and 12,000 of taxable Social
   # Security: the base is 20,000 + 15,000 - 6,000 = 29,000, taxable income
-  # 26,590, tax 627.15, less the personal AND age-65 credits (2 x 29) = 569.15
+  # 26,590, tax 627.15, less the personal AND age-65 credits (2 x 29) = 569.15,
+  # less the Additional Tax Credit for Qualified Individuals (encoded
+  # 2026-10-01): 26,590 is 790 over the $25,800 threshold, eight $100 steps,
+  # 60 - 8 x 5 = 20 -> 549.15
   run_case('AR', 2024,
            list(agi = 47000, age1 = 70, wages1 = 20000, ei1 = 20000,
                 txbl_pens_dist = 15000, txbl_ss = 12000, gross_ss = 14000),
            expect = list(st_agi = 29000, st_txbl_inc = 26590,
-                         st_exempt_credit = 58, liab_st_iit = 569.15),
+                         st_exempt_credit = 58, st_step_credit = 20,
+                         liab_st_iit = 549.15),
            label = 'AR-4 2024 Social Security exempt, $6,000 retirement exemption')
 
   # AR-5: above the recapture tail the published final adjustment governs.
@@ -3440,21 +5267,33 @@ test_state_calc = function() {
 
   # AR-6: Arkansas has NO state earned income credit -- a verified negative
   # rather than an unfound one. The same unit that would collect a match in a
-  # neighbouring state collects nothing here.
+  # neighbouring state collects nothing here. (Taxable 17,590 is under the
+  # $25,800 Qualified Individuals threshold, so that credit's $60 maximum
+  # applies, encoded 2026-10-01.)
   run_case('AR', 2024,
            list(agi = 20000, wages1 = 20000, ei1 = 20000, eitc = 3000),
-           expect = list(st_txbl_inc = 17590, st_eitc = 0,
-                         liab_st_iit = 316.69 - 29),
+           expect = list(st_txbl_inc = 17590, st_eitc = 0, st_step_credit = 60,
+                         liab_st_iit = 316.69 - 29 - 60),
            label = 'AR-6 2024 no state earned income credit')
 
   # AR-7: the child care credit is 20% of the federal credit, nonrefundable.
   # 2024 single, wages 40,000, federal credit 600 -> 120 of Arkansas credit on
   # top of the $29 personal credit
   run_case('AR', 2024,
-           list(agi = 40000, wages1 = 40000, ei1 = 40000, cdctc_nonref = 600),
+           list(agi = 40000, wages1 = 40000, ei1 = 40000, cdctc_nonref = 600, cdctc_potential = 600),
            expect = list(st_txbl_inc = 37590, st_cdctc = 120,
                          liab_st_iit = 1056.15 - 149),
            label = 'AR-7 2024 child care credit at 20% of federal')
+
+  # AR-7b: the same 20% is refundable through the Early Childhood Program
+  # Credit (payments line 43) for care at an approved facility -- assumed for
+  # all qualifying care (cdctc_ref_qual_share = 1). 2019, low tax, claimed
+  # federal credit 600 -> 120 refundable
+  run_case('AR', 2019,
+           list(agi = 8000, wages1 = 8000, ei1 = 8000, n_dep = 1, dep_age1 = 4,
+                care_exp = 3000, cdctc_nonref = 600),
+           expect = list(st_cdctc = 120, st_credits_ref = 120),
+           label = 'AR-7b early childhood program credit refundable')
 
   #--------------------------------------------------------------------------
   # Montana (Form 2)
@@ -3656,6 +5495,70 @@ test_state_calc = function() {
            expect = list(st_txbl_inc = 83000, liab_st_iit = 4946.50),
            label = 'MT-13 2023 a one-earner couple declines the election')
 
+  # MT-14 (2026-10-21): TY2024 revised Worksheet A. Joint federal itemizer,
+  # itemized total 40,000 with SALT capped at 10,000 (property 8,000, state
+  # income tax 6,000): line 5 = 10,000 - 8,000 = 2,000; line 8 = 40,000 -
+  # 29,200 = 10,800; line 9 = 2,000; Montana itemized = 38,000
+  run_case('MT', 2024,
+           list(filing_status = 2, age1 = 50, age2 = 50, agi = 200000,
+                wages1 = 200000, ei1 = 200000, itemizing = TRUE,
+                std_ded = 29200, item_ded = 40000, item_ded_potential = 40000,
+                item_ded_ex_limits_potential = 40000,
+                salt_item_ded = 10000, salt_item_ded_potential = 10000,
+                salt_prop = 8000, salt_inc_sales = 6000),
+           expect = list(st_item_ded = 38000, st_ded = 38000),
+           label = 'MT-14 TY2024 Worksheet A on the capped federal SALT')
+  # MT-14b: a federal standard-deduction filer cannot itemize for Montana
+  # from TY2024, however large the property tax: deduction = 29,200
+  run_case('MT', 2024,
+           list(filing_status = 2, age1 = 50, age2 = 50, agi = 200000,
+                wages1 = 200000, ei1 = 200000, itemizing = FALSE,
+                std_ded = 29200, item_ded_potential = 25000,
+                item_ded_ex_limits_potential = 25000,
+                salt_item_ded_potential = 10000, salt_prop = 60000,
+                mort_int_item_ded_potential = 15000),
+           expect = list(st_ded = 29200),
+           label = 'MT-14b TY2024 federal standard deduction filers stay standard')
+  # MT-14c: the production shape -- do_taxes() zeroes std_ded for itemizers
+  # and keeps the amount in std_ded_potential. Line 8 must still read 29,200:
+  # itemized 32,000 with capped SALT 10,000, all state income tax (line 5 =
+  # 10,000); line 8 = 32,000 - 29,200 = 2,800; line 9 = 2,800; Montana
+  # itemized = 29,200 (std_ded = 0 had removed the whole 10,000)
+  run_case('MT', 2025,
+           list(filing_status = 2, age1 = 50, age2 = 50, agi = 200000,
+                wages1 = 200000, ei1 = 200000, itemizing = TRUE,
+                std_ded = 0, std_ded_potential = 29200,
+                item_ded = 32000, item_ded_potential = 32000,
+                item_ded_ex_limits_potential = 32000,
+                salt_item_ded = 10000, salt_item_ded_potential = 10000,
+                salt_inc_sales = 10000),
+           expect = list(st_item_ded = 29200),
+           label = 'MT-14c Worksheet line 8 reads the pre-election standard deduction')
+
+  # MT-15 (2026-12-26): HB 337. Single, AGI 100,000, federal standard deduction
+  # 16,100, taxable 83,900. TY2026: 4.7% x 47,500 + 5.65% x 36,400 = 4,289.10.
+  # TY2027: 4.7% x 65,000 + 5.4% x 18,900 = 4,075.60
+  run_case('MT', 2026,
+           list(agi = 100000, wages1 = 100000, ei1 = 100000, std_ded = 16100),
+           expect = list(st_txbl_inc = 83900, liab_st_iit = 4289.10),
+           label = 'MT-15a TY2026 rates and bracket')
+  run_case('MT', 2027,
+           list(agi = 100000, wages1 = 100000, ei1 = 100000, std_ded = 16100),
+           expect = list(liab_st_iit = 4075.60),
+           label = 'MT-15b TY2027 rates and bracket')
+  # The gain threshold moves with the bracket: taxable 53,900, all long-term
+  # gain -> 3.0% x 47,500 + 4.1% x 6,400 = 1,687.40
+  run_case('MT', 2026,
+           list(agi = 70000, wages1 = 10000, ei1 = 10000, kg_lt = 60000,
+                std_ded = 16100),
+           expect = list(liab_st_iit = 1687.40),
+           label = 'MT-15c TY2026 capital gains threshold')
+  run_case('MT', 2026,
+           list(age1 = 67, agi = 50000, wages1 = 50000, ei1 = 50000,
+                std_ded = 18150),
+           expect = list(st_exempt = 5810),
+           label = 'MT-15d TY2026 age-65 subtraction by the statutory formula')
+
   #--------------------------------------------------------------------------
   # Louisiana (IT-540)
   #
@@ -3828,6 +5731,16 @@ test_state_calc = function() {
                 cdctc_nonref = 1200),
            expect = list(st_cdctc = 25),
            label = 'LA-11b 2024 the $25 backstop above 60,000')
+  # LA-12: TY2021 federal tax deduction is Form 1040 line 22, before the
+  # wholly refundable child tax credit. Federal tax 5,000 before credits,
+  # 2,000 of the credit applied against it (nonref = ctc_nonref = 2,000):
+  # deduction 5,000
+  run_case('LA', 2021,
+           list(agi = 100000, filing_status = 4, wages1 = 100000, ei1 = 100000,
+                n_dep = 1, dep_age1 = 8, liab_bc = 5000, nonref = 2000,
+                ctc_nonref = 2000),
+           expect = list(st_fed_tax_ded = 5000),
+           label = 'LA-12 2021 refundable CTC added back to the federal tax deduction')
 
   #--------------------------------------------------------------------------
   # Iowa (IA 1040)
@@ -3933,6 +5846,22 @@ test_state_calc = function() {
                          liab_st_iit = 1957.99),
            label = 'IA-8 2022 retirement exclusion capped at 6,000')
 
+  # IA-8b: a joint couple where only one spouse is 55+ (IA 1040 line 21,
+  # Example 2: the couple's combined exclusion of up to 12,000 is available
+  # to the eligible spouse). Ages 70 / 40, 30,000 of pension: 12,000 excluded,
+  # so an Iowa base of 50,000 - 12,000 = 38,000. IA-8c: both spouses eligible
+  # pool to the same 12,000
+  run_case('IA', 2022,
+           list(agi = 50000, filing_status = 2, age1 = 70, age2 = 40,
+                wages1 = 20000, ei1 = 20000, txbl_pens_dist = 30000),
+           expect = list(st_agi = 38000),
+           label = 'IA-8b 2022 one eligible spouse takes the joint 12,000')
+  run_case('IA', 2022,
+           list(agi = 50000, filing_status = 2, age1 = 70, age2 = 60,
+                wages1 = 20000, ei1 = 20000, txbl_pens_dist = 30000),
+           expect = list(st_agi = 38000),
+           label = 'IA-8c 2022 two eligible spouses: still 12,000 in total')
+
   # In TY2023 the same filer excludes the whole 30,000, and does so from a
   # base that is already federal taxable income -- so an Iowa base of 6,150
   # against 36,150 of federal taxable income
@@ -3966,7 +5895,7 @@ test_state_calc = function() {
   # federal credit for a filer in the 25,000-34,999 band
   run_case('IA', 2022,
            list(agi = 30000, wages1 = 30000, ei1 = 30000, n_dep = 1,
-                dep_age1 = 5, care_exp = 3000, cdctc_nonref = 600),
+                dep_age1 = 5, care_exp = 3000, cdctc_nonref = 600, cdctc_potential = 600),
            expect = list(st_cdctc = 300),
            label = 'IA-12 2022 care credit at 50% of federal')
 
@@ -3975,7 +5904,8 @@ test_state_calc = function() {
   # filer at 50,000 of income gets nothing in TY2020 and 30% of the federal
   # credit from TY2021
   cdc_unit = list(agi = 50000, wages1 = 50000, ei1 = 50000, n_dep = 1,
-                  dep_age1 = 5, care_exp = 3000, cdctc_nonref = 600)
+                  dep_age1 = 5, care_exp = 3000, cdctc_nonref = 600,
+                  cdctc_potential = 600)
   run_case('IA', 2020, cdc_unit,
            expect = list(st_cdctc = 0),
            label = 'IA-13a 2020 care credit cut off above 45,000')
@@ -3983,6 +5913,52 @@ test_state_calc = function() {
   run_case('IA', 2021, cdc_unit,
            expect = list(st_cdctc = 180),
            label = 'IA-13b 2021 the cutoff moves to 90,000')
+
+  # IA-14: the federal tax deduction is federal liability after nonrefundable
+  # credits, NOT reduced by refundable credits that pay it (Expanded
+  # Instructions line 31: "The $1,500 federal tax liability paid by EITC ...
+  # is deductible"). 2021 head of household, federal tax 2,000 before credits,
+  # EITC 2,500 and refundable CTC 3,000: the deduction stays 2,000
+  run_case('IA', 2021,
+           list(agi = 30000, filing_status = 4, wages1 = 30000, ei1 = 30000,
+                n_dep = 1, dep_age1 = 6, liab_bc = 2000, nonref = 0,
+                eitc = 2500, ctc_ref = 3000),
+           expect = list(st_fed_tax_ded = 2000),
+           label = 'IA-14 federal tax deduction not reduced by refundable credits')
+  # IA-14b: TY2021, the fully refundable child tax credit: the part applied
+  # against federal liability (ctc_nonref) is added back, so the deduction
+  # is federal tax before the credit. Federal tax 5,000 before credits,
+  # CTC 3,000 applied against it (nonref = 3,000): deduction 5,000
+  run_case('IA', 2021,
+           list(agi = 60000, filing_status = 4, wages1 = 60000, ei1 = 60000,
+                n_dep = 1, dep_age1 = 6, liab_bc = 5000, nonref = 3000,
+                ctc_nonref = 3000),
+           expect = list(st_fed_tax_ded = 5000),
+           label = 'IA-14b 2021 fully refundable CTC added back')
+
+  # IA-15: the elderly alternate-tax test counts Social Security at the 50%
+  # tier only (reportable Social Security). A constructed case shaped like
+  # PolicyEngine record 51314 (2021 joint, 74 and 67, $26,196 of pensions,
+  # $20,802 of benefits; here no other income, so federally taxable
+  # benefits are 15,172 and AGI 41,368): provisional income 26,196 +
+  # 10,401 = 36,597; reportable 0.5 x (36,597 - 32,000) = 2,298.5; test
+  # income 28,494.5 <= $32,000 -> the alternate tax is zero and removes the
+  # whole Iowa tax. On federal AGI it was 41,368 and the filer owed tax
+  run_case('IA', 2021,
+           list(agi = 41368.11, filing_status = 2, age1 = 74, age2 = 67,
+                txbl_pens_dist = 26195.87, gross_ss = 20802.43,
+                txbl_ss = 15172.24),
+           expect = list(liab_st_iit = 0),
+           label = 'IA-15 elderly test income uses reportable Social Security')
+  # IA-16: single filers' tax reduction (form 41-146): tax capped at test
+  # income less $24,000 at 65 or older. 2021 single aged 65, $19,000 of
+  # pensions, $21,783 of benefits (none federally taxable at this income),
+  # AGI 19,000: test income 19,000 < 24,000 -> no tax
+  run_case('IA', 2021,
+           list(agi = 19000, age1 = 65, txbl_pens_dist = 19000,
+                gross_ss = 21783, txbl_ss = 0),
+           expect = list(liab_st_iit = 0),
+           label = 'IA-16 single filer low-income tax reduction at 65')
 
   #--------------------------------------------------------------------------
   # New Jersey (NJ-1040)
@@ -4004,6 +5980,100 @@ test_state_calc = function() {
            expect = list(st_agi = 60000, st_exempt = 1000,
                          st_txbl_inc = 59000, liab_st_iit = 1767.25),
            label = 'NJ-1 2024 single, personal exemption only')
+
+  # NJ-1b: losses net WITHIN a category before the category is floored.
+  # Wages 60,000; long-term gains 10,000 with a 4,000 short-term loss (one
+  # "net gains from disposition of property" category: 6,000); a partnership
+  # with 10,000 of income and 15,000 of losses (net -5,000, floored to 0);
+  # rents 8,000 less 3,000 of rental losses (5,000). Gross income 71,000.
+  # Before 2026-10-01 the gross PUF fields were used and short-term losses
+  # were floored apart, giving 88,000
+  run_case('NJ', 2024,
+           list(agi = 66000, wages1 = 60000, ei1 = 60000, kg_lt = 10000,
+                kg_st = -4000, part_active = 10000, part_active_loss = 15000,
+                part = -5000, rent = 8000, rent_loss = 3000, net_rent = 5000),
+           expect = list(st_agi = 71000),
+           label = 'NJ-1b within-category netting before the floor')
+
+  # NJ-1b2: estate and trust income is New Jersey gross income (NK-1 total on
+  # the Other line). Wages 60,000 + 15,000 of net trust income -> 75,000; it
+  # is not offset by a negative other-income amount (a federal NOL)
+  run_case('NJ', 2024,
+           list(agi = 70000, wages1 = 60000, ei1 = 60000, net_estate = 15000,
+                other_inc = -5000),
+           expect = list(st_agi = 75000),
+           label = 'NJ-1b2 estate and trust income, own floored class')
+
+  # NJ-1c/1d/1e: no tax at or below the filing threshold (N.J.S.A. 54A:2-4):
+  # single $9,500 and joint $19,000 owe nothing (without the floor the single
+  # case would owe 1.4% x 8,500 = 119); single $12,000 is over the $10,000
+  # threshold and owes 1.4% x 11,000 = 154
+  run_case('NJ', 2024, list(agi = 9500, wages1 = 9500, ei1 = 9500),
+           expect = list(liab_st_iit = 0), label = 'NJ-1c single under the threshold')
+  run_case('NJ', 2024,
+           list(agi = 19000, filing_status = 2, age2 = 40, wages1 = 19000, ei1 = 19000),
+           expect = list(liab_st_iit = 0), label = 'NJ-1d joint under the threshold')
+  run_case('NJ', 2024, list(agi = 12000, wages1 = 12000, ei1 = 12000),
+           expect = list(liab_st_iit = 154), label = 'NJ-1e single over the threshold')
+
+  # NJ-1f..1i: NJEITC for childless filers outside the federal age band
+  # (NJ-1040 line 58). 2022: a flat 40% of the federal childless maximum,
+  # 0.4 x 0.0765 x 7,320 = 224, for an 18+ filer who meets every federal test
+  # but age. A federally eligible filer gets the ordinary 40% match; a young
+  # filer past the federal childless phase-out gets nothing
+  run_case('NJ', 2022, list(agi = 8000, age1 = 22, wages1 = 8000, ei1 = 8000),
+           expect = list(st_eitc = 224), label = 'NJ-1f childless age 22')
+  run_case('NJ', 2022, list(agi = 8000, age1 = 70, wages1 = 8000, ei1 = 8000),
+           expect = list(st_eitc = 224), label = 'NJ-1g childless age 70 (no maximum age)')
+  run_case('NJ', 2022, list(agi = 8000, age1 = 30, wages1 = 8000, ei1 = 8000, eitc = 300),
+           expect = list(st_eitc = 120), label = 'NJ-1h federally eligible: 40% match')
+  run_case('NJ', 2022, list(agi = 30000, age1 = 22, wages1 = 30000, ei1 = 30000),
+           expect = list(st_eitc = 0), label = 'NJ-1i past the federal childless phase-out')
+  # NJ-1o/1p: a separate filer with a federal credit (IRC 32(d)(2), 2021+)
+  # gets no NJEITC in TY2021 (booklet bar, TY2018-21) but the 40% match from
+  # TY2023 (the booklet's separated-spouse rule, i.e. the federal one)
+  run_case('NJ', 2021, list(agi = 15000, filing_status = 3, wages1 = 15000, ei1 = 15000,
+                            n_dep = 1, n_dep_eitc = 1, dep_age1 = 6, eitc = 1000),
+           expect = list(st_eitc = 0), label = 'NJ-1o separate filer barred in TY2021')
+  run_case('NJ', 2023, list(agi = 15000, filing_status = 3, wages1 = 15000, ei1 = 15000,
+                            n_dep = 1, n_dep_eitc = 1, dep_age1 = 6, eitc = 1000),
+           expect = list(st_eitc = 400), label = 'NJ-1p separate filer matched from TY2023')
+
+  # NJ-1j/1k: the NJ child tax credit bars separate filers (line 65). 2024,
+  # one child aged 3, taxable income under $30,000: $1,000 for a head of
+  # household, nothing for a separate filer
+  run_case('NJ', 2024,
+           list(agi = 20000, filing_status = 3, wages1 = 20000, ei1 = 20000, n_dep = 1, dep_age1 = 3),
+           expect = list(st_ctc = 0), label = 'NJ-1j CTC separate filer barred')
+  run_case('NJ', 2024,
+           list(agi = 20000, filing_status = 4, wages1 = 20000, ei1 = 20000, n_dep = 1, dep_age1 = 3),
+           expect = list(st_ctc = 1000), label = 'NJ-1k CTC head of household')
+  # The amounts are a quarter higher for TY2026-2028 (P.L. 2026 c. 26)
+  run_case('NJ', 2026,
+           list(agi = 20000, filing_status = 4, wages1 = 20000, ei1 = 20000, n_dep = 1, dep_age1 = 3),
+           expect = list(st_ctc = 1250), label = 'NJ-1q CTC 2026 amount')
+  run_case('NJ', 2029,
+           list(agi = 20000, filing_status = 4, wages1 = 20000, ei1 = 20000, n_dep = 1, dep_age1 = 3),
+           expect = list(st_ctc = 1000), label = 'NJ-1r CTC 2029 amount')
+
+  # NJ-1l/1m/1n: the care credit, a stepped share of the FEDERAL credit on NJ
+  # taxable income (Worksheet J). 2019, one child aged 4, AGI 26,000: taxable
+  # 26,000 - 1,000 - 1,500 = 23,500 (40% band), federal credit 600 -> 240.
+  # 2019, taxable under 20,000 (50%), federal credit 1,050 -> 525, capped at
+  # $500 for one qualifying person. 2022 (cap removed), taxable ~69,500 (30%),
+  # federal credit 1,000 -> 300
+  run_case('NJ', 2019,
+           list(agi = 26000, filing_status = 4, wages1 = 26000, ei1 = 26000,
+                n_dep = 1, dep_age1 = 4, cdctc_nonref = 600),
+           expect = list(st_cdctc = 240), label = 'NJ-1l care credit 40% band')
+  run_case('NJ', 2019,
+           list(agi = 19000, filing_status = 4, wages1 = 19000, ei1 = 19000,
+                n_dep = 1, dep_age1 = 4, cdctc_nonref = 1050),
+           expect = list(st_cdctc = 500), label = 'NJ-1m care credit $500 cap (TY2018-20)')
+  run_case('NJ', 2022,
+           list(agi = 72000, filing_status = 4, wages1 = 72000, ei1 = 72000,
+                n_dep = 1, dep_age1 = 4, cdctc_nonref = 1000),
+           expect = list(st_cdctc = 300), label = 'NJ-1n care credit 30% band, no cap')
 
   # NJ-2: the property tax deduction, which for a homeowner is the property
   # tax actually paid. Same unit with 8,000 of property tax: taxable income
@@ -4070,6 +6140,15 @@ test_state_calc = function() {
            expect = list(st_agi = 50000, st_txbl_inc = 49000,
                          liab_st_iit = 1214.75),
            label = 'NJ-6 2024 a business loss cannot offset wages')
+
+  # NJ-6b: business, partnership and S-corporation income are SEPARATE
+  # categories (Schedule NJ-BUS-1 Parts I-III, each "If loss, make no
+  # entry"). 50,000 of sole-proprietorship profit and a 30,000 partnership
+  # loss: the base is 50,000, not 20,000
+  run_case('NJ', 2024,
+           list(agi = 20000, sole_prop = 50000, part = -30000),
+           expect = list(st_agi = 50000),
+           label = 'NJ-6b 2024 a partnership loss cannot offset business profit')
 
   # NJ-7: the Child Tax Credit, refundable and tiered on New Jersey TAXABLE
   # income. 2024 joint, wages 45,000, two children aged 3 and 7 -- only the
@@ -4283,6 +6362,127 @@ test_state_calc = function() {
            expect = list(st_ded = 2000),
            label = 'MA-13 2021 care deductions no longer exist')
 
+  # MA-14..MA-18 (2026-10-13): TY2021-22 Dependent Care Tax Credit (line 45)
+  # and Household Dependent Tax Credit (line 46), refundable, exclusive per
+  # return. MA-14: HoH, one child aged 5, $1,000 expenses, earned income
+  # 30,000 -> DCTC min(1000, 240, 30000) = 240 beats HDTC 180. MA-15: no
+  # expenses -> HDTC 180. MA-16: two children (5, 8), $5,000 expenses ->
+  # 480. MA-17: married filing separately barred. MA-18: a 70-year-old
+  # dependent counts for the HDTC; gone in 2023.
+  run_case('MA', 2021, list(filing_status = 4, agi = 30000, wages1 = 30000, ei1 = 30000,
+                            n_dep = 1, n_dep_ctc = 1, dep_age1 = 5, care_exp = 1000),
+           expect = list(st_care_credit = 240),
+           label = 'MA-14 2021 dependent care credit, one child')
+  run_case('MA', 2021, list(filing_status = 4, agi = 30000, wages1 = 30000, ei1 = 30000,
+                            n_dep = 1, n_dep_ctc = 1, dep_age1 = 5, care_exp = 0),
+           expect = list(st_care_credit = 180),
+           label = 'MA-15 2021 household dependent credit without expenses')
+  run_case('MA', 2022, list(filing_status = 2, age2 = 38, agi = 80000, wages1 = 50000, wages2 = 30000,
+                            ei1 = 50000, ei2 = 30000, n_dep = 2, n_dep_ctc = 2,
+                            dep_age1 = 5, dep_age2 = 8, care_exp = 5000),
+           expect = list(st_care_credit = 480),
+           label = 'MA-16 2022 dependent care credit, two children')
+  run_case('MA', 2021, list(filing_status = 3, agi = 30000, wages1 = 30000, ei1 = 30000,
+                            n_dep = 1, n_dep_ctc = 1, dep_age1 = 5, care_exp = 1000),
+           expect = list(st_care_credit = 0),
+           label = 'MA-17 2021 care credits barred to married filing separately')
+  run_case('MA', 2022, list(agi = 30000, wages1 = 30000, ei1 = 30000, n_dep = 1, dep_age1 = 70),
+           expect = list(st_care_credit = 180),
+           label = 'MA-18 2022 household dependent credit for a dependent aged 65+')
+  run_case('MA', 2023, list(filing_status = 4, agi = 30000, wages1 = 30000, ei1 = 30000,
+                            n_dep = 1, n_dep_ctc = 1, dep_age1 = 5, care_exp = 1000),
+           expect = list(st_care_credit = 0),
+           label = 'MA-19 2023 care credits replaced by the CFTC')
+  # MA-20 (2026-10-24): a disabled dependent who also qualifies by age is
+  # counted once. One disabled child aged 8, $5,000 expenses -> DCTC 240,
+  # not 2 x 240. MA-20b: the disabled dependent is a second, adult
+  # dependent who qualifies by no age test -> 2 x 240 = 480
+  run_case('MA', 2021, list(filing_status = 4, agi = 30000, wages1 = 30000, ei1 = 30000,
+                            n_dep = 1, n_dep_ctc = 1, dep_age1 = 8, dep_disabled_n = 1L,
+                            care_exp = 5000),
+           expect = list(st_care_credit = 240),
+           label = 'MA-20 disabled child counted once')
+  run_case('MA', 2021, list(filing_status = 4, agi = 30000, wages1 = 30000, ei1 = 30000,
+                            n_dep = 2, n_dep_ctc = 1, dep_age1 = 8, dep_age2 = 30,
+                            dep_disabled_n = 1L, care_exp = 5000),
+           expect = list(st_care_credit = 480),
+           label = 'MA-20b disabled adult dependent adds a qualifying individual')
+  # MA-20 (2026-10-21): the Child and Family Tax Credit also reaches a
+  # dependent aged 65 or over -- TY2024 single with a dependent aged 80: 440.
+  # Separate filers are barred: a separate filer with a child of 5 gets 0
+  run_case('MA', 2024,
+           list(agi = 45000, wages1 = 45000, ei1 = 45000, filing_status = 4,
+                n_dep = 1, dep_age1 = 80),
+           expect = list(st_ctc = 440),
+           label = 'MA-20a CFTC for a dependent aged 65 or over')
+  run_case('MA', 2024,
+           list(agi = 45000, wages1 = 45000, ei1 = 45000, filing_status = 3,
+                n_dep = 1, dep_age1 = 5),
+           expect = list(st_ctc = 0),
+           label = 'MA-20b CFTC barred to separate filers')
+  # MA-21 (2026-10-21): the Limited Income Credit band ends at 1.75 x the No
+  # Tax Status threshold even when short-term gains taxed at 8.5% outside the
+  # state AGI measure push tax above 10% of that measure. TY2023 single,
+  # $30,000 wages and $400,000 of short-term gain: no credit
+  run_case('MA', 2023,
+           list(agi = 430000, wages1 = 30000, ei1 = 30000, kg_st = 400000),
+           expect = list(st_lic = 0),
+           label = 'MA-21 no Limited Income Credit above the band')
+  # MA-22: the 4% surtax base includes Part A short-term gains. TY2024
+  # single, $500,000 wages and $700,000 of short-term gain: base about
+  # 500,000 - 4,400 + 700,000 = 1,195,600, over the $1,053,750 threshold by
+  # 141,850 -> 5,674 (tolerance covers the small Part B deduction)
+  run_case('MA', 2024,
+           list(agi = 1200000, wages1 = 500000, ei1 = 500000, kg_st = 700000),
+           expect = list(st_taxable_income_surtax = 5674), tol = 100,
+           label = 'MA-22 surtax base includes short-term gains')
+  # MA-23 (2026-10-21): Schedule B netting. TY2023 single, $60,000 wages,
+  # $1,000 interest, $10,000 short-term loss, $50,000 long-term gain:
+  # line 20 uses $1,000 against interest (the smaller of interest and the
+  # loss, max $2,000); the other $9,000 offsets long-term gain (line 22), so
+  # the base is 60,000 + 1,000 - 1,000 + 41,000 = 101,000, nothing at the
+  # short-term rate
+  run_case('MA', 2023,
+           list(agi = 98000, wages1 = 60000, ei1 = 60000, txbl_int = 1000,
+                kg_st = -10000, kg_lt = 50000),
+           expect = list(st_agi = 101000, st_st_gains = 0),
+           label = 'MA-23a short-term loss against interest, then long-term gain')
+  # MA-23b: a $30,000 long-term loss against $20,000 of short-term gain
+  # (line 25) leaves no short-term gain to tax; the $10,000 left reduces
+  # interest of $5,000 to 3,000 (line 32, $2,000 cap)
+  run_case('MA', 2023,
+           list(agi = 60000, wages1 = 60000, ei1 = 60000, txbl_int = 5000,
+                kg_st = 20000, kg_lt = -30000),
+           expect = list(st_agi = 63000, st_st_gains = 0),
+           label = 'MA-23b long-term loss against short-term gain, then interest')
+  # MA-24 (2026-10-21): Schedule Y 9c charitable deduction from TY2023, for
+  # federal non-itemizers too: $5,000 of federal charitable deduction comes
+  # off; none in TY2022
+  run_case('MA', 2023,
+           list(agi = 80000, wages1 = 80000, ei1 = 80000, itemizing = FALSE,
+                char_item_ded_potential = 5000),
+           expect = list(st_ded = 5000),
+           label = 'MA-24a charitable deduction from TY2023')
+  run_case('MA', 2022,
+           list(agi = 80000, wages1 = 80000, ei1 = 80000, itemizing = FALSE,
+                char_item_ded_potential = 5000),
+           expect = list(st_ded = 0),
+           label = 'MA-24b no charitable deduction in TY2022')
+  # MA-25 (2026-10-21): a Part B loss cannot reach Part C gains. TY2025
+  # single, $50,000 business loss and $60,000 long-term gain: the base is the
+  # whole $60,000 (the ordinary class floors at zero), not $10,000
+  run_case('MA', 2025,
+           list(agi = 10000, sole_prop = -50000, kg_lt = 60000),
+           expect = list(st_agi = 60000),
+           label = 'MA-25 ordinary-class loss does not offset long-term gain')
+  # MA-26 (2026-10-21): Schedule Y line 10 takes the federal student loan
+  # interest deduction. TY2019 single, $40,000 wages and $2,000 of it: base
+  # 38,000
+  run_case('MA', 2019,
+           list(agi = 38000, wages1 = 40000, ei1 = 40000, sl_int_ded = 2000),
+           expect = list(st_agi = 38000),
+           label = 'MA-26 Schedule Y student loan interest')
+
   #--------------------------------------------------------------------------
   # Oregon (Form OR-40)
   #
@@ -4305,6 +6505,37 @@ test_state_calc = function() {
                          st_std_ded = 2745, st_txbl_inc = 51255,
                          st_exempt_credit = 249, liab_st_iit = 3934.81),
            label = 'OR-1 2024 single, full federal tax subtraction')
+  # OR-12 (2026-10-13): other states' bond interest addition (ORS 316.680(2)(a))
+  # at the 25% out-of-state convention: exempt_int 4,000 -> +1,000 ->
+  # st_agi 61,000; TI 52,255 -> 4,271.31 - 249 = 4,022.31
+  run_case('OR', 2024,
+           list(agi = 60000, wages1 = 60000, ei1 = 60000, liab_bc = 6000,
+                exempt_int = 4000),
+           expect = list(st_additions = 1000, st_agi = 61000, liab_st_iit = 4022.31),
+           label = 'OR-12 other states bond interest added')
+  # OR-11a..c: retirement income credit (ORS 316.157), 9% of the lesser of
+  # the eligible spouses' pension income and the base less gross SS less
+  # household income over the threshold. 11a: single 70, pension 12,000, SS
+  # 6,000 -> base 7,500 - 6,000 = 1,500 -> credit 135; tax 457.71 - 249 -
+  # 135 = 73.71. 11b: household income 30,000 -> excess 15,000 wipes the
+  # base -> 0; tax 1,891.31 - 249 = 1,642.31. 11c: joint 64/58, pension
+  # 16,000 (half eligible), SS 2,000 -> credit 9% x 8,000 = 720, more than
+  # the 39.09 of tax left after exemption credits -> 0 (nonrefundable)
+  run_case('OR', 2024,
+           list(age1 = 70, agi = 12000, txbl_pens_dist = 12000, gross_ss = 6000,
+                txbl_ss = 0, liab_bc = 0),
+           expect = list(st_retire_credit = 135, liab_st_iit = 73.71),
+           label = 'OR-11a retirement income credit, SS reduces the base')
+  run_case('OR', 2024,
+           list(age1 = 65, wages1 = 10000, ei1 = 10000, agi = 30000,
+                txbl_pens_dist = 20000, liab_bc = 1000),
+           expect = list(st_retire_credit = 0, liab_st_iit = 1642.31),
+           label = 'OR-11b retirement income credit killed by household income')
+  run_case('OR', 2024,
+           list(filing_status = 2, age1 = 64, age2 = 58, agi = 16000,
+                txbl_pens_dist = 16000, gross_ss = 2000, txbl_ss = 0, liab_bc = 0),
+           expect = list(st_retire_credit = 720, liab_st_iit = 0),
+           label = 'OR-11c retirement income credit, one eligible spouse, nonrefundable')
 
   # OR-2: the AGI-banded CAP. Same year, AGI 132,000 lands in the third band
   # ($130,000-$135,000), where the allowance is $4,950 rather than $8,250 --
@@ -4407,6 +6638,43 @@ test_state_calc = function() {
            expect = list(st_fed_tax_ded = 4600),
            label = 'OR-10 2021 stimulus offset continues')
 
+  # OR-W1 (2026-10-21): Working Family Household and Dependent Care credit,
+  # the 2023 Publication OR-WFHDC-TB Example 1 -- household of five, youngest
+  # qualifying child four on January 1 (five at year end), AGI $58,000:
+  # 58,000 / 35,140 (2023 guideline, five) = 1.65 -> row P, column "at least
+  # 3 but under 6" = 45%. $10,000 of expenses, both spouses earning more:
+  # 0.45 x 10,000 = 4,500
+  run_case('OR', 2023,
+           list(filing_status = 2, age1 = 35, age2 = 35, agi = 58000,
+                wages1 = 40000, wages2 = 18000, ei1 = 40000, ei2 = 18000,
+                n_dep = 3, dep_age1 = 5, dep_age2 = 8, dep_age3 = 10,
+                care_exp = 10000),
+           expect = list(st_care_credit = 4500),
+           label = 'OR-W1 WFHDC booklet example 1 (row P, 45%)')
+  # OR-W2: two qualifying children, $30,000 of expenses: capped at $24,000,
+  # then at the lesser earner's $15,000. Household of four, AGI 45,000 /
+  # 30,000 (2023 guideline, four) = 1.50 -> row N; youngest is 1 at year
+  # end (0 on January 1) -> under-3 column, 55%. 0.55 x 15,000 = 8,250
+  run_case('OR', 2023,
+           list(filing_status = 2, age1 = 30, age2 = 30, agi = 45000,
+                wages1 = 30000, wages2 = 15000, ei1 = 30000, ei2 = 15000,
+                n_dep = 2, dep_age1 = 1, dep_age2 = 4, care_exp = 30000),
+           expect = list(st_care_credit = 8250),
+           label = 'OR-W2 WFHDC expense caps and under-3 column')
+  # OR-W3: above 300% of the guideline (row Y) pays nothing; no qualifying
+  # child (youngest dependent 14) pays nothing
+  run_case('OR', 2023,
+           list(filing_status = 2, age1 = 30, age2 = 30, agi = 95000,
+                wages1 = 50000, wages2 = 45000, ei1 = 50000, ei2 = 45000,
+                n_dep = 2, dep_age1 = 1, dep_age2 = 4, care_exp = 10000),
+           expect = list(st_care_credit = 0),
+           label = 'OR-W3a WFHDC zero above 300% of poverty')
+  run_case('OR', 2023,
+           list(agi = 20000, wages1 = 20000, ei1 = 20000, filing_status = 4,
+                n_dep = 1, dep_age1 = 14, care_exp = 3000),
+           expect = list(st_care_credit = 0),
+           label = 'OR-W3b WFHDC needs a child under 13')
+
   #--------------------------------------------------------------------------
   # Alabama (Form 40)
   #
@@ -4433,6 +6701,48 @@ test_state_calc = function() {
   # with federal tax 4,300: the standard deduction floor is $2,000 (it did
   # not rise to $2,500 until TY2022), so TI = 50,000 - 2,000 - 4,300 - 1,500
   # = 42,200 and tax = 10 + 100 + 5% x 39,200 = 2,070.00
+  # AL-ADJ1: own adjustments that repeat a federal item (Form 40 Part II).
+  # 2024 single, $50,000 of wages, a $3,000 IRA deduction and $1,000 of HSA
+  # contributions: Alabama income is 46,000
+  run_case('AL', 2024, list(agi = 46000, wages1 = 50000, ei1 = 50000, trad_contr_ira = 3000, hsa_contr = 1000),
+           expect = list(st_agi = 46000), label = 'AL-ADJ1 IRA and HSA adjustments')
+  # AL-SP1: separate Alabama returns from a joint federal return (split
+  # election, federal tax apportioned by AGI share). 2024, wages 45,000 and
+  # 10,000, two dependents, federal tax 4,400. Joint: 55,000 - 5,000 std -
+  # 4,400 - (3,000 + 2 x 500) = 41,600 -> 2,000. Separate: column 1 takes
+  # 45/55 of the federal tax (3,600) and $1,000 per dependent (own AGI at
+  # most $50,000): 45,000 - 2,500 - 3,600 - 3,500 = 35,400 -> 1,730; column
+  # 2: 10,000 - 4,250 - 800 - 1,500 = 3,450 -> 132.50. Total 1,862.50
+  run_case('AL', 2024,
+           list(agi = 55000, filing_status = 2, age2 = 40, wages1 = 45000, wages2 = 10000, ei1 = 45000, ei2 = 10000,
+                liab_bc = 4400, n_dep = 2, n_dep_ctc = 2, dep_age1 = 5, dep_age2 = 7),
+           expect = list(liab_st_iit = 1862.50), label = 'AL-SP1 separate returns apportion the federal tax')
+  # AL-SP2: a couple's payroll taxes are deducted once across two separate
+  # returns. 2024, wages 200,000 each, no federal tax; Schedule A holds
+  # 30,000 of employee payroll tax, 2,000 of employer-share self-employment
+  # tax and 1,350 of Additional Medicare Tax. Joint: 400,000 - 33,350 - 3,000
+  # = 363,650 -> 20 + 200 + 5% x 357,650 = 18,102.50. Separate: each spouse
+  # 200,000 - 16,675 - 1,500 = 181,825 -> 9,051.25, the same in total. Taking
+  # the last two amounts whole on both returns would give 17,935
+  run_case('AL', 2024,
+           list(agi = 400000, filing_status = 2, age2 = 40, wages1 = 200000, wages2 = 200000, ei1 = 200000, ei2 = 200000,
+                liab_pr_ee = 30000, liab_seca_er = 2000, liab_add_med = 1350),
+           expect = list(st_item_ded = 33350, liab_st_iit = 18102.50), label = 'AL-SP2 separate returns deduct payroll taxes once')
+
+  # AL-PR1/PR2: payroll taxes on Schedule A line 6. A sole proprietor with
+  # $50,000 of profit and $7,650 of self-employment tax (liab_pr_ee carries
+  # the employee half, 3,825): the itemized payroll add-on is the 7,650 paid,
+  # not 11,475. A $300,000 earner: FICA withheld 10,453 Social Security +
+  # 4,350 Medicare + 900 Additional Medicare (0.9% over $200,000) = 15,703
+  run_case('AL', 2024, list(agi = 46175, sole_prop = 50000, ei1 = 46175, liab_pr_ee = 3825, liab_seca = 7650, liab_seca_er = 3825),
+           expect = list(st_item_ded = 7650), label = 'AL-PR1 self-employment tax counted once')
+  run_case('AL', 2024, list(agi = 300000, wages1 = 300000, ei1 = 300000, liab_pr_ee = 14803, liab_add_med = 900),
+           expect = list(st_item_ded = 15703), label = 'AL-PR2 Additional Medicare withheld')
+  # AL-MI1: $10,000 of federally exempt interest on $50,000 of wages; the
+  # assumed out-of-state 25% is Alabama income, so 52,500
+  run_case('AL', 2024, list(agi = 50000, wages1 = 50000, ei1 = 50000, exempt_int = 10000),
+           expect = list(st_agi = 52500), label = 'AL-MI1 out-of-state bond interest added back')
+
   run_case('AL', 2019,
            list(agi = 50000, wages1 = 50000, ei1 = 50000, liab_bc = 4300),
            expect = list(st_std_ded = 2000, liab_st_iit = 2070.00),
@@ -4462,19 +6772,24 @@ test_state_calc = function() {
   #   at 100,000: TI = 100,000 - 5,000 - 8,000 - 3,000 - 1,000 = 83,000 ->
   #               20 + 200 + 5% x 77,000 = 4,070.00
   #   at 100,001: TI = 83,401 -> 20 + 200 + 5% x 77,401 = 4,090.05
+  # Both pin the JOINT return (split election off): with separate returns
+  # the couple escapes the cliff, since spouse 1's own AGI of 60,001 keeps
+  # the $500 tier -- the reason the election exists (AL-SP1)
   run_case('AL', 2024,
            list(agi = 100000, filing_status = 2, age2 = 40, wages1 = 60000,
                 wages2 = 40000, ei1 = 60000, ei2 = 40000, n_dep = 2,
                 dep_age1 = 6, dep_age2 = 10, liab_bc = 8000),
            expect = list(st_exempt = 4000, liab_st_iit = 4070.00),
-           label = 'AL-5a 2024 dependent exemption at the $100,000 bound')
+           label = 'AL-5a 2024 dependent exemption at the $100,000 bound',
+           law_overrides = list(st_ord.split_election = 0))
 
   run_case('AL', 2024,
            list(agi = 100001, filing_status = 2, age2 = 40, wages1 = 60001,
                 wages2 = 40000, ei1 = 60001, ei2 = 40000, n_dep = 2,
                 dep_age1 = 6, dep_age2 = 10, liab_bc = 8000),
            expect = list(st_exempt = 3600, liab_st_iit = 4090.05),
-           label = 'AL-5b 2024 one dollar past it')
+           label = 'AL-5b 2024 one dollar past it',
+           law_overrides = list(st_ord.split_election = 0))
 
   # AL-6a / AL-6b: claiming the federal earned income credit RAISES Alabama
   # tax, because it comes off the deductible federal tax. 2024 single with
@@ -4570,6 +6885,15 @@ test_state_calc = function() {
            expect = list(st_agi = 50000, st_fed_tax_ded = 1004,
                          st_std_ded = 14600, liab_st_iit = 1471.28),
            label = 'MO-1 2024 single, federal tax deduction at 25%')
+
+  # MO-1b: the Working Family Tax Credit (20% of the federal EIC in 2024)
+  # excludes married filing separately (Form MO-WFTC), even where the
+  # federal credit reaches a separated spouse with a child
+  run_case('MO', 2024,
+           list(agi = 15000, filing_status = 3, wages1 = 15000, ei1 = 15000,
+                n_dep = 1, n_dep_eitc = 1, dep_age1 = 6, eitc = 1000),
+           expect = list(st_eitc = 0),
+           label = 'MO-1b WFTC separate filer barred')
 
   # MO-2: the band is a cliff, not a phase-out. Same unit as MO-1 but one
   # dollar of Missouri AGI higher, into the "$50,001 to $100,000" band ->
@@ -4677,6 +7001,39 @@ test_state_calc = function() {
            expect = list(st_retire_exempt = 3000, st_fed_tax_ded = 375,
                          liab_st_iit = 257.56),
            label = 'MO-9 2023 private pension exemption partially reduced')
+  # MO-15a..d (2026-10-13): MO-A Section A public pension exemption from the
+  # pension_public overlay. 15a = MO-8 with the 20,000 pension public:
+  # min(20,000, 44,683) less the 10,000 SS exemption = 10,000, limit income
+  # 80,000 < 85,000 -> st_retire_exempt 20,000; TI 54,650 -> 2,520.95.
+  # 15b = MO-10b (2024, no income limit) with a 25,000 public pension: 25,000
+  # - 15,000 SS = 10,000 -> st_retire_exempt 25,000 -> 3,537.87. 15c = MO-10a
+  # (2023, limit income 105,000) with 30,000 public: 30,000 - 0 - 20,000 =
+  # 10,000 -> 4,434.12. 15d = MO-9 with 12,000 of the 20,000 public: Section
+  # A 12,000; Section B private 8,000 -> min(8,000, 6,000) - 3,000 = 3,000 ->
+  # st_retire_exempt 15,000 -> no tax
+  run_case('MO', 2023,
+           list(agi = 90000, age1 = 70, wages1 = 60000, ei1 = 60000,
+                txbl_ss = 10000, txbl_pens_dist = 20000, std_ded = 13850,
+                liab_bc = 10000, pension_public = 20000),
+           expect = list(st_retire_exempt = 20000, liab_st_iit = 2520.95),
+           label = 'MO-15a public pension exemption net of the SS exemption (overlay live)')
+  run_case('MO', 2024,
+           list(agi = 120000, age1 = 70, wages1 = 80000, ei1 = 80000,
+                txbl_ss = 15000, txbl_pens_dist = 25000, std_ded = 16550,
+                liab_bc = 20000, pension_public = 25000),
+           expect = list(st_retire_exempt = 25000, liab_st_iit = 3537.87),
+           label = 'MO-15b public pension exemption without the income limit (2024)')
+  run_case('MO', 2023,
+           list(agi = 120000, age1 = 70, wages1 = 80000, ei1 = 80000,
+                txbl_ss = 15000, txbl_pens_dist = 30000, std_ded = 15700,
+                liab_bc = 20000, pension_public = 30000),
+           expect = list(st_retire_exempt = 10000, liab_st_iit = 4434.12),
+           label = 'MO-15c public pension exemption reduced by the 2023 income limit')
+  run_case('MO', 2023,
+           list(agi = 28000, age1 = 70, txbl_pens_dist = 20000,
+                std_ded = 15700, liab_bc = 1500, pension_public = 12000),
+           expect = list(st_retire_exempt = 15000, liab_st_iit = 0),
+           label = 'MO-15d public exemption with a private remainder')
 
   # MO-10a / MO-10b: SB 190 removed the income limit on the Social Security
   # exemption from TY2024 -- and ONLY on that one. The same unit is run
@@ -4754,6 +7111,50 @@ test_state_calc = function() {
            expect = list(st_agi = 40000, liab_st_iit = 893.27),
            label = 'MO-14 2025 full capital gains subtraction')
 
+  # MO-16: MO-A Part 2 starts from the CAPPED federal Schedule A total and
+  # removes only the income-tax share of the capped SALT (line 9 worksheet).
+  # 2024 single: SALT paid 20,000 (6,000 income tax, 14,000 property),
+  # capped at 10,000; mortgage 20,000; federal itemized 30,000. Subtraction
+  # = 10,000 x 6,000 / 20,000 = 3,000; plus FICA 7,650 -> 34,650 (the
+  # uncapped rebuild gave 30,000 - 10,000 + 14,000 + 7,650 = 41,650)
+  run_case('MO', 2024,
+           list(agi = 100000, wages1 = 100000, ei1 = 100000, itemizing = 1,
+                item_ded = 30000, item_ded_ex_limits = 30000,
+                salt_item_ded = 10000, salt_inc_sales = 6000,
+                salt_prop = 14000, mort_int_item_ded = 20000,
+                std_ded = 0, std_ded_potential = 14600, liab_bc = 15000,
+                liab_pr_ee = 7650),
+           expect = list(st_item_ded = 34650, st_itemizing = TRUE),
+           label = 'MO-16 2024 itemized: prorated income-tax share of capped SALT')
+
+  # MO-17: a federal itemizer takes the larger of Missouri itemized and the
+  # standard deduction (MO-1040 line 14). 2024 single, federal itemized
+  # 15,000 (8,000 income tax, 7,000 mortgage), FICA 4,590: Missouri
+  # itemized = 15,000 - 8,000 + 4,590 = 11,590 < 14,600 -> standard
+  run_case('MO', 2024,
+           list(agi = 60000, wages1 = 60000, ei1 = 60000, itemizing = 1,
+                item_ded = 15000, item_ded_ex_limits = 15000,
+                salt_item_ded = 8000, salt_inc_sales = 8000,
+                mort_int_item_ded = 7000, std_ded = 0,
+                std_ded_potential = 14600, liab_bc = 6000, liab_pr_ee = 4590),
+           expect = list(st_itemizing = FALSE, st_std_ded = 14600),
+           label = 'MO-17 2024 federal itemizer takes the larger standard deduction')
+
+  # MO-18: MO-A Part 2 lines 6-7 add the Additional Medicare Tax and only
+  # the half of self-employment tax not deducted above the line (Schedule 2
+  # line 4 less Schedule 1 line 15). 2024 single, federal itemized 20,000
+  # (mortgage only), employee payroll incl. the employee SE half 10,000, the
+  # deductible SE half 5,000, Additional Medicare Tax 900: 20,000 + 10,000 +
+  # 900 = 30,900
+  run_case('MO', 2024,
+           list(agi = 200000, wages1 = 200000, ei1 = 200000, itemizing = 1,
+                item_ded = 20000, item_ded_ex_limits = 20000,
+                mort_int_item_ded = 20000, std_ded = 0,
+                std_ded_potential = 14600, liab_bc = 40000,
+                liab_pr_ee = 10000, liab_seca_er = 5000, liab_add_med = 900),
+           expect = list(st_item_ded = 30900),
+           label = 'MO-18 2024 itemized: SE tax less its deductible half, plus Additional Medicare')
+
   #--------------------------------------------------------------------------
   # Maine (1040ME)
   #--------------------------------------------------------------------------
@@ -4761,6 +7162,22 @@ test_state_calc = function() {
   # ME-1: 2024 single, wages 50,000, standard deduction (= federal 14,600),
   # exemption 5,000. TI = 30,400 -> 1,510.90 + 6.75% x 4,350 = 1,804.53
   # (continuous schedule; the printed base rounds to 1,511)
+  # ME-10 (2026-10-13): the dependent exemption tax credit reaches every
+  # dependent claimed for the federal CTC or the credit for other dependents
+  # (36 M.R.S. 5219-SS), so a 70-year-old dependent parent earns $300 in 2024
+  # (refundable from TY2024)
+  run_case('ME', 2024, list(agi = 30000, wages1 = 30000, ei1 = 30000,
+                            n_dep = 1, dep_age1 = 70),
+           expect = list(st_ctc = 300),
+           label = 'ME-10 2024 DETC for an adult dependent (ODC)')
+  # ME-11 (2026-10-13): the sales tax fairness credit's total income adds
+  # back losses (5213-A(1)(B)): wages 35,000 less a 30,000 Schedule C loss is
+  # AGI 5,000 but total income 35,000, past the 2023 single phase-out
+  # (140 at 23,300, $10 per $500) -> no credit
+  run_case('ME', 2023, list(agi = 5000, wages1 = 35000, ei1 = 35000, sole_prop = -30000),
+           expect = list(st_stfc = 0),
+           label = 'ME-11 2023 STFC total income adds back a business loss')
+
   run_case('ME', 2024, list(agi = 50000, wages1 = 50000, ei1 = 50000),
            expect = list(st_agi = 50000, liab_st_iit = 1804.53),
            label = 'ME-1 2024 basic single')
@@ -4862,6 +7279,68 @@ test_state_calc = function() {
   run_case('ME', 2024, list(agi = 26000, wages1 = 26000, ei1 = 26000),
            expect = list(st_stfc = 120, liab_st_iit = 251.20),
            label = 'ME-9 sales tax fairness credit, childless single')
+
+  # ME-12: the 2% surcharge from TY2026 (36 M.R.S. 5111(7)). Single, AGI
+  # 1,500,000: deduction and exemption are phased out, so TI = 1,500,000 ->
+  # 1,589.20 + 6.75% x 37,450 + 7.15% x 1,435,150 = 106,730.30, plus 2% x
+  # 500,000 = 10,000
+  run_case('ME', 2026, list(agi = 1500000, wages1 = 1500000, ei1 = 1500000),
+           expect = list(st_tax_pre_credit = 106730.30,
+                         st_taxable_income_surtax = 10000,
+                         liab_st_iit = 116730.30),
+           label = 'ME-12 2026 surcharge above $1 million')
+  run_case('ME', 2025, list(agi = 1500000, wages1 = 1500000, ei1 = 1500000),
+           expect = list(st_taxable_income_surtax = 0),
+           label = 'ME-12b no surcharge before 2026')
+  # The threshold is 1,500,000 for joint returns and 750,000 for separate ones
+  run_case('ME', 2026, list(agi = 1600000, filing_status = 2, age2 = 40),
+           expect = list(st_taxable_income_surtax = 2000),
+           label = 'ME-12c joint surcharge threshold')
+  run_case('ME', 2026, list(agi = 1000000, filing_status = 3),
+           expect = list(st_taxable_income_surtax = 5000),
+           label = 'ME-12d separate surcharge threshold')
+
+  # ME-13: from TY2027 the standard deduction is the federal one, still phased
+  # out (5124-C(1-D)). Single, AGI 120,000, federal amount 16,500: the threshold
+  # is 102,250 x 1.025 rounded down = 104,800, so 15,200/75,000 is lost
+  run_case('ME', 2027,
+           list(agi = 120000, wages1 = 120000, ei1 = 120000,
+                std_ded = 16500, std_ded_potential = 16500),
+           expect = list(st_std_ded = 16500 * (1 - 15200 / 75000)),
+           label = 'ME-13 2027 federal standard deduction, phased out')
+
+  # ME-14: 2026 dependent exemption tax credit, 630 + 315 = 945, less 20 for
+  # each of the 14 steps begun over 153,450 on a joint AGI of 160,000 = 665
+  run_case('ME', 2026,
+           list(agi = 160000, filing_status = 2, age2 = 40, wages1 = 100000,
+                wages2 = 60000, ei1 = 100000, ei2 = 60000, n_dep = 2,
+                n_dep_ctc = 2, dep_age1 = 3, dep_age2 = 9),
+           expect = list(st_ctc = 665),
+           label = 'ME-14 2026 DETC amounts and threshold')
+
+  # ME-15: from TY2020 workers without children aged 18-24 get the credit
+  # (5219-S(5)). 459 x 50% = 229.50 in 2022. The federal maximum age stays
+  run_case('ME', 2022,
+           list(age1 = 20, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 229.50),
+           label = 'ME-15a childless credit at 20')
+  run_case('ME', 2019,
+           list(age1 = 20, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 0),
+           label = 'ME-15b childless credit at 20 barred before 2020')
+  run_case('ME', 2022,
+           list(age1 = 70, agi = 6000, wages1 = 6000, ei1 = 6000,
+                eitc = 0, eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7840,
+                eitc.po_rate_0 = 0.0765, eitc.po_thresh_0 = 9800,
+                eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 11000),
+           expect = list(st_eitc = 0),
+           label = 'ME-15c childless credit at 70 barred')
 
   #--------------------------------------------------------------------------
   # GENERIC MACHINERY CASES
@@ -5058,8 +7537,9 @@ test_state_calc = function() {
   # MACH-9: child and care credits as ALTERNATIVES (OK 68 O.S. 2357.43 grants
   # the greater of 20% of the federal CDCC and 5% of the federal CTC). Same unit
   # in both directions, so the election is shown choosing each leg in turn.
-  # NY 2025's style-2 CTC pays 1,330 against a 1,200 care credit, so the care
-  # leg is zeroed
+  # NY 2025's style-2 CTC pays 1,330 against a 1,320 care credit (the IT-216
+  # base: .22 x 6,000 of expenses at federal AGI 40,000, share 1.00), so the
+  # care leg is zeroed
   greater_of_unit = list(filing_status = 2, age2 = 40, agi = 40000,
                          wages1 = 25000, ei1 = 25000, wages2 = 15000,
                          ei2 = 15000, n_dep = 2, n_dep_ctc = 2, dep_age1 = 2,
@@ -5075,7 +7555,7 @@ test_state_calc = function() {
   # reported as claimed, which is what lets the downstream refundable /
   # nonrefundable split stay ignorant of the election
   run_case('NY', 2017, greater_of_unit,
-           expect = list(st_ctc = 0, st_cdctc = 1200),
+           expect = list(st_ctc = 0, st_cdctc = 1320),
            law_overrides = list(st_credits.ctc_cdctc_greater_of = 1),
            label = 'MACH-9b greater-of keeps the larger care credit')
 
@@ -5205,6 +7685,10 @@ test_state_calc = function() {
     CT = 200,   # Table A exemption steps + Table D stepped recapture
                 #   ($122.50/segment observed, pinned by CT-8)
     VA = 320,   # no-tax-below cliff (full tax owed at the VAGI threshold)
+    NJ = 150,   # no-tax-below cliff (N.J.S.A. 54A:2-4): at the single
+                #   $10,000 threshold the full tax on gross income less the
+                #   $1,000 exemption falls due at once, 1.4% x 9,500 = 133.
+                #   Pinned by NJ-1c/1e
     RI = 225,   # stepped std-deduction AND exemption phase-out (R.I.G.L.
                 #   44-30-2.6: 20% of each per increment of modified AGI over
                 #   one shared threshold, so both drop together at every
@@ -5217,11 +7701,24 @@ test_state_calc = function() {
                 #   2,500 in 2018-23; booklet-table-verified; KS-2/2b)
     OH = 400,   # zero-bracket base-amount cliff (statutory; tax owed on
                 #   the first taxed dollar from 2019, OH-3)
-    MD = 130,   # banded exemption steps at $100k/$125k/$150k
-    HI = 160,   # N-311 food-credit band edges (published cliffs: the single
-                #   table ends at $40,000 in the 2023-2027 vintage, dropping
-                #   $110 for the one-person sweep unit, plus the bracket
-                #   slope; the 2017 vintage's largest edge is $55 at $30,000)
+    IA = 200,   # single filers' low-income tax reduction (form 41-146):
+                #   tax capped at income less $9,000, a 100% phase-in, so
+                #   just above the threshold tax rises $1 per $1 until the
+                #   cap meets the schedule tax ($107.80 across $9,000 ->
+                #   $9,500 in 2017). Pinned by IA-16
+    MD = 500,   # poverty level credit CLIFF (10-709, Worksheet 18B: income
+                #   must be below the guideline; no taper), so the whole
+                #   credit, capped at tax, vanishes at the one-person
+                #   guideline -- $300 in 2017, $460 in 2024 across the $15,000 -> $15,500 step (tax at
+                #   $15,060 less the 50% EIC). Was 130 for the banded
+                #   exemption steps at $100k/$125k/$150k. Pinned by MD-12
+    HI = 450,   # Worksheet A-2 CLIFF at $100,000 single: the whole state
+                #   income tax deduction (the unit's own Hawaii tax, ~$5,300 at
+                #   that income, against a $2,200 standard deduction) is denied
+                #   in one step -- $421 in 2017 for the sweep unit including the
+                #   8.25% bracket slope (raised from 160 on 2026-10-15 with
+                #   st_ded.salt_own_tax_impute; HI-10). The N-311 food-credit
+                #   band edges ($110 at most) sit well inside it
     AR = 150,   # recapture-tail cliffs: through TY2021 the DFA bracket memo's
                 #   minus adjustment drops $100 at each tail-row boundary, so a
                 #   $500 sweep step spanning one boundary jumps $100 plus
@@ -5317,6 +7814,104 @@ test_state_calc = function() {
   }
   message('test_state_calc no-broad-IIT zero stubs: PASSED')
 
+  #--------------------------------------------------------------------------
+  # Pass-through entity taxes (calc_st_ptet; design in
+  # research/state_tax/ptet/ptet_methodology.md sections 3 to 5, decision S48)
+  #--------------------------------------------------------------------------
+
+  # One owner, single, REPORTING $1,000,000 of S-corporation income and
+  # nothing else, itemizing with $50,000 of state income tax against a
+  # $10,000 SALT cap, at the 37% federal bracket. If the entity elected in a
+  # state with PTET rate r, the reported income is net of the PTET, so the
+  # PTET is r / (1 - r) x 1,000,000. Electing always gains here: none of the
+  # state tax would have been deductible. Each state is compared with the
+  # same owner under the legacy mode, where the state calculator has no PTET.
+  ptet_case = function(st, yr, mode, overrides = list(), ptet_law = law) {
+    unit = st_test_unit(modifyList(list(
+      agi = 1000000, txbl_inc = 950000, scorp = 1000000, part_scorp = 1000000,
+      sch_e = 1000000, sstb_scorp = 0, sstb_part = NA_real_,
+      itemizing = 1, salt_inc_sales = 50000, r.salt_workaround = 0.5,
+      ptet.mode = mode, ptet.gain_threshold = 0, ptet.takeup_part = 1,
+      ptet.takeup_scorp = 1, item.salt_limit = 10000, item.salt_floor = 10000,
+      item.salt_floor_thresh = Inf, item.salt_po_rate = 0,
+      item.salt_workaround_allowed_part = 1,
+      item.salt_workaround_allowed_sstb = 1,
+      item.salt_workaround_allowed_non_sstb = 1,
+      ord.brackets1 = 0, ord.rates1 = 0.10,
+      ord.brackets2 = 609350, ord.rates2 = 0.37), overrides))
+    law_of = function(fs) ptet_law %>%
+      filter(state == st, year == yr, filing_status == fs) %>%
+      select(-state, -year, -filing_status)
+    unit %>%
+      bind_cols(law_of(1)) %>%
+      do_state_taxes(
+        credit_tables = state_credit_tables_for_year(credit_tables, st, yr),
+        law_mfs       = law_of(3))
+  }
+  ptet_check = function(label, got, expected, tol = 0.01) {
+    if (abs(got - expected) > tol) {
+      stop(sprintf('%s: got %.4f, expected %.4f', label, got, expected))
+    }
+  }
+
+  for (st in c('NY', 'CT', 'WI', 'PA')) {
+    legacy  = ptet_case(st, 2024, PTET_MODE_LEGACY)
+    elected = ptet_case(st, 2024, PTET_MODE_REPORTED)
+
+    expected = switch(st,
+      # Credit state with a statutory add-back: 0.109 / 0.891 x 1,000,000 =
+      # 122,334.46; state income rises by it and the credit is all of it
+      NY = list(st_ptet = 122334.46, st_ptet_credit = 122334.46,
+                agi_change = 122334.46),
+      # Credit state without an add-back: 0.0699 / 0.9301 x 1,000,000 =
+      # 75,153.21; state income stays as reported; the credit is 87.5% of it
+      CT = list(st_ptet = 75153.21, st_ptet_credit = 65759.06, agi_change = 0),
+      # Exclusion state: 0.079 / 0.921 x 1,000,000 = 85,776.33 paid by the
+      # entity; the owner excludes the reported 1,000,000 and gets no credit
+      WI = list(st_ptet = 85776.33, st_ptet_credit = 0, agi_change = -1000000),
+      # No PTET: nothing happens
+      PA = list(st_ptet = 0, st_ptet_credit = 0, agi_change = 0)
+    )
+    ptet_check(paste(st, 'st_ptet'), elected$st_ptet, expected$st_ptet)
+    ptet_check(paste(st, 'st_ptet_credit'), elected$st_ptet_credit,
+               expected$st_ptet_credit)
+    ptet_check(paste(st, 'st_agi change'), elected$st_agi - legacy$st_agi,
+               expected$agi_change)
+    ptet_check(paste(st, 'legacy st_ptet'), legacy$st_ptet, 0)
+    if (st == 'PA' && !isTRUE(all.equal(elected, legacy))) {
+      stop('PA: a state without a PTET changed under ptet.mode 1')
+    }
+  }
+
+  # The same record elects in New York and not in Texas, which has no income
+  # tax: its Texas share is untouched
+  law_tx = build_state_tax_law(
+    states  = 'TX', years = 2024,
+    indexes = expand_grid(series = 'cpi', year = 2015:2036) %>%
+              mutate(growth = 0.025))
+  ptet_check('TX st_ptet',
+             ptet_case('TX', 2024, PTET_MODE_REPORTED, ptet_law = law_tx)$st_ptet, 0)
+
+  # No election: before enactment (NY's PTET starts in 2021); with a draw
+  # above take-up; with no SALT cap, where the owner would deduct the state
+  # tax anyway (credit of 100%, so the gain is zero); for a standard-deduction
+  # filer the gain is the whole PTET, so the election stands
+  ptet_check('NY 2020', ptet_case('NY', 2020, PTET_MODE_REPORTED)$st_ptet, 0)
+  ptet_check('NY draw above take-up',
+             ptet_case('NY', 2024, PTET_MODE_REPORTED,
+                       list(ptet.takeup_scorp = 0.4))$st_ptet, 0)
+  ptet_check('NY no SALT cap',
+             ptet_case('NY', 2024, PTET_MODE_REPORTED,
+                       list(item.salt_limit = Inf, item.salt_floor = 0))$st_ptet, 0)
+  ptet_check('NY standard deduction',
+             ptet_case('NY', 2024, PTET_MODE_REPORTED,
+                       list(itemizing = 0, item.salt_limit = Inf,
+                            item.salt_floor = 0))$st_ptet, 122334.46)
+  ptet_check('NY scenario switch off',
+             ptet_case('NY', 2024, PTET_MODE_REPORTED,
+                       list(item.salt_workaround_allowed_non_sstb = 0))$st_ptet, 0)
+  message('test_state_calc pass-through entity taxes: PASSED')
+
   message('test_state_calc: ALL TESTS PASSED')
   invisible(TRUE)
 }
@@ -5346,13 +7941,26 @@ st_test_unit = function(overrides = list()) {
     agi = 0, txbl_inc = 0, itemizing = 0,
     exempt_int = 0, state_ref = 0, gross_ss = 0, txbl_ss = 0,
     txbl_int = 0, div_ord = 0, div_pref = 0, kg_lt = 0, kg_st = 0,
-    kg_lt_carryover = 0, kg_st_carryover = 0, txbl_kg = 0, kg_pref = 0, wages1 = 0, wages2 = 0, sole_prop = 0, part_active = 0,
+    kg_lt_carryover = 0, kg_st_carryover = 0,
+    txbl_kg = 0, kg_pref = 0, wages1 = 0, wages2 = 0, sole_prop = 0, part_active = 0,
+    sole_prop1 = 0, sole_prop2 = 0, farm1 = 0, farm2 = 0, part_se1 = 0, part_se2 = 0,
     part_passive = 0, scorp = 0, farm = 0, rent = 0, other_gains = 0,
+    part = 0, part_active_loss = 0, part_passive_loss = 0, net_rent = 0, rent_loss = 0,
+    net_estate = 0,
+    # federal childless EITC parameters (TY2022), for the state age-band credit
+    eitc.pi_rate_0 = 0.0765, eitc.pi_end_0 = 7320, eitc.po_rate_0 = 0.0765,
+    eitc.po_thresh_0 = 9160, eitc.min_age = 25, eitc.max_age = 64, eitc.inv_inc_limit = 10300,
+    # federal 1/2/3+-child EITC parameters (TY2022), for state recomputations
+    eitc.pi_rate_1 = 0.34, eitc.pi_end_1 = 10980, eitc.po_rate_1 = 0.1598,
+    eitc.pi_rate_2 = 0.40, eitc.pi_end_2 = 15410, eitc.po_rate_2 = 0.2106,
+    eitc.pi_rate_3 = 0.45, eitc.pi_end_3 = 15410, eitc.po_rate_3 = 0.2106,
     alimony = 0, other_inc = 0,
-    sch_e = 0, part_scorp = 0, net_rent = 0, net_estate = 0,
-    ei1 = 0, ei2 = 0, n_dep_eitc = 0,
+    sch_e = 0, part_scorp = 0, trad_contr_ira = 0, keogh_contr = 0, early_penalty = 0,
+    alimony_exp = 0, se_health = 0, ei1 = 0, ei2 = 0, n_dep_eitc = 0,
     txbl_pens_dist = 0,
-    txbl_ira_dist = 0, ot_ded = 0, hsa_contr = 0,
+    txbl_ira_dist = 0, ot_ded = 0, tip_ded = 0, senior_ded = 0, auto_int_ded = 0, hsa_contr = 0,
+    tips1 = 0, tips2 = 0, tips_lh1 = 0, tips_lh2 = 0, ot1 = 0, ot2 = 0,
+    sl_int_ded = 0, ed_exp = 0,
     char_cash = 0, char_noncash = 0,
     item_ded = 0, item_ded_ex_limits = 0, salt_item_ded = 0,
     salt_inc_sales = 0, salt_prop = 0, salt_pers = 0,
@@ -5360,13 +7968,18 @@ st_test_unit = function(overrides = list()) {
     casualty_item_ded = 0, char_item_ded = 0, misc_item_ded = 0,
     other_item_ded = 0, std_ded = 0,
     eitc = 0, ctc_nonref = 0, ctc_ref = 0, cdctc_nonref = 0,
-    cdctc_ref = 0, care_exp = 0, ui = 0,
+    cdctc_ref = 0, cdctc_potential = 0, cdctc_takeup = 1L, care_exp = 0, ui = 0,
+    ftc = 0, ed_nonref = 0, savers_nonref = 0,
     liab_bc = 0, nonref = 0, ed_ref = 0, net_ptc = 0,
-    liab_pr_ee = 0, liab_seca = 0, liab_niit = 0, excess_ptc = 0,
+    liab_pr_ee = 0, liab_seca = 0, liab_seca_er = 0, liab_add_med = 0, liab_niit = 0, excess_ptc = 0,
     rebate = 0
   )
   for (v in names(overrides)) {
     unit[[v]] = overrides[[v]]
+  }
+  # Federal earned income follows the per-spouse amounts unless set
+  if (is.null(unit$ei)) {
+    unit$ei = unit$ei1 + unit$ei2
   }
   # As-if-itemizing amounts mirror the plain component overrides unless a
   # case sets the _potential name itself (production: do_taxes.R preserves
@@ -5374,7 +7987,7 @@ st_test_unit = function(overrides = list()) {
   for (v in c('item_ded', 'item_ded_ex_limits', 'salt_item_ded',
               'med_item_ded', 'mort_int_item_ded', 'inv_int_item_ded',
               'casualty_item_ded', 'char_item_ded', 'misc_item_ded',
-              'other_item_ded')) {
+              'other_item_ded', 'std_ded')) {
     pot = paste0(v, '_potential')
     if (is.null(unit[[pot]])) {
       unit[[pot]] = unit[[v]]

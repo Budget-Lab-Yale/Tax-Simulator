@@ -22,7 +22,8 @@ rates:
     '2023': [0.0, 0.03, 0.064, 0.064, 0.064, 0.064, 0.064, 0.064, 0.064, 0.064]
     '2024': [0.0, 0.03, 0.062, 0.062, 0.062, 0.062, 0.062, 0.062, 0.062, 0.062]
     '2025': [0.0, 0.03, 0.060, 0.060, 0.060, 0.060, 0.060, 0.060, 0.060, 0.060]
-  reference: 'SC1040TT rate schedules 2017-2025 (dor.sc.gov); S.C. Code 12-6-510; 2022 reform top rate 6.5% then annual trigger reductions to 6.0% floor by TY2025'
+    '2026': [0.0199, 0.0521, 0.0521, 0.0521, 0.0521, 0.0521, 0.0521, 0.0521, 0.0521, 0.0521]
+  reference: 'SC1040TT rate schedules 2017-2025 (dor.sc.gov); S.C. Code 12-6-510; 2022 reform top rate 6.5% then annual trigger reductions to 6.0% floor by TY2025. TY2026: 2026 Act 110 (H.4216), https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm section 12-6-510(C)(1): 1.99% below $30,000; 5.21% of the total less $966 at or above, all filing statuses'
 
 brackets:
   value:
@@ -35,4 +36,12 @@ brackets:
     '2023': [0.0, 3350.0, 16750.0, 16750.0, 16750.0, 16750.0, 16750.0, 16750.0, 16750.0, 16750.0]
     '2024': [0.0, 3460.0, 17350.0, 17350.0, 17350.0, 17350.0, 17350.0, 17350.0, 17350.0, 17350.0]
     '2025': [0.0, 3600.0, 17800.0, 17800.0, 17800.0, 17800.0, 17800.0, 17800.0, 17800.0, 17800.0]
-  reference: 'SC1040TT 2017-2025; pre-2022 brackets = 1x..5x the indexed 0% ceiling; reform-year element-3 boundary calibrated to the exact published constant C (658/670/659/642). Reform-year 0% ceiling B0 is the indexed value [+/- $10-50, per SCDOR indexing]'
+    '2026': [0, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000]
+  reference: 'SC1040TT 2017-2025; pre-2022 brackets = 1x..5x the indexed 0% ceiling; reform-year element-3 boundary calibrated to the exact published constant C (658/670/659/642). Reform-year 0% ceiling B0 is the indexed value [+/- $10-50, per SCDOR indexing]. TY2026: 12-6-510(C)(1). $966 = $30,000 x (5.21% - 1.99%), so the schedule is continuous. Indexed to chained CPI, at most 4% a year, from TY2027; no later value is published, so $30,000 is carried forward'
+
+
+# TY2026 (Act 110): two brackets, 1.99% and 5.21%.
+
+documented_not_modeled:
+  future_rate_triggers:
+    reference: '2026 Act 110 (H.4216), https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm section 12-6-510(C)(2)-(4): from TY2027 the top rate falls in any year when income tax revenue is projected to grow at least 5%, by the greater of $200 million or 25% of the surplus, until it reaches 1.99% and then zero. NOT ENCODED, because no cut has been triggered. The Revenue and Fiscal Affairs Office projects no cut for TY2027 (2.7% growth; final on February 15, 2027) and a cut in TY2028 (6.4%), https://www.scstatehouse.gov/reports/RFAO/FY%2028-30%20Report.pdf. Projections past TY2027 therefore overstate SC tax if that forecast holds'

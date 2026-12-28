@@ -10,14 +10,16 @@
 #     exempt interest (the other 25% is already taxable in the base under
 #     the own-state-muni convention) and alimony received. Gifts, insurance
 #     proceeds, inheritances, outside-household support, nontaxable military
-#     pay, and educational assistance are unobserved (known-difference:
-#     forgiveness is overstated). Applies to tax after the resident credit
-#     (not modeled) and before withholding; nonrefundable in-model.
+#     pay and educational assistance are read from the nontax_support_inc
+#     optional data column, and a married-separate filer's joint eligibility
+#     income from spouse_agi_mfs (both S43, inert until published:
+#     forgiveness is overstated meanwhile). Applies to tax after the resident
+#     credit (not modeled) and before withholding; nonrefundable in-model.
 #   - Child and Dependent Care Enhancement credit (Schedule DC): 30% of the
 #     federal CDCTC for TY2022 (Act 53 of 2022), 100% from TY2023 (Act 34 of
 #     2023), refundable. The statute bases the match on the TENTATIVE federal
-#     credit (Form 2441 line 9a, before the federal liability cap); the model
-#     applies it to the limited federal credit (known-difference: understates
+#     credit (Form 2441 line 9a, before the federal liability cap); encoded
+#     via cdctc_fed_base = 1 (2026-10-07; previously a known difference that understated
 #     the PA credit for low-federal-liability filers).
 #   - Working Pennsylvanians Tax Credit (TY2025+): 10% of the federal EITC,
 #     refundable, enacted Nov 2025 (2025-26 budget; Tax Reform Code Article
@@ -41,7 +43,7 @@ forgive_base_single:
 
 forgive_base_married:
   value: 13000
-  reference: '72 P.S. 7304 ("$13,000 or less"); SP Eligibility Income Table 2 (married, even if filing separately -- joint eligibility income required), 2017-2025. MFS combined-spouse income unobserved; own income used [known-difference]'
+  reference: '72 P.S. 7304 ("$13,000 or less"); SP Eligibility Income Table 2 (married, even if filing separately -- joint eligibility income required), 2017-2025. A married-separate unit adds the spouse''s federal AGI through forgive_add_spouse_mfs'
 
 forgive_dep_amount:
   value: 9500
@@ -66,6 +68,12 @@ forgive_add_exempt_int:
 forgive_add_alimony:
   value: 1
   reference: 'SP Section III line 3: alimony received counts in eligibility income (not child support)'
+forgive_add_nontax_support:
+  value: 1
+  reference: 'PA-40 Schedule SP Part III lines 4 (insurance proceeds and inheritances), 5 (gifts, awards, prizes), 7 (nontaxable military income), 9 (nontaxable educational assistance), 10 (cash received for personal use from outside your home) -- 2024 instructions pp.38-39, identical 2017-2025; 72 P.S. 7301(o.2). Reads nontax_support_inc (S43). NOT hh_resources_inc: SP excludes Social Security, unemployment, public assistance and child support'
+forgive_add_spouse_mfs:
+  value: 1
+  reference: '2024 PA-40 instructions p.37: "If married, whether filing jointly or separately, you must determine your total ... joint Eligibility Income"; 72 P.S. 7304(d)(1) joint poverty income of married claimants. Reads spouse_agi_mfs (S43), the spouse''s federal AGI as a proxy for the spouse''s eligibility income [over-includes spouse SS/UI/retirement that SP excludes; under-includes spouse nontaxable support]'
 
 # Working Pennsylvanians Tax Credit (TY2025+)
 eitc_match:
@@ -89,3 +97,6 @@ cdctc_match:
 cdctc_refundable:
   value: 1
   reference: '2024/2025 Schedule DC instructions ("This credit is refundable"); PA DOR CDCTC page; 2022 refundability implied by PA-40 line 23/24 payments-and-credits placement [2022 primary wording unverified]'
+cdctc_fed_base:
+  value: 1
+  reference: 'Schedule DC (2022-2025): "Enter the amount as shown on Line 9a of your federal Form 2441" -- the tentative federal credit before the liability limit (line 9a excludes the line 9b prior-year credit, which the model does not carry). PA DOR (2023-03-21): the state credit "can range between $180 and $630", 30% of the $600-$2,100 tentative federal range. Encoded 2026-10-07; this was the documented known difference in the header'

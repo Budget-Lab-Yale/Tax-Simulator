@@ -37,7 +37,9 @@ std_single:
     '2023': 10000
     '2024': 10550
     '2025': 10900
-  reference: 'RI Standard Deduction Worksheet / RI-1040 line 4 chart, single, TY2017-2025'
+    '2026': 11200
+    '2027': 11550
+  reference: 'RI Standard Deduction Worksheet / RI-1040 line 4 chart, single, TY2017-2025. TY2026: RI Division of Taxation ADV 2025-22 (Nov 2025), https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf. TY2027: ADV 2026-24 (Nov 2026), https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/ADV_2026_24_Inflation_Adjustments.pdf'
 std_joint:
   value:
     '2017': 16750
@@ -49,7 +51,9 @@ std_joint:
     '2023': 20050
     '2024': 21150
     '2025': 21800
-  reference: 'RI Standard Deduction Worksheet, married filing jointly and qualifying widow(er) (identical amounts), TY2017-2025'
+    '2026': 22400
+    '2027': 23150
+  reference: 'RI Standard Deduction Worksheet, married filing jointly and qualifying widow(er) (identical amounts), TY2017-2025. TY2026: RI Division of Taxation ADV 2025-22 (Nov 2025), https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf. TY2027: ADV 2026-24 (Nov 2026), https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/ADV_2026_24_Inflation_Adjustments.pdf'
 std_mfs:
   value:
     '2017': 8375
@@ -61,7 +65,9 @@ std_mfs:
     '2023': 10025
     '2024': 10575
     '2025': 10900
-  reference: 'RI Standard Deduction Worksheet, married filing separately, TY2017-2025. NOTE: RI rounds the MFS series independently, so MFS EXCEEDS single in TY2023 ($10,025 vs $10,000) and TY2024 ($10,575 vs $10,550) -- both primary-confirmed on the worksheet and the instructions, and PE agrees. This is not a transcription error; do not "fix" it'
+    '2026': 11200
+    '2027': 11575
+  reference: 'RI Standard Deduction Worksheet, married filing separately, TY2017-2025. NOTE: RI rounds the MFS series independently, so MFS EXCEEDS single in TY2023 ($10,025 vs $10,000) and TY2024 ($10,575 vs $10,550) -- both primary-confirmed on the worksheet and the instructions, and PE agrees. This is not a transcription error; do not "fix" it. TY2026: RI Division of Taxation ADV 2025-22 (Nov 2025), https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf. TY2027: ADV 2026-24 (Nov 2026), https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/ADV_2026_24_Inflation_Adjustments.pdf. MFS exceeds single again in TY2027 ($11,575 vs $11,550), as printed'
 std_head:
   value:
     '2017': 12550
@@ -73,7 +79,9 @@ std_head:
     '2023': 15050
     '2024': 15850
     '2025': 16350
-  reference: 'RI Standard Deduction Worksheet, head of household, TY2017-2025'
+    '2026': 16800
+    '2027': 17350
+  reference: 'RI Standard Deduction Worksheet, head of household, TY2017-2025. TY2026: RI Division of Taxation ADV 2025-22 (Nov 2025), https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf. TY2027: ADV 2026-24 (Nov 2026), https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/ADV_2026_24_Inflation_Adjustments.pdf'
 
 std_po_thresh:
   value:
@@ -86,7 +94,9 @@ std_po_thresh:
     '2023': 233750
     '2024': 246450
     '2025': 254250
-  reference: 'Standard Deduction Worksheet line 4 ("standard deduction phaseout amount"), TY2017-2025; R.I.G.L. 44-30-2.6(c)(3)(B)(III). Same threshold for every filing status, and identical to the exemption phase-out threshold'
+    '2026': 261000
+    '2027': 269550
+  reference: 'Standard Deduction Worksheet line 4 ("standard deduction phaseout amount"), TY2017-2025; R.I.G.L. 44-30-2.6(c)(3)(B)(III). Same threshold for every filing status, and identical to the exemption phase-out threshold. TY2026: RI Division of Taxation ADV 2025-22 (Nov 2025), https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf. TY2027: ADV 2026-24 (Nov 2026), https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/ADV_2026_24_Inflation_Adjustments.pdf'
 std_po_step:
   value:
     '2017': 5550
@@ -98,7 +108,9 @@ std_po_step:
     '2023': 6700
     '2024': 7050
     '2025': 7250
-  reference: 'Standard Deduction Worksheet line 6 divisor ("increase to the next higher whole number"), TY2017-2025; TY2022 also in ADV 2021-53'
+    '2026': 7450
+    '2027': 7700
+  reference: 'Standard Deduction Worksheet line 6 divisor ("increase to the next higher whole number"), TY2017-2025; TY2022 also in ADV 2021-53. TY2026: RI Division of Taxation ADV 2025-22 (Nov 2025), https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf. TY2027: ADV 2026-24 (Nov 2026), https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/ADV_2026_24_Inflation_Adjustments.pdf'
 std_po_share_per_step:
   value: 0.20
   reference: 'Standard Deduction Worksheet line 7 percentage chart (1 -> 0.8000, 2 -> 0.6000, 3 -> 0.4000, 4 -> 0.2000; zero beyond 4 steps), all years'

@@ -19,7 +19,8 @@ eitc_refundable:
   value:
     '2017': 0
     '2025': 1
-  reference: 'Nonrefundable 2017-2024 (Sch ADJ worksheet caps at tax); 2025 booklet: "increased the refundable portion... from 15% to 20%"; Va. Code 58.1-339.8(3); 2025 c. 725'
+    '2030': 0
+  reference: 'Nonrefundable 2017-2024 (Sch ADJ worksheet caps at tax); 2025 booklet: "increased the refundable portion... from 15% to 20%"; Va. Code 58.1-339.8(3); 2025 c. 725. The refundable credit applies to taxable years before January 1, 2030 (58.1-339.8 B 3 b, https://law.lis.virginia.gov/vacode/title58.1/chapter3/article5/section58.1-339.8/; 2026 Legislative Summary p. 9); the 20% nonrefundable credit remains'
 
 # Alternative option (2022-2024): 15% of the federal EITC, REFUNDABLE; the
 # unit takes whichever option yields the larger benefit

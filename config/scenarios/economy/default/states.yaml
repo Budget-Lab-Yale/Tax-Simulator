@@ -31,4 +31,17 @@ detail:
   kind: structural
   note: >
     1 writes one compact matrix per year and rung at detail/state/{year}.csv,
-    the record id and one liability column per state; 0 writes none.
+    the record id and one liability column per state; 0 writes none. 2 also
+    writes a long file of each record's state weight and liability components at
+    detail/state/components/{year}.csv.gz (about 20 million rows a year at full
+    sample).
+
+supplemental_inputs:
+  value: none
+  kind: structural
+  note: >
+    Space-delimited names of optional data variables for the state calculator
+    (rent paid, pension source, ...) from
+    config/interfaces/supplemental_inputs_schema.yaml, or "none". A scenario that
+    names any must compute state taxes, pin the producer's vintage in
+    interfaces.yaml, and match the baseline's names and pins.

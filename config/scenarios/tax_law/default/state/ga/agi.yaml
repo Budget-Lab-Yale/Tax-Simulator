@@ -6,6 +6,22 @@
 start_point:
   value: 1
   reference: 'Georgia Form 500 Schedule 1, 2017-2025; https://dor.georgia.gov/it-511-individual-income-tax-instruction-booklet'
+
+# Georgia's own tips and overtime subtractions, per taxpayer, with no income
+# phase-out. The federal deductions themselves are not adopted (HB 1199, 2026)
+own_tip_sub_cap:
+  value:
+    '2017': 0
+    '2026': 1750
+    '2029': 0
+  reference: 'O.C.G.A. 48-7-27(a)(17), HB 463 (2026), Part II, https://gov.georgia.gov/document/2026-signed-legislation/hb-463/download; 2026 IT-511 booklet, Schedule 1 line 8 "Deductions on Qualified Tips. Up to 1,750 per taxpayer"; repealed December 31 2028'
+own_ot_sub_cap:
+  value:
+    '2017': 0
+    '2026': 1750
+    '2029': 0
+  reference: 'O.C.G.A. 48-7-27(a)(16), HB 463 (2026), Part II, https://gov.georgia.gov/document/2026-signed-legislation/hb-463/download; 2026 IT-511 booklet, Schedule 1 line 7 "Deductions on Qualified Overtime. Up to 1,750 per taxpayer", overtime as defined in IRC 225 (the premium), TY2026-2028. Limited to full-time employees paid an hourly wage; neither is observed, so every worker with imputed overtime qualifies [overstates the subtraction]'
+
 # Documentation-only (parser skips this block): IRC conformity is treated as
 # rolling; the date is informational and conformity is modeled via
 # conformity_group

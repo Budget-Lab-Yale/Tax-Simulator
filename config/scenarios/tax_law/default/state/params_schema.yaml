@@ -50,7 +50,13 @@ scalars:
   st_agi.pension_excl_min_age: .inf
   st_agi.pension_cap_incl_ss: 0
   st_agi.pension_excl_incl_ira: 1   # 0 = IRA distributions ineligible (MD)
+  # 1 = pension_public x pension_public_pre1998_share is excluded in full
+  #     outside the per-person cap and the remainder of the government
+  #     pension joins the capped pool (KY Schedule P Parts I-III; KRS
+  #     141.019(1)(g)). Reads the two optional data columns (S43)
+  st_agi.pension_excl_public_grandfather: 0
   st_agi.pension_excl_agi_limit: .inf   # AGI cliff for the exclusion (WI $5k at 65+)
+  st_agi.pension_excl_joint_shared: 0   # joint return: one eligible spouse may use the couple's combined cap (IA pre-2023)
   # Linear phase-out of the pension exclusion on federal AGI (ME 5122(2)(M-3)
   # TY2025+: reduced by (FAGI - threshold)/width to zero); .inf = none
   st_agi.pension_excl_po_thresh: .inf
@@ -65,12 +71,25 @@ scalars:
   st_agi.twoearner_sub_max: {default: 0, units: per_return}
   st_agi.age_ded_less_pension_sub: 0   # aged deduction reduced by the pension subtraction taken (SC 12-6-1170(B))
   st_agi.age_ded_less_ss_sub: 0   # aged deduction reduced by the Social Security subtraction taken (WV 11-21-12(c)(9), Schedule M line 47 box (d))
+  # 1 = each qualifying person's aged amount is capped at that person's own
+  # income (earned income per spouse; other AGI split evenly on a joint
+  # return). WV Schedule M line 47 box (c). 0 = the flat per-person amount
+  st_agi.age_ded_own_income_cap: 0
+  # 1 = the retirement_excl_style 1 eligible base includes passive
+  # partnership/S-corp income and other income (GA); 0 = it stops at
+  # interest, dividends, net gains, net rents and pension/IRA income (DE)
+  st_agi.retirement_excl_incl_passthru: 1
   st_agi.retirement_excl_style: 0
   st_agi.retirement_excl_min_age: .inf
   st_agi.retirement_excl_under65: {default: 0, units: per_person}
   st_agi.retirement_excl_65plus: {default: 0, units: per_person}
   st_agi.retirement_excl_earned_cap: {default: 0, units: per_person}
   st_agi.pension_excl_band_per_return: 0   # band amounts per return, older-spouse age (MI)
+  # Age (older spouse where band_per_return = 1, else own age) at or above
+  # which government pension income is subtracted without limit and only the
+  # private remainder takes the cap (MI Tier 1, MCL 206.30(9)(a); Form 4884
+  # Section A). Reads pension_public (S43); .inf = off
+  st_agi.pension_excl_public_uncapped_min_age: .inf
   # Income-banded pension exclusion (NJ-1040 line 28a): in each band the
   # exclusion is min(cap, share x eligible pension income), tested on TOTAL
   # income before the exclusion itself
@@ -117,6 +136,25 @@ scalars:
   # at or below $50,000/$100,000 of federal AGI); 1 = full subtraction
   st_agi.ss_allages_sub_share: 1
   st_agi.add_overtime_ded: 0
+  # Federal Schedule 1-A deductions subtracted from a federal-AGI start
+  # (AZ TY2025 MCTCP worksheet); one switch each
+  st_agi.sub_fed_tip_ded: 0
+  st_agi.sub_fed_ot_ded: 0
+  st_agi.sub_fed_senior_ded: 0
+  st_agi.sub_fed_auto_int_ded: 0
+  # The state's own per-person tips and overtime rules (0 = none)
+  st_agi.own_tip_sub_cap: {default: 0, units: per_person}   # .inf = all tips
+  st_agi.own_tip_sub_lh: 0      # 1 = leisure and hospitality tips only (MT to TY2023)
+  st_agi.own_ot_sub_cap: {default: 0, units: per_person}    # of the overtime premium
+  st_agi.own_ot_excl_share: 0   # share of the year's whole overtime pay (AL TY2024-2025)
+  # Federal deductions added back where the state has not adopted them (SC
+  # TY2025 OBBBA nonconformity, SC1040 line e); add_std_above: a federal
+  # non-itemizer's standard deduction above this amount is added back
+  st_agi.add_fed_tip_ded: 0
+  st_agi.add_fed_senior_ded: 0
+  st_agi.add_fed_auto_int_ded: 0
+  st_agi.add_seca_ded: 0   # 1 = add back the federal half-SE-tax deduction (MI Schedule 1 line 2, taxes measured by income)
+  st_agi.add_std_above: .inf
   # Federal above-the-line HSA deduction reversed (state does not conform
   # to IRC 223; CA)
   st_agi.add_hsa: 0
@@ -130,10 +168,24 @@ scalars:
   # Ceiling on the whole gain/dividend exclusion, as a share of FEDERAL
   # taxable income (VT IN-153 Part III line 20: 40%); .inf = no ceiling
   st_agi.cap_gains_excl_txbl_share: .inf
+  # Gain above this is excluded in full rather than by the share (AR1000D
+  # lines 7a-8: $10,000,000); .inf = no second tier
+  st_agi.cap_gains_full_excl_above: .inf
+  # Gain base: 0 = net LT gain less any net ST loss (ND/SC worksheets);
+  # 1 = net LT gain alone, short-term items ignored, when the return has a
+  # net capital gain (AZ Form 140 worksheet: "Do not include any short-term
+  # capital gains or (losses)")
+  st_agi.cap_gains_base_lt_only: 0
   st_agi.div_excl_share: 0
   st_agi.ss_taxable_gross_cap_share: .inf
   st_agi.pension_sub_share: 0
   st_agi.ira_sub_share: 0
+  # 1 = the share applies to pension_public in full plus pension_er_funded_share
+  #     of the private remainder, not to the whole txbl_pens_dist pool (HI N-11
+  #     line 13: public systems and non-contributory employer plans excluded,
+  #     elective deferrals and employee shares taxed). Reads the pension_public
+  #     and pension_er_funded_share optional data columns (S43)
+  st_agi.pension_sub_er_funded_only: 0
   st_agi.age_ded_amount: {default: 0, units: per_person}
   st_agi.age_ded_min_age: .inf
   st_agi.age_ded_no_test_min_age: .inf
@@ -142,6 +194,9 @@ scalars:
   st_agi.retire_sub_factor_income_base: 1   # st_income_base enum
   st_agi.age_excl_eitc: 0
   st_agi.sub_ui_share: 0
+  st_agi.sub_ui_worksheet: 0        # 1 = WI Schedule SB unemployment worksheet (half-of-excess rule)
+  st_agi.sub_ui_worksheet_base: 0   # its base amount, filing-status mapped
+  st_agi.sub_ui_worksheet_net_ss_ref: 1   # 1 = AGI less taxable SS and state refunds (WI Schedule SB); 0 = plain federal AGI (IN)
   st_agi.bus_carveout: 0
   st_agi.bus_ded_cap: .inf
   # Flat share of (zero-floored) business income subtracted, as against the
@@ -153,9 +208,15 @@ scalars:
   # PA/NJ gross-income-class rule)
   st_agi.ob_class_floor: 0
   st_agi.ob_comp_share: 0
+  # 1 = own-base compensation adds pre-tax elective deferrals (PA 72 P.S.
+  #     7301(d): 401(k)/403(b)/457 deferrals are compensation when made; W-2
+  #     box 16 vs box 1). Reads elective_deferral1/2 (S43; Tax-Data
+  #     trad_contr_er1/2 through tax_data_equivalent)
+  st_agi.ob_comp_add_deferrals: 0
   st_agi.ob_int_share: 0
   st_agi.ob_div_share: 0
   st_agi.ob_bus_share: 0
+  st_agi.ob_bus_split: 0   # 1 = business/farm, partnership and S-corp are separate floored classes (NJ-BUS-1)
   st_agi.ob_gains_share: 0
   st_agi.ob_rent_share: 0
   # Pension/annuity distributions and IRA distributions carry SEPARATE shares:
@@ -171,6 +232,20 @@ scalars:
   st_agi.ob_ui_share: 0
   st_agi.ob_alimony_share: 0
   st_agi.ob_other_share: 0
+  st_agi.ob_estate_share: 0   # estate and trust income as its own floored own-base class (NJ)
+  # Own-base states' adjustments that repeat a federal above-the-line item
+  # (AL Form 40 Part II); 1 = subtract the federal amount
+  st_agi.ob_adj_ira: 0
+  st_agi.ob_adj_keogh: 0
+  st_agi.ob_adj_penalty: 0
+  st_agi.ob_adj_alimony: 0
+  st_agi.ob_adj_se_health: 0
+  st_agi.ob_adj_hsa: 0
+  st_agi.ob_adj_seca: 0
+  st_agi.ob_adj_sl_int: 0     # own base subtracts the federal student loan interest deduction (MA)
+  st_agi.ob_adj_educator: 0   # own base subtracts federal educator expenses (MA)
+  st_agi.ob_cap_loss_limit: .inf   # net capital loss the own base may carry, halved for MFS (AR/MS federal $3,000); .inf = whole loss (AL)
+  st_agi.ob_cg_class_net: 0   # 1 = short- and long-term classes net, leftover loss up to ob_cap_loss_limit against interest/dividends (MA)
 
   # ded.yaml
   # Adopt the federal standard deduction by reference (MO RSMo 143.131.2):
@@ -195,7 +270,19 @@ scalars:
   # deduction is denied only at FAGI >= 100k/150k/200k). -.inf = the
   # exclusion is unconditional, preserving every other salt_addback state
   st_ded.salt_addback_agi_thresh: -.inf
-  st_ded.item_component_style: 0
+  # 1 = the addback is the income/sales-tax SHARE of the capped SALT deduction
+  # claimed (salt_item_ded x income-sales / total SALT paid), limited to the
+  # itemized-over-standard excess, and applies on top of a federal-amount
+  # itemized base (item_component_style 2). NM PIT-1 line 10 worksheet. 0 =
+  # property taxes fill the cap first, addback only where item_allowed == 0
+  st_ded.salt_addback_prorate: 0
+  # 1 = a federal non-itemizer's state income tax paid (unobserved in the data)
+  # is taken to be the unit's own state tax after nonrefundable credits, so a
+  # state that lets its own tax be deducted on an independent itemized
+  # election (HI Worksheet A-2) can grant it; solved by re-running the
+  # pipeline to a fixed point in do_state_taxes()
+  st_ded.salt_own_tax_impute: 0
+  st_ded.item_component_style: 0   # 0 default rebuild, 1 components, 2 federal potential, 3 federal total less full income tax (NE), 4 federal total less the income-tax share of capped SALT, not below the federal standard (MT 2024+), 5 federal total less the PRORATED income-tax share of capped SALT (MO-A Part 2 line 9)
   st_ded.item_include_medical: 0
   st_ded.item_include_mortgage: 0
   st_ded.item_include_investment: 0
@@ -207,6 +294,9 @@ scalars:
   st_ded.item_include_pers_tax: 0
   st_ded.item_include_income_sales_tax: 0
   st_ded.item_prop_tax_cap: .inf
+  st_ded.item_mort_prop_cap: .inf   # cap on mortgage interest + capped property tax together (NC $20,000)
+  st_ded.item_salt_cap: .inf   # fixed cap on the deductible taxes in the default state itemized base (unused: MS and OR take item_salt_cap_fed)
+  st_ded.item_salt_cap_fed: 0  # 1 = that cap is the federal effective SALT limit, phase-down and MFS included (OR-A line 9)
   st_ded.pease: 0
   st_ded.pease_thresh: .inf
   st_ded.pease_thresh2: .inf   # second tier start (MN 2023+)
@@ -276,12 +366,46 @@ scalars:
   st_ded.care_hh_member_amt: 0
   st_ded.care_hh_member_age_limit: -1
   st_ded.care_ded_mfs_ineligible: 0
+  # CARE CREDIT, the credit-side twin of the care deduction block above (MA
+  # TY2021-22 Dependent Care Tax Credit, c. 62 s. 6(x), and Household
+  # Dependent Tax Credit, s. 6(y); credits.yaml): expenses capped per
+  # qualifying child (age <= care_credit_age_limit, plus dep_disabled_n)
+  # and by the lesser earner's earned income, versus a flat amount per
+  # household member (under care_credit_hh_member_age_limit, or aged >=
+  # care_credit_hh_aged_min, or disabled), each count capped, the return
+  # taking the larger; married filing separately barred where flagged
+  st_credits.care_credit: 0
+  st_credits.care_credit_per_dep_cap: 0
+  st_credits.care_credit_dep_limit: 0
+  st_credits.care_credit_age_limit: -1
+  st_credits.care_credit_hh_member_amt: 0
+  st_credits.care_credit_hh_member_age_limit: -1
+  st_credits.care_credit_hh_aged_min: .inf
+  st_credits.care_credit_hh_limit: 0
+  st_credits.care_credit_mfs_ineligible: 0
+  st_credits.care_credit_refundable: 1
+  # Poverty-banded care credit (OR WFHDC, ORS 315.264): rate from the state's
+  # care_fpg_rate table keyed by the band ceiling(10 x income / poverty
+  # guideline) and the youngest qualifying child's Jan-1 age column, applied
+  # to expenses capped per one / two-or-more children and at the lesser
+  # earner's earned income. Needs the poverty_guideline table (household
+  # size key). Shares st_care_credit and care_credit_refundable
+  st_credits.care_fpg_style: 0
+  st_credits.care_fpg_exp_cap1: 0
+  st_credits.care_fpg_exp_cap2: 0
+  st_credits.care_fpg_child_age_limit: -1
+  st_credits.care_fpg_age_cut1: 0
+  st_credits.care_fpg_age_cut2: 0
+  st_credits.care_fpg_income_max_state: 0
   # Employee payroll and self-employment taxes added to the state itemized
   # base (MO-A Part 2 lines 2-7)
   st_ded.item_add_payroll: 0
+  st_ded.item_payroll_add_med: 0   # 1 = the payroll add-on includes the Additional Medicare Tax (AL)
+  st_ded.item_payroll_seca_er: 1   # 0 = only the non-deductible half of SE tax is added (MO-A Part 2 line 7: Sch. 2 line 4 less Sch. 1 line 15)
   # Per-person deduction of the filer's own payroll and government-retirement
   # contributions (MA Form 1 lines 11a/11b, $2,000 each spouse)
   st_ded.payroll_ded_cap: {default: 0, units: per_person}
+  st_ded.char_fed_ded: 0   # 1 = the federal charitable deduction is allowed against the ordinary class, itemizing or not (MA Schedule Y 9c, TY2023+)
   # Capped deduction for property taxes paid on a principal residence
   # (NJ-1040 line 41). Zero means the state has no such deduction
   st_ded.prop_tax_ded_cap: {default: 0, units: per_return}
@@ -296,6 +420,20 @@ scalars:
   st_ded.retire_exempt_priv_cap: {default: 0, units: per_person}
   st_ded.retire_exempt_priv_limit: {default: .inf, units: per_return}
   st_ded.retire_exempt_less_ss: 0
+  # Public pension exemption taken as a DEDUCTION after state AGI (MO-A Part 3
+  # Section A; RSMo 143.124.1-.2): per spouse the lesser of public pension
+  # income and retire_exempt_pub_cap, less the Social Security exemption
+  # taken, less income over retire_exempt_pub_limit. Reads pension_public
+  # (S43); inert at retire_exempt_pub 0 and pension_public 0
+  st_ded.retire_exempt_pub: 0
+  st_ded.retire_exempt_pub_cap: {default: 0, units: per_person}
+  st_ded.retire_exempt_pub_limit: {default: .inf, units: per_return}
+  st_ded.retire_exempt_pub_less_ss: 0
+  # The state's own overtime-premium deduction below state AGI, itemizing or
+  # not (AL TY2026-2028), and vehicle-loan interest as a state itemized
+  # deduction (AL Schedule A line 11, TY2025-2028)
+  st_ded.own_ot_ded_cap: {default: 0, units: per_person}
+  st_ded.item_include_auto_int: 0
   # Federal income tax deduction (MO/OR/AL). The deductible base is federal
   # tax after nonrefundable credits but before other taxes (1040 line 22 =
   # liab_bc - nonref), so AMT and excess APTC repayment are IN and
@@ -321,6 +459,7 @@ scalars:
   # Recovery rebate / economic stimulus payments reduce the deductible federal
   # tax base (OR Form OR-40 line 10 worksheet, TY2020-TY2021)
   st_ded.fed_tax_ded_less_rebate: 0
+  st_ded.fed_tax_ded_add_ctc_nonref: 0   # 1 = add the CTC's liability offset back to the base (IA 2021, fully refundable CTC)
   st_ded.fed_tax_ded_cap: {default: .inf, units: per_return}
   st_ded.fed_tax_ded_band_base: 2   # st_income_base enum (MO: state AGI, Line 6)
   # The federal tax deduction sits INSIDE the itemized schedule rather than
@@ -334,6 +473,9 @@ scalars:
   st_exempt.dep_amount: {default: 0, units: per_dependent}
   st_exempt.aged_addl: {default: 0, units: per_instance}
   st_exempt.blind_addl: {default: 0, units: per_instance}
+  # Extra personal exemption for a joint return claiming at least one
+  # dependent (AZ Form 140 table: $6,450 / $6,600 against $4,300 / $4,400)
+  st_exempt.joint_dep_addl: 0
   st_exempt.aged_blind_addl_excl_eitc: 0
   st_exempt.po_thresh: .inf
   st_exempt.po_type: 0
@@ -357,6 +499,7 @@ scalars:
   # per-dependent deduction reaches only the SECOND and later dependents
   # (NM 7-2-39: "Subtract 1 from total dependents")
   st_child_ded.count_offset: 0
+  st_child_ded.count_all_dependents: 0   # 1 = every dependent (NM), 0 = CTC children (NC)
 
   # ord.yaml (recapture, spouse tax adjustment)
   st_ord.rates1: 0
@@ -383,6 +526,14 @@ scalars:
   # each spouse's own income (MT status 2a, AL separate returns,
   # AR status 4, MS combined returns)
   st_ord.split_election: 0
+  st_ord.combined_pool: 0   # 1 = joint return taxed in two columns on the single schedule, deductions allocated freely (MS combined return)
+  st_ord.split_fed_tax_by_agi_share: 0   # 1 = split columns apportion federal tax by federal AGI share instead of halving it (AL)
+  st_ord.split_credits_pooled: 0   # 1 = split columns are added BEFORE nonrefundable credits (AR1000F line 30), so one column's unused credits offset the other's tax
+  st_ord.split_item_by_agi_share: 0   # 1 = split columns prorate itemized deductions by AGI share (AR AR3 lines 30-33), else halve
+  # 1 = an elective whole-income tax table replaces the schedule AND the
+  # deduction when it is cheaper (AR Low Income Tax Tables; credit_tables.csv
+  # ids low_income_tax_table and low_income_tax_table_max)
+  st_ord.alt_table_election: 0
   st_ord.combined_sep_std_share: 1   # share of the mapped standard deduction each combined-separate column receives: 1 where the std is per-person (KY), 0.5 where the joint amount is twice the per-column amount (DE)
   # Per-column standard deduction stated outright, for a state whose
   # married-separate amount is not a clean fraction of its joint one
@@ -400,6 +551,8 @@ scalars:
   st_ord.exempt_from_bottom: 0
   st_exempt.dep_child_addl: {default: 0, units: per_dependent}   # additional exemption per dependent child (IN $1,500)
   st_exempt.dep_child_max_age: 0   # max tracked dependent age for the child add-on (IN: 23, proxying under-19-or-student-under-24)
+  st_exempt.dep_aged_extra: 0     # 1 = each dependent at/over dep_aged_min_age gets a second dependent exemption (MD 502B)
+  st_exempt.dep_aged_min_age: 65
 
   # Alternative maximum rate on net capital gain (HI 235-51(f): the Tax on
   # Capital Gains Worksheet taxes gain above a filing-status floor at 7.25%
@@ -414,6 +567,7 @@ scalars:
   st_surtax.taxable_income_threshold: .inf
   st_surtax.taxable_income_rate: 0
   st_surtax.taxable_income_round: 0
+  st_surtax.base_add_st_gains: 0   # 1 = separately taxed short-term gains join the surtax base (MA)
   st_surtax.per_return_amount: {default: 0, units: per_return}
   st_surtax.per_return_blind_exempt: 0
   # Net-investment-income add-on tax (MN 2024+: 1% over $1,000,000)
@@ -436,8 +590,20 @@ scalars:
   # alternate tax: $32,000/$24,000 against the ordinary $13,500/$9,000)
   st_credits.lic_thresh_aged: {default: 0, units: per_return}
   st_credits.lic_aged_min_age: .inf
+  st_credits.lic_band_mult: .inf   # no limited income credit above this multiple of the threshold (MA 1.75)
   # Nonrefundable credit as a share of net capital gain (MT 2% through TY2023)
   st_credits.kg_credit_rate: 0
+  # Stepped flat credits on state taxable income (AR): see st_credits.R
+  st_credits.stepcred1_amount: 0
+  st_credits.stepcred1_thresh: 0
+  st_credits.stepcred1_step: 1
+  st_credits.stepcred1_reduction: 0
+  st_credits.stepcred1_joint_mode: 1
+  st_credits.stepcred2_amount: 0
+  st_credits.stepcred2_thresh: 0
+  st_credits.stepcred2_step: 1
+  st_credits.stepcred2_reduction: 0
+  st_credits.stepcred2_joint_mode: 1
   st_credits.eitc_match: 0
   # Higher match where a dependent is under a stated age (OR 12% vs 9% for a
   # dependent younger than 3), as against the child-COUNT-keyed
@@ -449,6 +615,26 @@ scalars:
   # capped, refundable, replacing both regular options)
   st_credits.eitc_childless_match: 0
   st_credits.eitc_childless_cap: .inf
+  # 1 = a childless filer below the federal EITC minimum age gets the state
+  # EITC on the federal credit recomputed without the age test (MD 10-704(b)(3))
+  st_credits.eitc_childless_min_age_disregard: 0
+  # the state's own minimum age for that recomputed childless credit (NM 18; 0 = none, MD)
+  st_credits.eitc_childless_min_age: 0
+  # and its own maximum age for it (IL .inf; -1 = the federal maximum)
+  st_credits.eitc_childless_max_age: -1
+  # 1 = separate filers get no state EITC match even where the federal EITC
+  # reaches them (IRC 32(d)(2), 2021+); 0 = follow the federal credit
+  st_credits.eitc_mfs_barred: 0
+  # Decoupled recomputation of the federal credit the state matches (IN
+  # 2011-2022): children capped, the state's own phase-out starts (no joint
+  # bonus), optional childless overrides (-1 = federal value)
+  st_credits.eitc_rc: 0
+  st_credits.eitc_rc_max_kids: 3
+  st_credits.eitc_rc_po_thresh_0: 0
+  st_credits.eitc_rc_po_thresh_kids: 0
+  st_credits.eitc_rc_childless_pi_rate: -1
+  st_credits.eitc_rc_childless_pi_end: -1
+  st_credits.eitc_rc_childless_po_rate: -1
   # Two-earner credit (WI married couple credit): rate x the lesser
   # earner's earned income, capped
   st_credits.twoearner_rate: 0
@@ -456,6 +642,9 @@ scalars:
   # Itemized-deduction credit (WI 71.07(5)): rate x the excess of the
   # component sum (flags below) over the state standard deduction
   st_credits.item_credit_rate: 0
+  # Flat credit per taxpayer (two on a joint return) for a state itemizer
+  # (GA Resident Itemizer Tax Credit, $300 from TY2024); nonrefundable
+  st_credits.item_credit_flat: 0
   st_credits.item_credit_incl_medical: 0
   st_credits.item_credit_incl_mortgage: 0
   st_credits.item_credit_incl_investment: 0
@@ -469,23 +658,43 @@ scalars:
   st_credits.char_credit_base_cap: 0
   st_credits.eitc_match_alt: 0
   st_credits.eitc_refundable_alt: 0
+  # 0/1: the alternative match is paid only as its excess over pre-credit
+  # state tax, ON TOP of the main nonrefundable match (MD Worksheet 18A),
+  # rather than as an either/or choice (VA, DE)
+  st_credits.eitc_alt_excess: 0
   st_credits.eitc_wage_cap: 0   # cap the match at W-2 wages (UT 2023+)
+  st_credits.eitc_cap: {default: .inf, units: per_return}   # dollar cap on the match (SC 2026+: 200)
   st_credits.eitc_liab_cap_thresh: .inf   # OH 2017-18 50%-of-remaining-tax limit
   st_credits.eitc_liab_cap_share: 1
   st_credits.eitc_liab_cap_base: 1   # st_income_base enum
   st_credits.cli_amount: {default: 0, units: per_exemption}
   st_credits.cli_poverty_addl: 0
+  # Poverty level credit (MD 10-709): rate x earned income when the larger of
+  # earned income and the income base is below the cli_poverty_guideline
+  # table for the persons on the federal return; nonrefundable
+  st_credits.pov_credit_rate: 0
+  # Banded refundable elderly credit (IN unified tax credit for the elderly):
+  # amounts in the state's credit_tables.csv (credit_id elderly_credit, key =
+  # number of filers at or over the age, 1 or 2)
+  st_credits.elderly_credit_style: 0
+  st_credits.elderly_credit_min_age: 65
+  st_credits.elderly_credit_income_base: 1
+  st_credits.pov_credit_income_base: 3   # st_income_base enum (MD: federal AGI plus additions)
   st_credits.eitc_cli_excl_age_package: 0
   st_credits.eitc_less_household_credit: 0
   st_credits.eitc_child_bonus: {default: 0, units: per_return}
   st_credits.dep_credit_style: 0
   st_credits.dep_credit_young_amount: 0
+  # Young amount goes to dependents under this age, counted from the observed
+  # dependent ages, or to n_dep_ctc if larger (AZ: under 17, A.R.S. 43-1073.01)
+  st_credits.dep_credit_young_max_age: 17
   st_credits.dep_credit_other_amount: 0
   st_credits.dep_credit_po_thresh: .inf
   st_credits.dep_credit_po_per_1k: 0
   st_credits.ctc_style: 0
   st_credits.ctc_match_share: 0
   st_credits.ctc_fed_base_per_child: 1000
+  st_credits.ctc_fed_limit: 0   # 1 = style-1 federal base as IT-213 Wks A/C allow it (tax and earned-income limits, proration to 4-16)
   st_credits.ctc_min_per_child: 0
   st_credits.ctc_min_child_age: 0
   st_credits.ctc_max_child_age: 16
@@ -513,6 +722,9 @@ scalars:
   # the excess DOWN, so 0 keeps that
   st_credits.ctc_po_round_up: 0
   st_credits.ctc_refundable: 1   # UT CTC is nonrefundable
+  st_credits.ctc_mfs_eligible: 1   # 0 = separate filers barred from the child credit (NJ-1040 line 65 tiered; MA CFTC flat)
+  st_credits.ctc_aged_dep_min_age: .inf   # dependents at/over this age also count for the flat child credit (MA CFTC: 65)
+  st_credits.ctc_mfs_share: 1      # share of the child credit a married-separate filer takes (NM 0.5)
   st_credits.ctc_pct_of_eitc: 0
   st_credits.ctc_max_age: 16
   st_credits.cdctc_match: 0
@@ -523,13 +735,44 @@ scalars:
   # Federal AGI at or below which the care credit is refundable (LA $25,000);
   # above it the credit is nonrefundable
   st_credits.cdctc_ref_agi_limit: .inf
+  # 0/1: only the excess of the care credit over pre-credit state tax is
+  # refundable, the rest nonrefundable (MD Worksheet 21B)
+  st_credits.cdctc_ref_excess_only: 0
   # 0/1: the child credit and the child/dependent care credit are ALTERNATIVES,
   # the taxpayer claiming whichever is larger (OK 68 O.S. 2357.43 grants the
   # greater of its two federal matches), not both. The losing leg is zeroed so
   # st_ctc and st_cdctc still report what was actually claimed
   st_credits.ctc_cdctc_greater_of: 0
   st_credits.cdctc_refundable: 1
+  # 0 none (match only), 1 share table x federal credit (NY), 2 own rate on
+  # capped expenses (NY/HI/MN), 3 stepped own-rate slide x federal credit (MD)
   st_credits.cdctc_style: 0
+  # Federal care credit a share-based state credit starts from: 0 = as claimed
+  # (Form 2441 line 11, capped at federal tax), 1 = the tentative credit
+  # before that cap (cdctc_potential), 2 = the state's own recomputation of
+  # the federal formula (cdctc_rate_* on cdctc_expense_caps)
+  st_credits.cdctc_fed_base: 0
+  st_credits.cdctc_base_liab_limit: 0          # 1 = cap the base at federal tax less FTC (KY 2441-K 2021)
+  st_credits.cdctc_fed_base_switch_income: .inf  # above this (share-table income base), use the claimed credit
+  # Low-income refundable alternative to the care credit (VT 5828c through
+  # TY2021): rate x the federal base x the assumed qualifying-provider share,
+  # for federal AGI at or below the limit; 0 = none
+  st_credits.cdctc_lowinc_rate: 0
+  st_credits.cdctc_lowinc_agi_limit: 0
+  st_credits.cdctc_lowinc_agi_limit_joint: 0
+  st_credits.cdctc_lowinc_qual_share: 1
+  # Expense-based low-income credit (CO DR 0347 Part IV): 1 = rate x the
+  # smallest of care expenses and each earner's earned income, capped at
+  # cap1 (one qualifying child) / cap2 (two or more), no separate filers;
+  # 0 = rate x the federal base (VT/IN). no_fed_tax = 1 limits it to units
+  # with zero federal tax before credits
+  st_credits.cdctc_lowinc_expense_base: 0
+  st_credits.cdctc_lowinc_cap1: .inf
+  st_credits.cdctc_lowinc_cap2: .inf
+  st_credits.cdctc_lowinc_no_fed_tax: 0
+  # Assumed share of the care credit that qualifies for refundability where it
+  # turns on an unobserved provider status (AR approved facilities); 1 = all
+  st_credits.cdctc_ref_qual_share: 1
   st_credits.cdctc_rate_max: 0
   st_credits.cdctc_rate_floor: 0
   st_credits.cdctc_rate_po_per_1k: 0
@@ -542,6 +785,7 @@ scalars:
   # 0/1: cap style-2 expenses at each spouse's earned income (the federal
   # 2441 rule, which HI Schedule X carries; NY 2026 is encoded without it)
   st_credits.cdctc_expense_ei_limit: 0
+  st_credits.cdctc_rate_income_base: 2   # st_income_base enum for the style-2 rate slide (AR TY2021: 1, federal AGI)
   st_credits.prop_tax_credit_rate: 0
   st_credits.prop_tax_credit_rate_cap: .inf   # cap on the rate-style credit (WI $300)
   st_credits.credit_agi_limit: .inf
@@ -557,9 +801,21 @@ scalars:
   st_credits.fatc_po_start: 0
   st_credits.fatc_po_step: 5000
   st_credits.fatc_po_zero: 0
+  # Share of the full amount removed per started fatc_po_step over the start
+  # (CO DR 0104CN 6.875%); 0 = linear between start and zero
+  st_credits.fatc_po_rate: 0
   st_credits.hh_mfs_half: 0
   st_credits.family_credit_style: 0
   st_credits.family_credit_income_base: 3   # st_income_base enum (KY: AGI + additions)
+  # Family size counts qualifying children only where set (KRS 141.066(1)(b):
+  # IRC 152(c) children, under 19 or under 24 if a student -> KY 24 as the
+  # student proxy); .inf keeps the all-dependents count
+  st_credits.family_credit_child_max_age: .inf
+  # 1 = a married-filing-separately unit living with its spouse counts the
+  #     spouse in family size and adds the spouse's federal AGI (KRS
+  #     141.066(1)(c),(4)); reads spouse_agi_mfs gated on has_spouse_agi_mfs,
+  #     switched off by living_apart (S43)
+  st_credits.family_credit_mfs_combined: 0
   st_credits.exempt_credit_style: 0
   st_credits.exempt_credit_personal: 0
   st_credits.exempt_credit_aged: 0
@@ -592,6 +848,17 @@ scalars:
   st_credits.ss_age_credit_exclusive: 0
   st_credits.retire_credit_income_limit: .inf
   st_credits.retire_credit_income_base: 1   # st_income_base enum
+  # Rate-style retirement income credit (OR ORS 316.157): rate x the lesser
+  # of the eligible spouses' pension + IRA income and a filing-status base
+  # reduced by GROSS Social Security received and by household income over
+  # a threshold; nonrefundable, folded into st_retire_credit
+  st_credits.retire_inc_credit_rate: 0
+  st_credits.retire_inc_credit_min_age: .inf
+  st_credits.retire_inc_credit_base: {default: 0, units: per_return}
+  st_credits.retire_inc_credit_hh_thresh: {default: .inf, units: per_return}
+  st_credits.retire_inc_credit_income_base: 5   # st_income_base enum (OR: federal AGI less taxable SS)
+  st_credits.retire_inc_credit_add_exempt_int: 0
+  st_credits.retire_inc_credit_add_hh_resources: 0   # hh_resources_inc (S43)
   st_credits.senior_credit_amount: {default: 0, units: per_return}
   st_credits.senior_credit_one65_amount: null   # NA: falls back to senior_credit_amount (MD joint one-spouse-65 tier)
   st_credits.senior_credit_min_age: 65
@@ -618,6 +885,12 @@ scalars:
   st_credits.earned_credit_round: 0
   st_credits.earned_credit_refundable: 0
   st_credits.earned_credit_mfs_eligible: 0
+  # Flat state EITC for childless filers outside the FEDERAL age band but inside the state's
+  # (NJ-1040 line 58): share x the federal childless maximum, when every other federal test passes
+  st_credits.eitc_ageband_style: 0
+  st_credits.eitc_ageband_min_age: 0
+  st_credits.eitc_ageband_max_age: .inf
+  st_credits.eitc_ageband_share: 0
   st_credits.young_child_credit_style: 0
   st_credits.young_child_credit_amount: 0
   st_credits.young_child_credit_max_age: -1
@@ -639,11 +912,22 @@ scalars:
   st_credits.forgive_income_base: 2   # st_income_base enum (PA: state AGI)
   st_credits.forgive_add_exempt_int: 0   # share of exempt interest added
   st_credits.forgive_add_alimony: 0      # share of alimony received added
+  # share of nontax_support_inc added (PA Schedule SP lines 4, 5, 7, 9, 10:
+  # gifts, inheritances, insurance proceeds, educational assistance,
+  # nontaxable military pay, outside-household support); S43 overlay
+  st_credits.forgive_add_nontax_support: 0
+  # 1 = a married-filing-separately unit adds the spouse's federal AGI to
+  #     eligibility income (72 P.S. 7304(d)(1) joint poverty income); reads
+  #     spouse_agi_mfs (S43)
+  st_credits.forgive_add_spouse_mfs: 0
   # Per-person credit (ID grocery credit): flat amount per taxpayer and
   # dependent, with an aged add-on per 65+ filer
   st_credits.percap_amount: {default: 0, units: per_person}
   st_credits.percap_aged_addl: {default: 0, units: per_instance}
   st_credits.percap_refundable: 1
+  # Per-return cap on the per-person credit (AZ increased excise tax credit:
+  # $100 per household); .inf = no cap
+  st_credits.percap_max: .inf
   # Household base credit from a dense published table (ME sales tax
   # fairness credit, 5213-A): a per-return refundable amount keyed by
   # filing status and capped dependent count, with the stepped income
@@ -655,6 +939,9 @@ scalars:
   st_credits.stfc_income_base: 1
   st_credits.stfc_add_nontax_ss: 0
   st_credits.stfc_add_exempt_int: 0
+  # 1 = the STFC total-income concept adds back losses (capital loss to the
+  #     $3,000 netted) and above-the-line adjustments (ME 5213-A total income)
+  st_credits.stfc_unnet_losses: 0
   st_credits.stfc_refundable: 1
   # Income base for the BANDED per-person amount published as a dense table
   # (HI Form N-311 food/excise credit: per-exemption amount by federal-AGI
@@ -662,6 +949,67 @@ scalars:
   # The table amount adds to the flat percap_amount; a state without table
   # rows gets zero from the lookup
   st_credits.percap_table_income_base: 1
+  # Per-person credit ELIGIBILITY GATE and INCOME CEILINGS (KS food sales tax
+  # credit 79-32,271; OK sales tax relief credit 68 O.S. 5010-5012). A unit is
+  # "eligible" when a filer is at least percap_elig_age, or a dependent is
+  # under percap_elig_child_age (Inf = any dependent), or percap_elig_disabled
+  # is on and the disabled1/2 optional data flag is set. The ceiling on the
+  # percap income concept (percap_table_income_base plus the add-backs below)
+  # is percap_income_limit_elig for eligible units and percap_income_limit
+  # otherwise -- so a state whose credit REQUIRES eligibility (KS) sets
+  # percap_income_limit to 0 and the eligible ceiling to its AGI limit, and a
+  # state with a higher ceiling for the aged/dependents (OK) sets both.
+  # Dependents count only while under percap_dep_max_age (KS: 18); ages
+  # beyond the three dep_age slots are unobserved and such dependents do not
+  # count when a cap is set. The add-backs build a "household income" concept:
+  # nontaxable Social Security, exempt interest, and the hh_resources_inc
+  # optional data column (SSI/TANF/VA/child support; zero until a producer
+  # publishes it, decision S43)
+  st_credits.percap_income_limit: .inf
+  st_credits.percap_income_limit_elig: .inf
+  st_credits.percap_elig_age: .inf
+  st_credits.percap_elig_child_age: 0
+  st_credits.percap_elig_disabled: 0
+  st_credits.percap_dep_max_age: .inf
+  st_credits.percap_add_nontax_ss: 0
+  st_credits.percap_add_exempt_int: 0
+  st_credits.percap_add_hh_resources: 0
+  # Ordering: 1 = the nonrefundable per-person credit is taken AFTER the
+  # state EITC has been applied to tax (KS K-40 lines 17-19: EITC first,
+  # the food sales tax credit against what is left, "cannot be less than
+  # zero"), so an EITC that already covers the tax leaves no room for it
+  st_credits.percap_after_eitc: 0
+  # 1 = a married-filing-separately unit adds the spouse's federal AGI to the
+  #     per-person credit's income test (HI N-311 lines 4-6); reads
+  #     spouse_agi_mfs (S43)
+  st_credits.percap_add_spouse_mfs: 0
+  st_credits.percap_unnet_losses: 0   # add back each loss to the income test (OK 538-S: negative amounts prohibited)
+  # Low income comprehensive tax rebate (NM PIT-RC Table 1, NMSA 7-2-14): a
+  # refundable per-return amount from a dense table keyed by household
+  # "exemptions" (taxpayers + dependents + lictr_aged_exemptions per 65+
+  # filer + lictr_blind_exemptions per blind filer) and MODIFIED GROSS
+  # INCOME -- the enum base plus nontaxable Social Security, exempt
+  # interest, the hh_resources_inc optional data column, and, where the
+  # statute says income is "undiminished by losses", the positive part of
+  # every loss (lictr_unnet_losses). credit_tables.csv credit_id lictr;
+  # income above the top band returns zero (the form's cliff). Married
+  # filing separately takes lictr_mfs_share of the table amount
+  st_credits.lictr: 0
+  st_credits.lictr_income_base: 1
+  st_credits.lictr_add_nontax_ss: 0
+  st_credits.lictr_add_exempt_int: 0
+  st_credits.lictr_add_hh_resources: 0
+  st_credits.lictr_unnet_losses: 0
+  st_credits.lictr_add_nol: 0     # 1 = add back a net operating loss (negative other_inc) to MGI
+  st_credits.lictr_aged_exemptions: 0
+  st_credits.lictr_blind_exemptions: 0
+  st_credits.lictr_mfs_share: 1
+  st_credits.lictr_refundable: 1
+
+  # Refundable amount per licensed family child care home the taxpayer owns (CT
+  # PA 25-168 sec. 372, TY2026+: $500). Reads the child_care_homes_owned
+  # optional data column (S43)
+  st_credits.child_care_home_credit: {default: 0, units: per_return}
   # Combined child + working-family credit (MN M1CWFC, 2023+): CTC per
   # young child + a small earned-income component + fixed older-child
   # amounts, with ONE joint phase-out on max(earned income, AGI)
@@ -673,6 +1021,12 @@ scalars:
   st_credits.cwfc_po_rate: 0
   st_credits.cwfc_po_rate_older_only: 0
   st_credits.cwfc_po_thresh: .inf
+  st_credits.cwfc_mfs_eligible: 0      # 1 = separate filers with a qualifying child allowed (IRC 32(d)(2) rule)
+  # Childless age band and disqualifying investment income for the whole
+  # combined credit (EITC-style eligibility); defaults impose no test
+  st_credits.cwfc_age_min: 0
+  st_credits.cwfc_age_max: .inf
+  st_credits.cwfc_inv_inc_limit: .inf
   # Two-earner marriage credit (MN M1MA): joint-schedule tax less the two
   # spouses' single-schedule tax on imputed shares (lesser earner = own
   # earned income less the share offset), subject to eligibility floors
@@ -682,6 +1036,12 @@ scalars:
   st_credits.mc_min_joint_txbl: .inf
   st_credits.mc_max: .inf
   st_credits.mc_share_offset: 0
+  # Share of the unit's taxable pensions, IRA distributions and Social
+  # Security counted in EACH spouse's marriage-credit income (MN M1MA lines
+  # 3-4); ownership is unobserved, so 0.5 = even split. 0 = earned income only
+  st_credits.mc_retirement_split_share: 0
+  # 1 = net the state's own Social Security subtraction out of that income (ND)
+  st_credits.mc_retirement_net_ss_sub: 0
   # CDCTC cap above an income threshold (MN M1CD): min(cap per qualifying
   # person, up to two, less po_rate x excess AGI)
   st_credits.cdctc_cap_amount: .inf
@@ -726,7 +1086,7 @@ scalars:
   # transfers.yaml (Washington Working Families Tax Credit)
   st_transfers.wftc_min_age: .inf
   st_transfers.wftc_max_age: -.inf
-  st_transfers.wftc_mfs_eligible: 0
+  st_transfers.wftc_mfs_eligible: 0   # 0 barred, 1 all separate filers, 2 with a qualifying child (IRC 32(d)(2))
   st_transfers.wftc_inv_inc_limit: -.inf
   st_transfers.wftc_phaseout_width1: 1
   st_transfers.wftc_phaseout_width2: 1
@@ -745,6 +1105,38 @@ scalars:
   st_transfers.wftc_max_income_joint2: 0
   st_transfers.wftc_max_income_joint3: 0
   st_transfers.wftc_max_income_joint4: 0
+
+  # ptet.yaml (pass-through entity tax; research/state_tax/plan.md sec. 3.2).
+  # Enumerations are numeric: method 0 = none, 1 = owner credit, 2 = owner
+  # income exclusion; *_scope 1 = all-source income of the owner's share,
+  # 2 = state-source (apportioned) income only. null (NA) on a tri-state
+  # flag means the research could not settle the law
+  st_ptet.available: 0             # 1 = an entity-level tax on owners' shares is in effect for the tax year
+  st_ptet.mandatory: 0             # 1 = entity tax is mandatory, not elective (CT 2018-2023)
+  st_ptet.method: 0                # owner relief: 0 none, 1 credit, 2 exclusion
+  st_ptet.rate: 0                  # entity rate on an owner's share; the TOP rate where graduated (see families)
+  # 1 = the statute sets the PTET rate equal to the state's top individual
+  # rate. Documentation only; the calculator reads `rate`
+  st_ptet.rate_tracks_top: 0
+  # S-corporation rate where it differs from the partnership rate (WI
+  # 2018: only S corporations could elect). null = same as `rate`
+  st_ptet.rate_scorp: null
+  st_ptet.credit_share: 0          # owner credit as a share of the owner's portion of entity tax (method 1 only)
+  st_ptet.credit_refundable: 0     # 1 = excess credit refunded; 0 = limited to tax (carryforward not modeled)
+  st_ptet.addback: 0               # 1 = owners add back the entity's PTET deduction to state income
+  st_ptet.resident_scope: null     # entity base for RESIDENT owners: 1 all-source, 2 state-source only
+  st_ptet.nonresident_scope: null  # entity base for NONRESIDENT owners
+  # 1 = the resident credit for taxes paid to other states covers another
+  # state's PTET paid on the resident's behalf (recorded; not modeled)
+  st_ptet.resident_credit_for_other_state_ptet: null
+  # Second elective entity tax on income above the state's surtax threshold
+  # (MA c. 63E, TY2026+). Recorded; not modeled
+  st_ptet.surtax_rate: 0
+  st_ptet.surtax_credit_share: 0
+  # Local entity tax tied to the state election (NYC Art. 24-B). Recorded;
+  # the state calculator models no local income tax
+  st_ptet.local_rate: 0
+  st_ptet.local_credit_share: 0
 
 # Live parameter names read outside the calculators (no default needed)
 extra_scalars:
@@ -768,6 +1160,7 @@ sentinels:
   - st_credits.jfc_bounds1
   - st_credits.retire_credit_bounds1
   - st_ded.fed_tax_ded_band_upper1
+  - st_ptet.brackets1
 
 # Vector-family name patterns (element count varies by state). The \d*
 # suffix is optional because a single-element vector parses to a
@@ -818,3 +1211,5 @@ families:
     consumer: st_credits_earned.R   # child-count-keyed EITC match (WI/MD)
   - pattern: '^st_credits\.mc_single_brackets\d*$'
     consumer: st_credits.R   # MN marriage credit single-schedule brackets
+  - pattern: '^st_ptet\.(rates|brackets)\d*$'
+    consumer: none   # graduated ENTITY-level PTET schedules (NY, NJ, OR, LA, MS); recorded, the calculator uses st_ptet.rate

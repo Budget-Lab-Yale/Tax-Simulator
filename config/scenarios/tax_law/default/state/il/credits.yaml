@@ -1,8 +1,7 @@
 ---
 # Illinois: credits (Schedule IL-E/EIC, Schedule ICR)
-# Note: the 2023+ EITC expansion to ITIN filers and childless workers aged
-# 18-24 / 65+ (P.A. 102-0700) is data-limited in a PUF-based model and is not
-# parameterized; see plan known-differences.
+# Note: the 2023+ EITC expansion to ITIN filers (P.A. 102-0700) is not
+# modeled, because taxpayer identification numbers are not in the data.
 
 filing_status_mapper:
   credit_agi_limit:
@@ -22,6 +21,24 @@ eitc_match:
 eitc_refundable:
   value: 1
   reference: '35 ILCS 5/212 (excess credit refunded)'
+
+# From TY2023 a worker without children aged 18-24, or 65 or older, gets the
+# credit the federal return would have without its age limits.
+eitc_childless_min_age_disregard:
+  value:
+    '2017': 0
+    '2023': 1
+  reference: '35 ILCS 5/212(b-5), (b-10), added by P.A. 102-0700, for taxable years beginning on or after January 1, 2023; 2023 IL-1040 instructions, What''s New'
+eitc_childless_min_age:
+  value:
+    '2017': 0
+    '2023': 18
+  reference: '35 ILCS 5/212(b-5): at least 18 years old'
+eitc_childless_max_age:
+  value:
+    '2017': -1
+    '2023': .inf
+  reference: '35 ILCS 5/212(b-5): workers aged 65 or older qualify; there is no maximum age'
 
 # Illinois Child Tax Credit (P.A. 103-0592): share of the taxpayer's IL EITC,
 # for EITC-qualifiers with at least one child under 12. 20% for TY2024,

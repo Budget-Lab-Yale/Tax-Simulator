@@ -46,6 +46,14 @@ pension_excl_65plus:
 pension_excl_min_age:
   value: 60
   reference: 'Tax Law 612(c)(3-a) (age 59.5; integer-age approximation documented)'
+
+# Federal Schedule 1-A deductions (P.L. 119-21, TY2025-2028)
+sub_fed_tip_ded:
+  value:
+    '2017': 0
+    '2026': 1
+  reference: 'Tax Law 612(c)(48), added by L. 2026 ch. 59 Part B; https://www.tax.ny.gov/guidance/new/2026/income.htm: "Beginning in tax year 2026, taxpayers may subtract up to $25,000 of qualified tips from New York adjusted gross income, to the extent the amount is allowed as a federal deduction under IRC § 224" (Form IT-225 modification S-145). The $25,000 limit equals the federal one, so the federal amount is used as is. Overtime, vehicle loan interest and the senior deduction are not allowed'
+
 # Documentation-only entries: transcribed from the forms for completeness but
 # NOT read by the calculator (the parser skips this block). Citations are
 # still enforced by the conventions test.

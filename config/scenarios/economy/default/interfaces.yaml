@@ -67,14 +67,27 @@ estate_tax_distribution_id:
   note: Pins the Estate-Tax-Distribution scenario ID the simulation reads.
 
 state_weights_vintage:
-  value: 'dryrun_B_2022_2023'
+  value: '2026102315_rebuild'
   kind: structural
   note: >
     Pins the State-Weights vintage (each record's split across states, fit by
-    Tax-Data) read where a scenario computes state taxes. Provisional weights:
-    2022-2023 fitted, 2024-2025 carried.
+    Tax-Data) read where a scenario computes state taxes. Fit on Tax-Data
+    2026102315_rebuild, which such a scenario must read: 2017-2023 fitted, later
+    years carried on the 2023 shares.
 
 state_weights_id:
   value: baseline
   kind: structural
   note: Pins the State-Weights scenario ID read where a scenario computes state taxes.
+
+affordability_index_vintage:
+  value: none
+  kind: structural
+  note: >
+    Pins the Affordability-Index vintage that supplies optional state inputs
+    (states.yaml, supplemental_inputs). "none" until a scenario asks for one.
+
+affordability_index_id:
+  value: baseline
+  kind: structural
+  note: Pins the Affordability-Index scenario ID that supplies optional state inputs.

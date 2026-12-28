@@ -316,7 +316,9 @@ get_pr_totals = function(tax_units, yr) {
 
 get_state_totals = function(tax_units_calc, state_tax_law, state_weights, yr,
                             detail_path = NULL, state_tax_contexts = list(),
-                            conformity_groups = load_state_conformity_groups()) {
+                            conformity_groups = load_state_conformity_groups(),
+                            supplemental = NULL, components_path = NULL,
+                            ptet = NULL) {
 
   #----------------------------------------------------------------------------
   # Calculates state-level aggregates: runs the state calculator per
@@ -332,6 +334,18 @@ get_state_totals = function(tax_units_calc, state_tax_law, state_weights, yr,
   #   - yr (int)            : year
   #   - detail_path (str)   : when non-NULL, path for the per-year state
   #                           detail matrix CSV
+  #   - supplemental (list) : optional data columns from
+  #                           build_supplemental_inputs(), joined per state
+  #                           just before the calculator; NULL = none
+  #   - components_path (str) : when non-NULL, path for the per-year long
+  #                           (id, state) file of state weight and liability
+  #                           components, positive-weight rows only
+  #                           (state_detail = 2)
+  #   - ptet (list)         : from do_taxes_ptet() in a counterfactual: the
+  #                           scenario's fixed PTET elections and, where
+  #                           records were stacked, the row each record and
+  #                           state reads; NULL = elections are decided here
+  #                           and tax_units_calc is one row per record
   #
   # Returns: tibble long in (year, state, variable) with weighted totals, or
   #          NULL when no state law exists for the year (df | NULL).
@@ -349,6 +363,7 @@ get_state_totals = function(tax_units_calc, state_tax_law, state_weights, yr,
   state_groups = state_conformity_groups_for_law(law_yr, conformity_groups)
 
   detail = list()
+  components = list()
 
   totals = unique(law_yr$state) %>%
     map(.f = function(st) {
@@ -362,8 +377,43 @@ get_state_totals = function(tax_units_calc, state_tax_law, state_weights, yr,
       )
 
       # Join this state's law to its rolling or reference federal context,
-      # calculate, and reattach ids and weights.
+      # attach any supplemental data for this state, calculate, and reattach
+      # ids and weights.
+      # Where PTET elections changed under a counterfactual the calculation
+      # is one row per record and state group; take each record's row for
+      # this state
+      tax_units_st      = ptet_rows_for_state(tax_units_calc, st, ptet$pair_rows)
+      state_tax_context = ptet_rows_for_state(state_tax_context, st,
+                                              ptet$pair_rows)
+
+      # PTET elections come from the scenario's own federal calculation, not
+      # from a reference-law context: the gain from electing depends on the
+      # federal law in force. A counterfactual's elections were fixed before
+      # any income moved (do_taxes_ptet()) and are not decided again here
+      if (st_ptet_active(tax_units_st)) {
+        elections = ptet_state_elections(tax_units_st,
+                                         law_yr %>% filter(state == st)) %>%
+          select(-part, -scorp)
+        if (!is.null(ptet)) {
+          elections %<>%
+            select(-ptet_elect_part, -ptet_elect_scorp) %>%
+            left_join(ptet$elections %>%
+                        filter(state == st) %>%
+                        select(-state),
+                      by = 'id') %>%
+            mutate(across(c(ptet_elect_part, ptet_elect_scorp),
+                          ~ coalesce(.x, FALSE)))
+        }
+        # A reference-law context carries the reference law's ptet.mode;
+        # the treatment in force is the scenario's
+        state_tax_context = state_tax_context %>%
+          select(-any_of(setdiff(names(elections), 'id'))) %>%
+          left_join(elections, by = 'id') %>%
+          mutate(ptet.mode = PTET_MODE_REPORTED)
+      }
+
       st_results = state_tax_context %>%
+        attach_supplemental_inputs(supplemental, st) %>%
         left_join(law_yr %>%
                     filter(state == st) %>%
                     select(-state),
@@ -388,6 +438,19 @@ get_state_totals = function(tax_units_calc, state_tax_law, state_weights, yr,
             select(id, !!st := liab_st_individual_net)
       }
 
+      # Accumulate long component rows for gap diagnostics; a zero-weight
+      # record carries no mass in this state's totals
+      if (!is.null(components_path)) {
+          components[[st]] <<- st_results %>%
+            filter(st_weight > 0) %>%
+            transmute(id, state = st, st_weight, st_tax_filer, st_agi,
+                      st_txbl_inc, st_tax_pre_credit, st_credits_nonref,
+                      st_credits_ref, st_eitc, st_ctc, st_cdctc, st_ptet,
+                      st_ptet_credit, liab_st_iit,
+                      liab_st_individual_net) %>%
+            as.data.table()
+      }
+
       st_results %>%
 
         # Weighted aggregates
@@ -406,7 +469,9 @@ get_state_totals = function(tax_units_calc, state_tax_law, state_weights, yr,
           st_yctc           = sum(st_weight * st_yctc),
           st_cdctc          = sum(st_weight * st_cdctc),
           st_credits_nonref = sum(st_weight * st_credits_nonref),
-          st_credits_ref    = sum(st_weight * st_credits_ref)
+          st_credits_ref    = sum(st_weight * st_credits_ref),
+          st_ptet           = sum(st_weight * st_ptet),
+          st_ptet_credit    = sum(st_weight * st_ptet_credit)
         ) %>%
         mutate(year = yr, state = st) %>%
         pivot_longer(cols      = -c(year, state),
@@ -421,6 +486,12 @@ get_state_totals = function(tax_units_calc, state_tax_law, state_weights, yr,
     detail %>%
       reduce(.f = ~ left_join(.x, .y, by = 'id')) %>%
       write_csv(detail_path)
+  }
+
+  # Write the long component file (about 20M rows a year at full sample)
+  if (!is.null(components_path) && length(components) > 0) {
+    dir.create(dirname(components_path), recursive = T, showWarnings = F)
+    fwrite(rbindlist(components), components_path, compress = 'gzip')
   }
 
   return(totals)

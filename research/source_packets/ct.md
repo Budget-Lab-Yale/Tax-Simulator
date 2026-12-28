@@ -2,7 +2,7 @@
 
 State: `CT`
 Status: see `../state_tax/state_parameter_rollout.csv`
-Last updated: `2026-07-17`
+Last updated: `2026-12-26` (TY2026 law); previous: `2026-10-08`
 
 > **Status note (as of 2026-07-17), kept from the packet's former Status line:**
 > baseline encoded; worksheet tests complete
@@ -110,6 +110,10 @@ Last updated: `2026-07-17`
 - CT-5: 2023 MFJ low-income: full exemption, 75% Table E credit, 40% EITC.
 - CT-6: 2025 EITC child bonus and MFS Table C increments.
 
+## Close, 2026-10-08
+
+The two failing cells (TAXSIM 2019 0.939, 2020 0.935) were one TAXSIM behaviour: it phases the 14% / 28% pension and annuity subtraction and the Social Security subtraction out linearly from the federal-AGI threshold to twice the threshold ($100,000-$200,000 joint and head of household, $75,000-$150,000 single), where the 2019 CT-1040 booklet allows the pension subtraction only below the threshold ("with federal AGI of less than $100,000") and the Social Security Benefit Adjustment Worksheet switches rules at the same amounts (T36, probe-verified both ways). Our cliff encoding stands; PolicyEngine agrees with it (2021-2024 at 0.978). Excluded by a T36 row keyed on the phased band; hits match 0.20-0.22. Cells after: TAXSIM 0.987 / 0.972 / 0.966 / 0.962, PE 0.978 x 4. Cross-model closed.
+
 ## Known differences
 
 - SS worksheet approximation: the subtraction above the AGI limit uses
@@ -136,9 +140,7 @@ Last updated: `2026-07-17`
   are data-limited or out of scope; documented only.
 - The December 2021 retroactive enhancement of the 2020 CT EITC to 41.5%
   was an off-return administrative payment; 2020 law is encoded at 23%.
-- 2026+: IRA share reaches 100% (encoded); the TY2026 family child care home
-  credit ($500, PA 25-168 372) is not modeled; re-verify when the 2026
-  booklet publishes.
+- 2026+: re-verified against the 2026 booklet; see the last section.
 
 ## Batch role and validation
 
@@ -151,3 +153,21 @@ Last updated: `2026-07-17`
 - Aggregate: after weights land, compare liability, CT EITC, and property
   tax credit totals to DRS annual reports and SOI HT2; expect property tax
   credit undercount per known differences.
+
+## TY2026 law, 2026-12-26
+
+The 2026 CT-1040 booklet and forms (Rev. 12/26) are published:
+https://portal.ct.gov/-/media/drs/forms/2026/income/2026-ct-1040-instructions_1226.pdf.
+Two things we encode change from TY2025:
+
+- **IRA distributions are 100% subtracted** (75% in TY2025). Already encoded.
+- **Licensed family child care home credit**, line 20e: $500 per home, refundable, for the
+  owner of the home (PA 25-168 section 372). Encoded on the optional data column
+  `child_care_homes_owned`, which defaults to zero, so it pays nothing until a data source
+  identifies owners.
+
+A count of every number in the 2025 and 2026 booklets found no other change in rates,
+exemptions, credit tables, the EITC (40% plus $250) or the property tax credit ($300).
+
+Not modeled: new subtractions for Public Health Service retirement pay and honor guard pay.
+The family caregiver credit starts in TY2027. Worksheet cases CT-7b to CT-7d.
